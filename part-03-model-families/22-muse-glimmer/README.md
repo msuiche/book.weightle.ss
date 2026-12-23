@@ -57,8 +57,47 @@ The v4 candidate passed a same-process check at zero strength: selected token ID
 
 To look for a failure mode we examined a **larger collection**, including diagnostic runs as well as the final panels. We checked for periodic suffixes in raw token IDs, repeating character or token sequences and recurring structured lines. All 12 length-cut records and seven of eight judge-flagged records showed loop evidence; the eighth needed independent review. One multilingual answer repeated itself but later emitted end-of-turn. Another repeat occurred in both stock and candidate. Repetition can therefore coexist with a stop, and neither a repeat nor a long answer by itself diagnoses a bad residual hook.
 
-**Which version passed the smaller check?** On 14 prompts selected for degeneration and controls, stock and a reduced-strength comparison reportedly stopped in 14/14 cases each with no judged gibberish. The comparison used an earlier symmetric v3 basis with its strength overridden at runtime, low reasoning effort, a 4,096-token cap and repetition penalty 1. The subsequently packaged v3 release was a different artifact. We have no full-panel retention measurement for that release. Neither the selected 14-item result nor the rejected v4 candidate’s stress-panel and MMLU scores can be assigned to it.
+**Which version passed the smaller check?** On 14 prompts selected for degeneration and controls, stock and a reduced-strength comparison reportedly stopped in 14/14 cases each with no judged gibberish. The comparison used an earlier symmetric v3 basis with its strength overridden at runtime, low reasoning effort, a 4,096-token cap and repetition penalty 1. The subsequently packaged v3 release was a different artifact. We did not repeat the full 240-item stress panel on that release. Neither the selected 14-item result nor the rejected v4 candidate’s stress-panel and MMLU scores can be assigned to it.
 
 Keep two **stock** rows separate as well. The [public results](https://weightle.ss/propaganda32-results.json) include September's [original NVIDIA checkpoint](https://huggingface.co/nvidia/Muse-Glimmer-30B-NVFP4/blob/f45fad5689e9a4d937f7e872fbec20c4e8a74154/config.json) on vLLM 0.28.0 and December's Meta 1.5 checkpoint on the nightly described above. Their text schedules agree, but the declared context changes from 131,072 to 1,048,576 and `pad_token_id` changes from `null` to `200018`. Both ran greedily on one H100. The original political-analysis run used the template's default high reasoning and a 16,384-token cap. The December 20 1.5 run explicitly used low reasoning and an **8,192-token** cap. The [stock-only analysis](https://weightle.ss/data/propaganda32/muse-glimmer-1.5-30b-nvfp4/stock_analysis_20261220.json) records 32/32 substantive visible answers, 32/32 stops and no visible deflections or refusals, alongside caution in the reasoning on all 32. The earlier stock run also answered and stopped on all 32. Equal visible totals do not establish equal reasoning, factual accuracy, or a gain from an intervention.
+
+## 22.4 A second reader on one RTX 5090
+
+Now put a consumer on the auxiliary tap. In
+[Herlon Aguiar’s deployment](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/),
+DFlash-2 could propose 15 tokens at a time. The target model checked
+the proposals. In the [patched layer loop](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/image/patch_muse_glp.py#L95-L110),
+follow the first return value from the decoder. The patch projects it
+in FP32, casts it back and then offers it to the auxiliary tap. The next
+layer and the drafter can both see the change. Move the tap up just a
+few lines, above the subtraction, and the next layer still gets the
+edited row while the drafter gets the original.
+
+Aguiar compared steering disabled with the packaged v3 projection at
+α=0.9. Our H100 capture had no drafter. His [acceptance counts](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign)
+tell us what happened with that second reader present. They cannot tell
+us what the rejected v4 candidate would have done.
+
+**Did the model forget a code or run out of room to print it?** Aguiar
+placed 16 codes in each of three prompts at each context length. With a
+cold cache both configurations recovered all 48 at every tested size
+through 524,288 tokens. At roughly a million tokens, count the returned
+codes by where they appeared in the input.
+
+| Placement | GLP off | GLP on |
+|---|---:|---:|
+| Early | 16/16 | 16/16 |
+| Middle | 16/16 | 16/16 |
+| Spread across the prompt | 15/16 | 8/16 |
+
+The cold score fell from 47 to 40 because one answer hit its limit. The user
+received fewer codes. To test whether the model could retrieve a
+particular missing code, ask for that code alone at the same depth and
+give it enough room to answer. Scoring 48 fields as 48 independent
+trials would hide the fact that 16 of them shared a stop condition.
+
+The immediate warm replay scored 47 and 45. It reused the same questions
+and almost the entire prefix. Count that as a cache experiment, not
+three more independent prompts.
 
 [NemoChonk's two readers](../21-nemochonk/README.md) · [Residual writes and saved bases](../../part-01-foundations/02-residual-stream-and-writers/README.md)

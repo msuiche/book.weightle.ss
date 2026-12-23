@@ -163,6 +163,50 @@ an intermediate that the compiler kept on-chip can increase traffic and
 cost; a passive observer in eager mode is not automatically a passive
 observer of a fused production path.
 
+### Where the missing requests went
+
+Your server generates 2.2% fewer tokens per second. Should you budget
+for 2.2% fewer requests per minute? Only if a request still costs the
+same number of tokens on average.
+
+[Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+ran Muse Glimmer 1.5 30B NVFP4 on one RTX 5090 with a DFlash-2 assistant
+set to draft 15 tokens. He compared steering off with GLPv3 normal
+projection at $\alpha = 0.9$. Both runs put **15,396 requests** through
+a 32-slot queue, interleaving temperatures 0 and 1 across all 18
+workloads. Replies could stop at different lengths.
+
+With GLP off, the server generated 21,498,520 tokens in 11,747.21
+seconds. With GLP on, it generated 22,573,710 in 12,608.82 seconds.
+Those are [totals over timed blocks](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/results.json),
+excluding warmup and engine changes. Count every request in the mean
+reply length, including those that hit the token limit.
+
+![GLPv3 reduced generated tokens per second by 2.17%, increased tokens per reply by 5.00% and reduced requests per minute by 6.83%.](figures/muse-throughput.svg)
+
+*Figure 31.1. Aguiar's 32-slot queue. Read the first two rows as a
+division: the server produced tokens more slowly and each request used
+more of them on average.*
+
+$$
+\text{requests/min} =
+60 \times \frac{\text{generated tokens/s}}{\text{generated tokens/request}}.
+$$
+
+Divide the two on/off ratios: $0.97826 / 1.05001 \approx 0.93167$.
+That accounts for the whole **6.83%** drop from 78.64 to 73.26 requests
+per minute. No requests went missing. The same count took another
+14 minutes and 22 seconds of measured time.
+
+Would you have spotted the extra work by reading the visible answers?
+Of the 1,075,190 additional generated tokens, 1,034,597 (96.2%) came
+from the increase in the reasoning-token count. That tells you where
+the tokens were counted, not why generation ran longer or how much
+time the projection kernel took. For a comparison that holds output
+length fixed, see [Chapter 9](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming).
+Before applying the queue result to a different prompt mix, see how
+[the mix changed the sign of the draft acceptance result](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign).
+
 ## Reproduce the arm the operator can actually run
 
 | What passed | Additional question to ask |

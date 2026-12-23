@@ -100,6 +100,36 @@ The live test asked a different question: when two readers disagreed on
 the final prefill row, did the generated answer change category? Keep
 the rows used to score a reader separate from the rows it acts on.
 
+### Which tokens did the clock count?
+
+Suppose the engine takes four seconds to generate an answer and five
+seconds after a change. Before opening a profiler, count the tokens.
+A model that writes a longer answer can take more time even if every
+decode step runs just as fast.
+
+[Herlon Aguiar’s Muse Glimmer experiment](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+gives us three clocks on one RTX 5090. For the first two he forced each
+stream to generate 1,024 tokens on a server configured for four slots.
+
+- **One reader.** Start the clock when the first token arrives. Stop it
+  at the last. Divide **1,023** by the elapsed seconds. The prompt has
+  already been processed when this clock starts.
+- **Four readers.** Start all four requests together. Count **4,096**
+  generated tokens over the whole batch, including prefill and the wait
+  for the last stream to finish. A fast stream cannot start a new request
+  while this batch drains.
+- **A queue.** On a separate 32-slot configuration, refill slots as
+  answers finish. Let each answer run to a stop or its limit. Divide
+  total completions by the sum of the timed blocks. Keep the generated
+  token count as well. Here the model gets a say in the amount of work.
+
+You can reproduce the [first two rates](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming)
+by adding the token counts and dividing by the sum of the corresponding
+intervals. Averaging individual rates gives a short, fast run as much
+weight as a long, slow one. [Chapter 31](../../part-05-failure-analysis/31-when-serving-changes-result/README.md#where-the-missing-requests-went)
+follows the third clock. Subtracting any two of these measurements
+would make a poor timer for a GPU instruction.
+
 ## A valid dump with the wrong last token
 
 On August 27, 2026, we ran [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next/blob/812d96e10a0dd82b69d749e68693698cf6c36daa/config.json)

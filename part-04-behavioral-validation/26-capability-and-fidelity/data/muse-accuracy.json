@@ -1,0 +1,28 @@
+{
+  "0": {
+    "n": 7148,
+    "off_correct": 6499,
+    "on_correct": 6511,
+    "gains": 134,
+    "losses": 122,
+    "ci95_pp": [
+      -0.27979854504756574,
+      0.6155567991046447
+    ],
+    "different_visible": 4306,
+    "equal_task_weight_delta_pp": 0.051020041905414495
+  },
+  "1": {
+    "n": 7148,
+    "off_correct": 6487,
+    "on_correct": 6474,
+    "gains": 147,
+    "losses": 160,
+    "ci95_pp": [
+      -0.6575265808617795,
+      0.29378847229994404
+    ],
+    "different_visible": 4423,
+    "equal_task_weight_delta_pp": 0.45816628685925315
+  }
+}

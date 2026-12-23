@@ -36,6 +36,29 @@ A file digest fingerprints its serialized bytes. A content digest covers whichev
 | **Muse 1.5 later conservative v3 package** | The packaged file reportedly passed validation and a same-process no-op check. The smaller panel used an earlier symmetric v3 file with a strength override. | Low reasoning, 4,096 generated tokens allowed, repetition penalty 1. The settings do not establish byte identity with the later release. | **Scoped release.** The selected degeneration/control panel yielded 14/14 clean stops and zero gibberish in each arm. No matched broad MMLU or multilingual score for the released setting follows from this diagnostic. |
 | **[Inkling 2 Small](https://huggingface.co/thinkingmachines/Inkling-2-Small/blob/885d78bfca61a7e9a498e33cfa7ad35850533b8c/config.json) exact GGUF versus controls** | Original PyTorch candidate, exact spec-3 GGUF and matched-random control are different objects. No-op matched stock text on 8/8, not a logit comparison. | Nightly vLLM, four H200s, TP4, non-eager, DSpark; receiver is normalized MLP input, not the old Inkling post-layer receiver. After server reuse and a corrupted collection, the random control ran separately on a fresh server. | **Scoped low-reasoning release.** Stock and exact file each delivered 32/32 benign answers with 32 clean stops. Separate high-reasoning stress subset: 4/16 truncations and 1/16 gibberish flags. Neither invalid batch was counted. |
 
+**Muse 1.5 on the RTX 5090.** Herlon Aguiar’s
+[independent comparison](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+used the [serving recipe at `c97bc01`](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/config.sh).
+It pins the base at `10be8b0`, the DFlash-2 assistant at `29586ef` and
+the packaged v3 vector at `c723481` (file SHA-256 starts `b9a5a0cb`).
+The [results](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/results.json)
+compare steering disabled with normal projection at α=0.9.
+
+- **Speed.** [Fixed-length runs](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming)
+  used a four-slot server. The separate [32-slot queue](../../part-05-failure-analysis/31-when-serving-changes-result/README.md#where-the-missing-requests-went)
+  processed 15,396 requests per setting, including diagnostics and both temperatures.
+- **Accuracy.** Per temperature, 7,148 scored pairs plus 550 diagnostic
+  pairs account for 7,698 requests per setting. The strict quality audit
+  failed: some MMLU replies stopped normally with no visible answer.
+  [Accuracy](../../part-04-behavioral-validation/26-capability-and-fidelity/README.md#what-the-net-score-hides)
+  counts invalid replies and length stops as misses. The
+  [drafter comparison](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign)
+  instead excludes a pair if either set of draft counters is invalid.
+
+The two counts answer different questions. Dropping an empty answer
+from the grade would reward a failure to answer. Keeping a corrupt
+counter would make the acceptance ratio meaningless.
+
 Three more comparisons answer different questions:
 
 - **Inkling 2 Mini, December 22, live gate comparison.** At one prefill position, two readers selected different branches on 9/64 inputs. The full sequences differed on eight and visible replies on seven. Response-type labels agreed on all 64 between readers. Both changed the same one deflection to an explicit decline relative to the disabled control. This is a matched honesty study, not verification of a published GLP package. [Trace and paired results](../../part-03-model-families/15-looped-transformers/README.md#when-a-better-measurement-changes-nothing).
