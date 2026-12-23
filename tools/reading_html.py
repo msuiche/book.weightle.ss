@@ -1,4 +1,4 @@
-"""Create the private, script-free edition after interactive/site.py --export."""
+"""Create the script-free edition after interactive/site.py --export."""
 from html import escape
 import json
 from pathlib import Path
@@ -90,3 +90,11 @@ code .kw,code .op{color:#993653}code .st{color:#116636}code .dv,code .fl,code .b
 
 if __name__ == '__main__':
     (DIST / 'read.html').write_text(render(), encoding='utf-8')
+    # The standalone Markdown preview has no generated pages. Offer the switch
+    # only in a distribution that includes both editions.
+    shell = DIST / 'index.html'
+    html = shell.read_text(encoding='utf-8')
+    link = '<a class="setting" href="./read.html">Read as one continuous page</a>'
+    html = html.replace('<!-- continuous-reading -->', link)
+    html = html.replace('Enable JavaScript to read this edition.', link)
+    shell.write_text(html, encoding='utf-8')

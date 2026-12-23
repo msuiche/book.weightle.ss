@@ -15,7 +15,6 @@
   "prompts_sha256": "ec8ca42b4a7317f5954c26e76964b2f79204de1786de7832d2731c352b88e62f",
   "torch": "2.11.0+cu130",
   "vllm": "0.26.0",
-  "path": "/data/out/register-recovery/2ea68c3093ad478fbddf2e9e86c38f58",
   "states": [
     "confirmed",
     "unconfirmed"
