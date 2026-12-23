@@ -19,7 +19,7 @@ PREVIOUS = ROOT / 'previous'
 LIMIT = 16 * 1024 * 1024
 SHELL = {
     'index.html', 'read.html', 'reader.css', 'reader.js', 'pages.js', 'markdown.js', 'favicon.ico',
-    'lib/deps.js', 'lib/licenses.txt', 'lib/feather.png', 'lib/strata-front.webp',
+    'lib/deps.js', 'lib/licenses.txt', 'lib/feather.png', 'lib/github.svg', 'lib/strata-front.webp',
     'lib/strata-title.webp', 'lib/strata-back.webp', 'lib/inter.woff2', 'lib/italic.woff2',
     'lib/mono.woff2', 'lib/serif.woff2',
 }
