@@ -262,6 +262,44 @@ at 42 versus 44; the stock taps are a separate control. Each panel uses
 ten prompts per condition and measures accepted per proposed draft token.
 No repeated estimates for each arm are available. [Recorded counts](data/aux-tap-acceptance.csv).*
 
+### When the workload changes the sign
+
+Can you turn an acceptance gain into a loss without generating another
+token? At temperature 1, [Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+measured a rise from 27.02% to 27.38% when he enabled steering. His
+December 21, 2026 experiment paired Muse Glimmer 1.5 30B NVFP4 with
+DFlash-2 proposing 15 tokens on one RTX 5090. He compared steering off
+with GLPv3 normal projection at $\alpha=0.9$.
+
+Look at what gets a vote. For each arm, the **pooled acceptance rate**
+is a ratio of sums, $R=\sum_i A_i/\sum_i D_i$, where $A_i$ and $D_i$
+count accepted and proposed draft tokens for request $i$. A request
+with ten times as many proposals gets ten times the weight. Matching
+the questions doesn't match those weights: changing the reply can
+change how many drafts the model sees. MMLU-Pro supplied 3,000 of
+7,698 scheduled questions (39%) but about **72% of the proposals** in
+each arm at both temperatures.
+
+At temperature 1, subtract MMLU-Pro's counters from the totals with
+steering off. That leaves 2,539,748 accepted out of 8,108,265 proposed,
+or 31.32%. Do the same with steering on and you get 30.76%. The change,
+$100(R_{\mathrm{on}}-R_{\mathrm{off}})$, has gone from **+0.36 to −0.56
+percentage points**. At temperature zero the change stays negative either way.
+
+![With all tasks and then without MMLU-Pro, the change in DFlash-2 acceptance is −0.80 and −0.73 percentage points at temperature zero, but +0.36 and −0.56 at temperature one.](figures/muse-acceptance.svg)
+
+*Figure 27.3. Aguiar's matched draft counters across 18 tasks, including
+three ungraded workloads. A bad counter set in either arm removed the
+pair: 5 omissions left 7,693 pairs at temperature zero and 26 left 7,672
+at temperature one. The 95% intervals resample matched questions within
+tasks, not individual tokens. [Counts and intervals](data/muse-acceptance.json).*
+
+Leaving out MMLU-Pro is an exploratory reweighting of the same run.
+It tells you how much the conclusion depends on the traffic mix.
+It doesn't tell you how fast the server would run with those requests
+gone. For that, replay the new mix and time it. The acceptance ratio
+has no clock in it.
+
 ## Reconstruct the production step under load
 
 Measure prompt-only work, decode-only work, and scheduler mixing separately.

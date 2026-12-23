@@ -23,7 +23,9 @@ def check(path):
         assert 'src="./reader.js"' in html and 'href="./read.html"' in html
         continuous = (root / 'read.html').read_text()
         assert '<script' not in continuous and continuous.count('<article id=') == 50
-        assert continuous.count('<img src="book/') == 47
+        for figure in (root / 'book').rglob('*.svg'):
+            src = figure.relative_to(root).as_posix()
+            assert f'<img src="{src}"' in continuous, src
         for edition in (html, continuous):
             assert 'href="https://github.com/msuiche/book.weightle.ss"' in edition
             assert 'lib/github.svg' in edition

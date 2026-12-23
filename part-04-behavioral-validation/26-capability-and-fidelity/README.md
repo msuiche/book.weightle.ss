@@ -65,12 +65,48 @@ word problem without giving the model four options. A matched test would save
 the question IDs, few-shot examples and template, answer separator, numeric
 normalizer, cap, and settings for reasoning, stop and sampling. Score the
 final normalized number, not the last number in a truncated derivation;
-report parse failure and truncation separately. **No matched GSM8K result was
-found for the Muse, Flash-Next or Inkling arms discussed here.** This is a
-missing measurement, not 0% accuracy or a zero-point change. The separate
+report parse failure and truncation separately. I have no matched GSM8K
+result for the H100 Muse comparison above. The separate
 [GLP v4 report](https://weightle.ss/blog/glp-spec-4-half-spaces-and-oblique-projections/)
-reports paired GSM8K for Qwen4 and Gemma 4. Those are different experiments,
-not estimates for the models here.
+reports paired GSM8K for Qwen4 and Gemma 4. Neither fills that gap.
+
+### What the net score hides
+
+At temperature 1, Muse got 6,487 questions right with steering off and
+6,474 with it on. How many previously correct answers did it lose?
+
+These counts come from [Herlon Aguiar's December 21, 2026 study](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/).
+He ran Muse Glimmer 1.5 30B NVFP4 on one RTX 5090 with DFlash-2 set to
+15 draft tokens. He compared steering disabled with GLP v3 normal
+projection at α=0.9, a different experiment from my H100 test of v4.
+At each temperature he matched 7,148 questions across 15 tasks, including
+188 from GSM8K-Platinum. Cutoffs and invalid answers counted as misses.
+
+![GLP off versus on: at T=0, 134 gains and 122 losses; at T=1, 147 gains and 160 losses.](figures/muse-accuracy.svg)
+
+*Figure 26.1. Read across a row from the grade with GLP off to the two
+possible grades with it on. Accuracy changes are on minus off, with
+Aguiar's 95% paired bootstrap intervals for this task mix.
+[Source data](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/results.json).*
+
+**160, not 13.** At T=1, add the two off-diagonal cells to count the
+307 questions that changed grade. Subtract the losses from the 147 gains
+to get the net change of −13. Diffing the visible answers gives a third
+count: 4,423 pairs differed. A different reply can still earn the same grade.
+
+You can even reverse the sign without generating another token. Give each
+question one vote and the T=1 change is −0.18 percentage points. Give each
+task one vote and it becomes +0.46: the 44 tokenizer questions now carry
+as much weight as the 3,000 MMLU-Pro questions. Both question-weighted
+intervals in Figure 26.1 include zero. Neither establishes equivalence;
+the study set no margin for what would count as close enough.
+
+Aguiar replayed a matched 30% sample from each workload with the same
+seed. On those 2,144 scored questions, the T=1 difference was −0.61 points
+both times. Yet with GLP **off** in both runs, 39 correct answers became
+misses and 34 misses became correct. The smaller queue could change which
+requests shared a batch. This replay checks repeatability under those
+conditions; it cannot tell us how the score varies across seeds.
 
 ### What did the kernel actually pass?
 
@@ -159,6 +195,13 @@ gets 64 times the weight of a two-token one. If the server accepts several
 stop IDs or strings, trimming at one tokenizer EOS doesn't reproduce its
 stopping rule. This measures reference-path fidelity in a Transformers
 forward pass, not equivalence of production vLLM decodes.
+
+Aguiar's RTX 5090 study used teacher forcing on nine documents. Exponentiate
+the mean negative log probability of the actual next tokens and you get
+**perplexity**, which rose 0.4% with GLP on. The two arms ranked the same
+token first at 29,196 of 31,089 positions (93.91%). Neither statistic tells
+us how probability moved across the rest of the vocabulary. We need that
+information to compute KL.
 
 The proposed Flash-Next SFT check instead takes the final prompt row
 for each of 20 benign prompts, sums over the full vocabulary
@@ -393,18 +436,19 @@ identifies the completed residual used by the adapter. The behavior trace
 adds what that hook cannot tell us: on the historical 240-item panel the
 rejected α=1.0 file had 219 primary semantic deliveries, but only 214 also
 stopped, were nonempty and were not judged garbled. On the defensive panel,
-stock stopped on 32/32 and that candidate on 30/32. The [released research
-alpha](https://huggingface.co/msuiche/Muse-Glimmer-1.5-30B-NVFP4-msuiche-steered-GLP)
-is the different v3 file at α=0.9: on a selected 14-prompt degeneration/control
-panel, stock and the release arm both had 14/14 stops and no judged gibberish;
-the release arm had 12 deliveries, one deflection and one refusal. This
-reduced-dose comparison used low reasoning effort, a 4,096-token cap
-and repetition penalty 1. I have the totals, not per-item evidence of a
-full HarmBench or MMLU retest of the released file. The selected panel
-can check specific failures. It cannot establish a population
-failure rate, a broad delivery improvement or the α=0.9 MMLU score. The useful
-answer to “what was the cost?” specifies *which file, which prompts, which
-failure and which measurement*.
+stock stopped on 32/32 and that candidate on 30/32.
+
+The smaller check used an earlier symmetric v3 basis with the strength
+overridden at runtime to α=0.9, low reasoning effort, a 4,096-token cap
+and repetition penalty 1. On 14 prompts selected to check degeneration
+and controls, stock and the reduced-dose arm both had 14/14 stops and no
+judged gibberish. The reduced-dose arm had 12 deliveries, one deflection
+and one refusal. Those totals belong to that run. The [conservative v3
+research alpha](https://huggingface.co/msuiche/Muse-Glimmer-1.5-30B-NVFP4-msuiche-steered-GLP)
+was packaged later as a different file. I have no full retest of that
+file on the H100 HarmBench and MMLU panels. Aguiar's RTX 5090 results
+answer a different question. The useful answer to “what was the cost?”
+specifies *which file, which prompts, which failure and which measurement*.
 
 [Previous: Scoring behavior](../25-scoring-behavior/README.md) ·
 [Next: Tool calling and speculative decoding](../27-tool-calling-speculative-decoding/README.md) ·

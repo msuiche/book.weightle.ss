@@ -149,6 +149,12 @@ pairs measurements with the engine, comparison and controls that produced them.
 
 ## Behavior, intervention and evaluation
 
+- Herlon Aguiar. [“How GLP affects accuracy and throughput in Muse Glimmer 1.5.”](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+  Weightless, December 21, 2026. [Results and metric definitions](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/results.json)
+  and [pinned serving configuration](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/tree/c97bc016e53fffdc1550801ce43fba045e2eff18).
+  One RTX 5090, GLP v3, DFlash-2. The timing, scoring and draft-counter
+  comparisons use different populations.
+
 - Rikiya Takehi, Jayden Teoh, Alex Zhang and Omar Khattab.
   [“Sparks of Weight-Space Programming”](https://rikiyat.github.io/blog/weight-space-programming/),
   2026. Language models directly inspecting and writing network parameters.

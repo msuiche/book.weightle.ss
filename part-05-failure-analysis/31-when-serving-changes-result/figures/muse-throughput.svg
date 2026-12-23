@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 298" role="img" aria-labelledby="title desc">
+<title id="title">Why did requests/min fall more than tokens/s?</title>
+<desc id="desc">GLPv3 off → on · 32 slots · 15,396 requests per arm · 18 workloads · T = 0 and 1 interleaved. Generated tokens/s: 1,830.10 to 1,790.31 (−2.17%). Generated tokens/reply: 1,396.37 to 1,466.21 (+5.00%). Requests/min: 78.64 to 73.26 (−6.83%).</desc>
+<g font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+<rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+<text x="30" y="31" font-size="24" font-weight="700">Why did requests/min fall more than tokens/s?</text>
+<text x="14" y="59" font-size="16" fill="#59636E">GLPv3 off → on · 32 slots · 15,396 requests per arm · 18 workloads · T = 0 and 1 interleaved</text>
+<path d="M254 255v7" stroke="#59636E"/>
+<text x="254" y="282" text-anchor="middle" font-size="16" fill="#59636E">−8%</text>
+<path d="M370 255v7" stroke="#59636E"/>
+<text x="370" y="282" text-anchor="middle" font-size="16" fill="#59636E">−4%</text>
+<path d="M486 255v7" stroke="#59636E"/>
+<text x="486" y="282" text-anchor="middle" font-size="16" fill="#59636E">0%</text>
+<path d="M602 255v7" stroke="#59636E"/>
+<text x="602" y="282" text-anchor="middle" font-size="16" fill="#59636E">+4%</text>
+<path d="M718 255v7" stroke="#59636E"/>
+<text x="718" y="282" text-anchor="middle" font-size="16" fill="#59636E">+8%</text>
+<path d="M486 77V255" stroke="#59636E" stroke-width="1.5"/>
+<text x="14" y="102" font-size="18" font-weight="bold">Generated tokens/s</text>
+<text x="14" y="123" font-size="17">1,830.10 → 1,790.31</text>
+<rect x="422.96" y="93" width="63.04" height="22" rx="2" fill="#0969DA" data-step="0"/>
+<text x="412.96" y="110" text-anchor="end" font-size="18" font-weight="bold">−2.17%</text>
+<text x="14" y="163" font-size="18" font-weight="bold">Generated tokens/reply</text>
+<text x="14" y="184" font-size="17">1,396.37 → 1,466.21</text>
+<rect x="486.00" y="154" width="145.04" height="22" rx="2" fill="#72519A" data-step="1"/>
+<text x="641.04" y="171" text-anchor="start" font-size="18" font-weight="bold">+5.00%</text>
+<text x="14" y="224" font-size="18" font-weight="bold">Requests/min</text>
+<text x="14" y="245" font-size="17">78.64 → 73.26</text>
+<rect x="287.83" y="215" width="198.17" height="22" rx="2" fill="#0969DA" data-step="2"/>
+<text x="277.83" y="232" text-anchor="end" font-size="18" font-weight="bold">−6.83%</text>
+<text x="14" y="282" font-size="16" fill="#59636E">Change from GLP off</text>
+</g>
+</svg>

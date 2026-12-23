@@ -142,6 +142,46 @@ Consider Qwen3.8-27B. In the older layout the boundary owns a returned `(hidden,
 
 A custom SGLang build can bind `glp_alpha_rows` and `glp_any_steered` from `ForwardBatch`; this is not a stock upstream request interface. In the audited mode, the server scalar must be zero, prefill graphs are excluded, and verify widths must be uniform. An eager all-zero row batch can skip the edit, but mixed batches and captured decode/verify still execute it. A zero row is explicitly selected back bit-for-bit at the projection boundary. That does not prove whole-engine stock parity: for example, rebuilding the DeepSeek next input can choose different operations. The draft remains stock, and replacing the loaded model loses the registered sites. Qualify reload, or start fresh workers instead of assuming the attachments follow the weights.
 
+### Two requests for the same Muse prefix
+
+Give two people the same document. One asks for the ordinary model;
+the other selects a GLP strength of 0.9. Their prompt token IDs match.
+Once the first edited layer has returned, a later attention layer can
+compute different keys and values for the same positions. The scheduler
+must settle which cached prefix belongs to whom **before** it skips a
+single row of prefill.
+
+In the [Muse integration](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/image/muse_glp.py#L448-L539)
+used by [Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/),
+trace the strength twice. With the vector loaded, the caller can set
+`glp_alpha` in `vllm_xargs`. Omit it and the server supplies its default.
+Set it to zero and the projection contributes zero even if the default
+is nonzero.
+
+1. **At lookup**, the input processor appends a tag to the caller’s cache
+   salt. With the same vector resident, `glp:0` and `glp:0.9` put the
+   two requests in separate namespaces within the prefix cache.
+2. **At execution**, the runner expands each strength over the rows the
+   scheduler assigned to that request. With row boundaries `[0,2,5]`,
+   the device must see `[0,0,0.9,0.9,0.9]`. If the scheduler swaps the
+   requests, their strengths must move with them.
+
+A salt distinguishes only what it encodes. This revision prints the
+strength to six significant digits. A runtime that accepts finer
+distinctions must either use the same rounded value for execution or
+preserve the full effective value in the key. If a cache survives a
+vector replacement, the identity of the vector must change with it.
+
+**Check the transition.** Record fresh results at each strength. Warm
+the cache at zero, then send the same prefix at 0.9. Reverse the order.
+Compare each result with its own fresh reference and inspect the cache
+hits. Finally put the two requests in the same batch. The first test
+catches stale prefixes; the second catches misplaced rows. The
+[RTX 5090 timings](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming)
+compared steering disabled with steering enabled. They did not time a
+switch between requests or establish that a loaded zero-strength path
+costs the same as disabling the adapter.
+
 ### Two names on one Spark deployment
 
 The [October dual-serving experiment](https://github.com/christopherowen/spark-ds41f/tree/2c80ef365df279d6ff1df3d0dfab5a9c454562dd/experiments/2026-10-28-glp-dual-serving)

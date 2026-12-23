@@ -165,6 +165,48 @@ Recovery cast the stored `.weight` elements to FP32 and subtracted them **withou
 
 The paired exact McNemar test uses the 41 discordant correctness judgments, 19 versus 22. Its two-sided $p=0.7552$ means no detected accuracy difference here, not demonstrated equivalence. The letters agreed on 522/570 items: two wrong answers need not be the same wrong answer. Baked stopped cleanly on all 570; the recovered arm hit the length cap once, counted incorrect. On a separate 52-item panel with a 4,096-token cap both arms stopped cleanly but manual review found different caveat counts. I couldn't independently check a six-item executable coding claim without the full inputs and harness. These comparisons don't establish same-token or safety parity, or transfer to another checkpoint revision or decode path.
 
+## The runtime cost of activation-space programming
+
+How much time do I buy by doing the arithmetic once, when I save the
+weights? First I need to know what I pay to do it at run time. In a
+rank-one projection the engine reads a row, takes a dot product and
+subtracts a scaled direction. At width 6,656 one FP32 direction takes 26 KiB.
+The engine still has to do the work on every affected row, including
+the tokens it examines and later rejects during speculative decoding.
+
+[Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+ran Muse Glimmer 1.5 30B NVFP4 on a single 32 GB RTX 5090. He kept the
+weights and the DFlash-2 drafter in place and compared steering disabled
+with a GLP v3 orthogonal projection at strength 0.9 on layers 4–51.
+Each stream generated exactly 1,024 tokens. Here are his
+[pooled rates](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/results.json)
+in generated tokens per second, with the change relative to disabled.
+
+| Timed work | GLP off | GLP on | Change (95% interval) |
+|---|---:|---:|---:|
+| One stream, greedy | 245.0 | 239.4 | −2.3% (−7.9 to +3.7%) |
+| One stream, sampled | 240.2 | 225.3 | −6.2% (−8.7 to −3.1%) |
+| Four streams, greedy | 711.4 | 674.1 | −5.2% (−7.4 to −2.6%) |
+| Four streams, sampled | 696.0 | 666.5 | −4.2% (−6.9 to −1.8%) |
+
+For one sampled answer, divide 1,023 by each rate. From the first token
+to the last, the wait grew from 4.26 to 4.54 seconds. The four-stream
+clock includes prefill, as [Chapter 3](../../part-01-foundations/03-measurement-without-distortion/README.md#which-tokens-did-the-clock-count)
+explains. Sampling used temperature 1, top-p 0.95 and top-k 64. Greedy
+decoding used temperature zero. The paired bootstrap resampled three
+prompts each for prose, code and reasoning, keeping both runs of each
+prompt together. The first interval spans zero. None of the intervals
+measures variation across cards.
+
+A small file bought the option of changing the computation without
+replacing the checkpoint. In these four comparisons the estimated
+throughput cost stayed in single digits. How much of that time would
+baking the edit recover? The test had no baked arm. Fixing the length
+still lets the two runs generate different text and accept different
+numbers of [draft tokens](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign).
+We have a price for running this configuration, not a timing of the
+projection kernel or an estimate for a v4 oblique reader.
+
 ## What to validate before calling two deployments equivalent
 
 A baked edit can preserve a single standard inference call if the modified weights are valid for the backend; it also creates another checkpoint identity, and merging into a quantized base can change the stored grid. A separately loaded LoRA preserves the base bytes and often keeps the correction in higher precision, but it uses the engine's adapter hooks, kernel paths and scheduling support. A runtime projection can preserve base weight residency and act on a live sum, but materializing that sum can change fusion, memory traffic and CUDA graph capture. The small artifact is not a latency measurement. Cache reuse requires the same effective computation: requests processed with different adapters or runtime hook settings must not share incompatible cached states. For a looped model, one baked weight affects every visit to that weight; a runtime instrument may target just one visit if the contract includes it.

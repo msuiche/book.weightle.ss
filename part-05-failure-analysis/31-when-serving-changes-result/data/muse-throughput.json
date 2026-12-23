@@ -1,0 +1,14 @@
+{
+  "off": {
+    "n": 15396,
+    "generated": 21498520,
+    "reasoning": 19435448,
+    "block_seconds": 11747.207882051003
+  },
+  "on": {
+    "n": 15396,
+    "generated": 22573710,
+    "reasoning": 20470045,
+    "block_seconds": 12608.816177829995
+  }
+}

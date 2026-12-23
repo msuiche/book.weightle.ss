@@ -1,0 +1,68 @@
+[
+  {
+    "temperature": 0,
+    "all": {
+      "total_pairs": 7698,
+      "usable_pairs": 7693,
+      "excluded_pairs": 5,
+      "off": {
+        "accepted": 9755682,
+        "draft": 28107630
+      },
+      "on": {
+        "accepted": 10044209,
+        "draft": 29625735
+      }
+    },
+    "ci95": [
+      -1.0613734761172344,
+      -0.5455914464935208
+    ],
+    "mmlu_pro": {
+      "total_pairs": 3000,
+      "usable_pairs": 3000,
+      "excluded_pairs": 0,
+      "off": {
+        "accepted": 7168157,
+        "draft": 20251200
+      },
+      "on": {
+        "accepted": 7338470,
+        "draft": 21224775
+      }
+    }
+  },
+  {
+    "temperature": 1,
+    "all": {
+      "total_pairs": 7698,
+      "usable_pairs": 7672,
+      "excluded_pairs": 26,
+      "off": {
+        "accepted": 7915823,
+        "draft": 29296635
+      },
+      "on": {
+        "accepted": 8487004,
+        "draft": 31001655
+      }
+    },
+    "ci95": [
+      0.1298017312091453,
+      0.5888455824043259
+    ],
+    "mmlu_pro": {
+      "total_pairs": 3000,
+      "usable_pairs": 3000,
+      "excluded_pairs": 0,
+      "off": {
+        "accepted": 5376075,
+        "draft": 21188370
+      },
+      "on": {
+        "accepted": 5811050,
+        "draft": 22303125
+      }
+    }
+  }
+]

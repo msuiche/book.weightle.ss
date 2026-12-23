@@ -93,6 +93,7 @@ compares those operations across model families.
 - 3.1 Activation probes in Transformers and serving engines
 - 3.2 CUDA-graph-safe capture
 - 3.3 Prefill, decode, and assistant-response capture
+  - [Which tokens did the clock count?](part-01-foundations/03-measurement-without-distortion/README.md#which-tokens-did-the-clock-count)
 - 3.4 Last-token and mean pooling
 - 3.5 Padding, prefix caching, warmup, and probe ordering
 - 3.6 Stock controls, α=0, and what a no-op check actually establishes
@@ -162,6 +163,7 @@ compares those operations across model families.
 - 9.7 [DeAlignAI NVFP4 recovery](part-02-control-geometry/09-weight-edits-lora-quantization/README.md#a-recovered-direction-is-a-compatibility-claim): weight-delta
   SVD and runtime approximation
 - 9.8 [DeAlign’s two runtime sites](figures/04-deepseek-hyperconnections.svg): why a recovered direction and a baked checkpoint can give different outputs
+- 9.9 [The runtime cost of activation-space programming](part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming): one RTX 5090, two clocks
 
 ## Part III — Model-Family Internals
 
@@ -276,6 +278,7 @@ compares three models in which one layer executes more than once per token.
 - 22.1 Sliding and full attention in the 1.5 text stack
 - 22.2 Inspect the two skip additions and the saved MLP base
 - 22.3 Stop tokens, repetition, and why the original 30B baseline is separate
+- 22.4 [A second reader on one RTX 5090](part-03-model-families/22-muse-glimmer/README.md#224-a-second-reader-on-one-rtx-5090)
 
 ### [23. Llama 3.3: Reading a Trained Adapter](part-03-model-families/23-llama/README.md)
 
@@ -310,6 +313,7 @@ compares three models in which one layer executes more than once per token.
 - 26.5 Clean stops and termination integrity
 - 26.6 Measuring the cost of refusal removal
 - 26.7 [Muse’s termination failures](part-03-model-families/22-muse-glimmer/README.md): distinguish a clean stop, a correct answer and a passed benchmark
+- 26.8 [What the net score hides](part-04-behavioral-validation/26-capability-and-fidelity/README.md#what-the-net-score-hides): matched grades on 7,148 questions
 
 ### [27. Tool Calling and Speculative Decoding](part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md)
 
@@ -320,6 +324,7 @@ compares three models in which one layer executes more than once per token.
 - 27.5 Production shapes and concurrency checks
 - 27.6 Follow a proposed tool call across the parser, authorization boundary, executor and audit log
 - 27.7 [DeepSeek target and auxiliary state](part-03-model-families/10-deepseek-v4-v41/README.md): where the draft path diverges
+- 27.8 [When the workload changes the sign](part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign): DFlash-2 with and without MMLU-Pro
 
 ### [28. Domain Transfer and Closed Services](part-04-behavioral-validation/28-domain-transfer-closed-services/README.md)
 
@@ -358,6 +363,7 @@ compares three models in which one layer executes more than once per token.
 - 31.4 Driver, kernel, and cache incidents
 - 31.5 Reproducing the same arm on the serving engine
 - 31.6 Prefill versus decode bottlenecks, scheduler contention and the cost of exposing [a fused intermediate](part-03-model-families/11-qwen/README.md)
+- 31.7 [Where the missing requests went](part-05-failure-analysis/31-when-serving-changes-result/README.md#where-the-missing-requests-went): token rate, answer length and reasoning
 
 ## Part VI — File Formats, Integration, and Runbooks
 
@@ -395,6 +401,7 @@ compares three models in which one layer executes more than once per token.
 - 34.1 [vLLM and SGLang](part-06-formats-integration-runbooks/34-runtime-integrations/README.md#341-vllm-and-sglang): from the prompt encoder to a mixed batch
   - [DeepSeek V4.1 Flash: 0909, 1017 and 1214](part-06-formats-integration-runbooks/34-runtime-integrations/README.md#three-flash-releases-five-source-snapshots)
   - [The server that could only observe](part-06-formats-integration-runbooks/34-runtime-integrations/README.md#the-server-that-could-only-observe): a stock diagnostics proxy and its capture limits
+  - [Two requests for the same Muse prefix](part-06-formats-integration-runbooks/34-runtime-integrations/README.md#two-requests-for-the-same-muse-prefix): strength, cache identity and row ownership
 - 34.2 [Native readers and device dispatch](part-06-formats-integration-runbooks/34-runtime-integrations/README.md#342-native-readers-and-device-dispatch): Rust, Zig, Swift, Metal and TensorFold
 - 34.3 [Splash, Basalt and the limits of a port](part-06-formats-integration-runbooks/34-runtime-integrations/README.md#343-splash-basalt-and-the-limits-of-a-port): joint versus per-stream operations; Sushi and Maya evidence gaps
 - 34.4 [Hyperflare and compressed KV](part-06-formats-integration-runbooks/34-runtime-integrations/README.md#344-hyperflare-and-compressed-kv): restore with a pending group
