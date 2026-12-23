@@ -502,6 +502,10 @@ changed. External case study, independent of the Weightless experiments.
 Run `python3 interactive/site.py` from the book root and open
 [the local reader](http://127.0.0.1:4173/). The browser reads this table of
 contents and the Markdown files directly. Refresh after editing a chapter.
+Diagrams trace their connections once when the page opens. Enlarge a
+diagram to replay it, or turn off **Animate diagrams** in reading settings.
+In the continuous HTML edition, hover over a diagram or focus it with the
+keyboard to run the trace. Both editions respect reduced motion.
 The local server exposes the reading files and public examples, not research
 ledgers, PDFs or repository metadata.
 

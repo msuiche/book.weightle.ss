@@ -28,19 +28,19 @@
 <path d="M722 110v30m0 38v30m0 38v30" stroke="#D1D9E0"/>
 <text x="722" y="333" text-anchor="middle" font-size="16" fill="#59636E">100%</text>
 <text x="14" y="131" font-size="18" font-weight="bold">Stock</text>
-<rect x="156" y="115" width="218.31" height="20" rx="2" fill="#0969DA"/>
+<rect x="156" y="115" width="218.31" height="20" rx="2" fill="#0969DA" data-step="0"/>
 <text x="156" y="159" font-size="17">84.0% · 1,922/2,289</text>
-<rect x="462" y="115" width="68.13" height="20" rx="2" fill="#0969DA"/>
+<rect x="462" y="115" width="68.13" height="20" rx="2" fill="#0969DA" data-step="0"/>
 <text x="462" y="159" font-size="17">26.2% · 2,581/9,849</text>
 <text x="14" y="199" font-size="18" font-weight="bold">Shift · last 42</text>
-<rect x="156" y="183" width="214.92" height="20" rx="2" fill="#B1436A"/>
+<rect x="156" y="183" width="214.92" height="20" rx="2" fill="#B1436A" data-step="1"/>
 <text x="156" y="227" font-size="17">82.7% · 2,031/2,457</text>
-<rect x="462" y="183" width="65.75" height="20" rx="2" fill="#B1436A"/>
+<rect x="462" y="183" width="65.75" height="20" rx="2" fill="#B1436A" data-step="1"/>
 <text x="462" y="227" font-size="17">25.3% · 2,549/10,080</text>
 <text x="14" y="267" font-size="18" font-weight="bold">Shift · last 44</text>
-<rect x="156" y="251" width="16.15" height="20" rx="2" fill="#72519A"/>
+<rect x="156" y="251" width="16.15" height="20" rx="2" fill="#72519A" data-step="2"/>
 <text x="156" y="295" font-size="17">6.2% · 690/11,109</text>
-<rect x="462" y="251" width="24.33" height="20" rx="2" fill="#72519A"/>
+<rect x="462" y="251" width="24.33" height="20" rx="2" fill="#72519A" data-step="2"/>
 <text x="462" y="295" font-size="17">9.4% · 1,532/16,373</text>
 </g>
 </svg>

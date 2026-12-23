@@ -48,7 +48,7 @@ def render(data):
 
     pass_y = y(pass_line)
     svg.extend((
-        f'<path d="M{left} {pass_y:.2f}H{right}" stroke="#72519A" '
+        f'<path d="M{left} {pass_y:.2f}H{right}" stroke="#72519A" data-step="0" '
         'stroke-width="2" stroke-dasharray="7 5"/>',
         f'<text x="{right-10}" y="{pass_y-9:.2f}" text-anchor="end" '
         f'font-size="16" font-weight="bold" fill="#72519A">Pass line: {pass_line}/{maximum}</text>',
@@ -59,7 +59,7 @@ def render(data):
         for repeat, score in enumerate(scores, start=1):
             x = center + 42 * (repeat - (len(scores) + 1) / 2)
             svg.extend((
-                f'<circle cx="{x:g}" cy="{y(score):.2f}" r="6" fill="#0969DA"/>',
+                f'<circle cx="{x:g}" cy="{y(score):.2f}" r="6" fill="#0969DA" data-step="{index+1}"/>',
                 f'<text x="{x:g}" y="{y(score)+25:.2f}" text-anchor="middle" '
                 f'font-size="18" font-weight="bold">{score}</text>',
                 f'<text x="{x:g}" y="351" text-anchor="middle" '

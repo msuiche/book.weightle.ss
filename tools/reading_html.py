@@ -7,6 +7,7 @@ import subprocess
 from urllib.parse import unquote, urlsplit
 
 from audit_manuscript import ROOT, walk
+from diagram_motion import STYLE, overlay
 from manuscript import plain, reading_order
 
 DIST = ROOT / 'interactive' / 'dist'
@@ -18,6 +19,14 @@ def parse(path):
     text = re.sub(r'^<a id="[\w-]+"></a>\s*$', '', text, flags=re.M)
     return json.loads(subprocess.check_output(
         ['pandoc', '-f', 'gfm+tex_math_dollars-raw_html', '-t', 'json'], input=text.encode(), cwd=BOOK))
+
+
+def illustrate(match):
+    art = overlay(DIST / match[1])
+    if not art:
+        return match[0]
+    return (f'<span class="diagram manual" tabindex="0" title="Hover or focus to trace this diagram">'
+            f'{match[0]}{art}</span>')
 
 
 def render():
@@ -62,9 +71,10 @@ def render():
             doc['blocks'][0]['c'][2] = [{'t': 'Str', 'c': title}]
         body = subprocess.check_output(['pandoc', '-f', 'json', '-t', 'html5', '--mathml', '--wrap=none'],
                                        input=json.dumps(doc).encode(), cwd=BOOK).decode()
+        body = re.sub(r'<img src="(book/[\w./-]+\.svg)"[^>]*>', illustrate, body)
         heading = '<h1>Foreword</h1>' if key == 'foreword' else ''
         sections.append(f'<article id="{section}">{heading}{body}<a href="#contents">Contents ↑</a></article>')
-    return HEAD + '\n'.join(contents) + '</nav>\n' + '\n'.join(sections) + '</main></body></html>\n'
+    return HEAD.replace('</head>', STYLE + '</head>') + '\n'.join(contents) + '</nav>\n' + '\n'.join(sections) + '</main></body></html>\n'
 
 
 HEAD = '''<!doctype html>

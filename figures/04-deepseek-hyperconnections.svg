@@ -11,25 +11,25 @@
   <text x="14" y="59" fill="#59636E">hc_mult = 4 · four residual copies · both projection sites share the same direction stack and α</text>
 
   <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
-    <path d="M116 103 C135 103 132 125 157 125"/>
-    <path d="M116 157 C135 157 132 165 157 165"/>
-    <path d="M116 211 C135 211 132 203 157 203"/>
-    <path d="M116 265 C135 265 132 243 157 243"/>
-    <path d="M308 184 H335"/>
-    <path d="M506 184 H533"/>
-    <path d="M640 286 V298 Q640 310 628 310 H189 Q177 310 177 322 V333"/>
-    <path d="M340 388 H389"/>
+    <path d="M116 103 C135 103 132 125 157 125" data-step="0"/>
+    <path d="M116 157 C135 157 132 165 157 165" data-step="0"/>
+    <path d="M116 211 C135 211 132 203 157 203" data-step="0"/>
+    <path d="M116 265 C135 265 132 243 157 243" data-step="0"/>
+    <path d="M308 184 H335" data-step="1"/>
+    <path d="M506 184 H533" data-step="2"/>
+    <path d="M640 286 V298 Q640 310 628 310 H189 Q177 310 177 322 V333" data-step="3"/>
+    <path d="M340 388 H389" data-step="4"/>
   </g>
   <g fill="none" stroke-width="2" stroke="#286D73">
-    <rect x="14" y="82" width="102" height="42" rx="7"/>
-    <rect x="14" y="136" width="102" height="42" rx="7"/>
-    <rect x="14" y="190" width="102" height="42" rx="7"/>
-    <rect x="14" y="244" width="102" height="42" rx="7"/>
-    <rect x="158" y="96" width="150" height="176" rx="7" stroke="#0969DA"/>
-    <rect x="336" y="96" width="170" height="176" rx="7" stroke="#0969DA"/>
-    <rect x="534" y="82" width="212" height="204" rx="7" stroke="#B1436A"/>
-    <rect x="14" y="334" width="326" height="108" rx="7" stroke="#0969DA"/>
-    <rect x="390" y="334" width="356" height="108" rx="7" stroke="#B1436A"/>
+    <rect x="14" y="82" width="102" height="42" rx="7" data-step="0"/>
+    <rect x="14" y="136" width="102" height="42" rx="7" data-step="0"/>
+    <rect x="14" y="190" width="102" height="42" rx="7" data-step="0"/>
+    <rect x="14" y="244" width="102" height="42" rx="7" data-step="0"/>
+    <rect x="158" y="96" width="150" height="176" rx="7" stroke="#0969DA" data-step="1"/>
+    <rect x="336" y="96" width="170" height="176" rx="7" stroke="#0969DA" data-step="2"/>
+    <rect x="534" y="82" width="212" height="204" rx="7" stroke="#B1436A" data-step="3"/>
+    <rect x="14" y="334" width="326" height="108" rx="7" stroke="#0969DA" data-step="4"/>
+    <rect x="390" y="334" width="356" height="108" rx="7" stroke="#B1436A" data-step="5"/>
   </g>
   <g text-anchor="middle">
     <g font-size="18" font-weight="700" fill="#286D73">

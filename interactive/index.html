@@ -19,6 +19,9 @@
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-replay" viewBox="0 0 24 24">
+        <path d="M3 10a9 9 0 1 1 1 7M3 4v6h6" />
+      </symbol>
       <symbol id="i-list" viewBox="0 0 24 24">
         <path d="M8 6h13M8 12h13M8 18h13M3 6h.8M3 12h.8M3 18h.8" />
       </symbol>
@@ -168,6 +171,7 @@
         </div>
       </fieldset>
       <label class="setting"><input type="checkbox" id="motion" /> Animate page turns</label>
+      <label class="setting"><input type="checkbox" id="diagrams" /> Animate diagrams</label>
       <!-- continuous-reading -->
     </dialog>
     <dialog id="jump" class="popup" aria-labelledby="jump-title">
@@ -215,7 +219,11 @@
     </dialog>
     <dialog id="inspect" aria-label="Expanded illustration or table">
       <header class="panel-title">
-        <span>Figure</span><button id="minus" aria-label="Zoom out">−</button
+        <span>Figure</span>
+        <button id="replay" title="Replay diagram" aria-label="Replay diagram" hidden>
+          <svg><use href="#i-replay" /></svg>
+        </button>
+        <button id="minus" aria-label="Zoom out">−</button
         ><button id="plus" aria-label="Zoom in">+</button
         ><button data-close aria-label="Close">
           <svg><use href="#i-close" /></svg>
@@ -271,6 +279,7 @@
         </section>
       </div>
     </template>
+    <!-- diagram traces -->
     <section id="source" class="copy" aria-hidden="true" inert></section>
     <noscript
       ><style>

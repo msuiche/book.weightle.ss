@@ -11,24 +11,24 @@
     <text x="32" y="33" font-size="26" font-weight="700" fill="#1F2328">Which row is read, and which row is written?</text>
     <text x="15" y="64" font-size="17" fill="#59636E">One token · one basis row · sum row updates before subtraction</text>
     <g fill="none" stroke="#B2BEC9" stroke-width="1.7">
-      <rect x="32" y="105" stroke="#286D73" stroke-width="2.2" width="140" height="57" rx="8"/>
-      <rect x="208" y="105" stroke="#0969DA" stroke-width="2.2" width="136" height="57" rx="8"/>
-      <rect x="380" y="105" width="112" height="57" rx="8"/>
-      <rect x="528" y="105" width="99" height="57" rx="8"/>
-      <rect x="663" y="105" width="125" height="57" rx="8"/>
-      <rect x="663" y="221" stroke="#B1436A" stroke-width="2.2" width="125" height="57" rx="8"/>
-      <rect x="410" y="221" stroke="#286D73" stroke-width="2.2" width="196" height="57" rx="8"/>
-      <rect x="410" y="311" width="196" height="42" rx="8"/>
+      <rect x="32" y="105" stroke="#286D73" stroke-width="2.2" width="140" height="57" rx="8" data-step="0"/>
+      <rect x="208" y="105" stroke="#0969DA" stroke-width="2.2" width="136" height="57" rx="8" data-step="1"/>
+      <rect x="380" y="105" width="112" height="57" rx="8" data-step="2"/>
+      <rect x="528" y="105" width="99" height="57" rx="8" data-step="3"/>
+      <rect x="663" y="105" width="125" height="57" rx="8" data-step="4"/>
+      <rect x="663" y="221" stroke="#B1436A" stroke-width="2.2" width="125" height="57" rx="8" data-step="5"/>
+      <rect x="410" y="221" stroke="#286D73" stroke-width="2.2" width="196" height="57" rx="8" data-step="6"/>
+      <rect x="410" y="311" width="196" height="42" rx="8" data-step="7"/>
     </g>
     <g fill="none" stroke="#59636E" stroke-width="2.1" marker-end="url(#arrow)">
-      <path d="M172 133H205"/>
-      <path d="M344 133H377"/>
-      <path d="M492 133H525"/>
-      <path d="M627 133H660"/>
-      <path d="M726 162V218"/>
-      <path d="M663 249H609"/>
-      <path d="M508 278V308"/>
-      <path d="M105 162V249H407" stroke-dasharray="6 4"/>
+      <path d="M172 133H205" data-step="0"/>
+      <path d="M344 133H377" data-step="1"/>
+      <path d="M492 133H525" data-step="2"/>
+      <path d="M627 133H660" data-step="3"/>
+      <path d="M726 162V218" data-step="4"/>
+      <path d="M663 249H609" data-step="5"/>
+      <path d="M508 278V308" data-step="6"/>
+      <path d="M105 162V249H407" stroke-dasharray="6 4" data-step="0"/>
     </g>
     <g font-size="17" text-anchor="middle">
       <text x="102" y="129" font-weight="700" fill="#286D73">Input h</text><text x="102" y="150">selected streams</text>

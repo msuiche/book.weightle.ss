@@ -39,7 +39,7 @@ def render(rows):
             if not 0 <= a <= p or p == 0:
                 raise ValueError(f'invalid draft counts for {name}/{category}')
             svg.extend((
-                f'<rect x="{left}" y="{y}" width="{WIDTH * a / p:.2f}" height="20" rx="2" fill="{fill}"/>',
+                f'<rect x="{left}" y="{y}" width="{WIDTH * a / p:.2f}" height="20" rx="2" fill="{fill}" data-step="{i}"/>',
                 f'<text x="{left}" y="{y+44}" font-size="17">{100*a/p:.1f}% · {a:,}/{p:,}</text>',
             ))
     return '\n'.join((*svg, '</g>', '</svg>')) + '\n'

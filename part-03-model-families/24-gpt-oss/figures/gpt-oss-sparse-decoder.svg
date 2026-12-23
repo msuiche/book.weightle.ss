@@ -12,39 +12,39 @@
   <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
   <text x="22" y="23" class="heading">GPT-OSS 20B · two alternating block types</text>
   <text x="35" y="61" class="label">Input residual · 2,880</text>
-  <path class="skip" d="M65 69V221"/>
-  <path class="wire" d="M65 93H131"/>
-  <rect class="panel" x="131" y="77" width="271" height="32" rx="5"/>
+  <path class="skip" d="M65 69V221" data-step="0"/>
+  <path class="wire" d="M65 93H131" data-step="0"/>
+  <rect class="panel" x="131" y="77" width="271" height="32" rx="5" data-step="1"/>
   <text x="266.5" y="98" text-anchor="middle">RMSNorm → 64 query / 8 KV heads</text>
-  <path class="wire" d="M266 109V122"/>
-  <rect class="attn" x="131" y="122" width="271" height="86" rx="5"/>
+  <path class="wire" d="M266 109V122" data-step="1"/>
+  <rect class="attn" x="131" y="122" width="271" height="86" rx="5" data-step="2"/>
   <text x="145" y="143" class="label">Causal GQA · RoPE on Q and K</text>
   <text x="145" y="162" class="sub">Even layer: most recent 128 positions</text>
   <text x="145" y="180" class="sub">Odd layer: full visible prefix</text>
   <text x="145" y="198" class="sub">Output projection: 4,096 → 2,880</text>
-  <path class="wire" stroke-dasharray="4 3" d="M420 159H402"/>
-  <rect class="panel" x="420" y="124" width="127" height="69" rx="5"/>
+  <path class="wire" stroke-dasharray="4 3" d="M420 159H402" data-step="2"/>
+  <rect class="panel" x="420" y="124" width="127" height="69" rx="5" data-step="2"/>
   <text x="432" y="145" class="label">Sink logit</text>
   <text x="432" y="163" class="sub">One per Q head</text>
   <text x="432" y="181" class="sub">No value row</text>
-  <path class="wire" d="M266 208V234H78"/>
+  <path class="wire" d="M266 208V234H78" data-step="3"/>
   <circle cx="65" cy="234" r="13" fill="none" stroke="#286D73" stroke-width="2"/>
   <text x="65" y="239" text-anchor="middle" class="label">+</text>
-  <path class="skip" d="M65 247V369"/>
-  <path class="wire" d="M65 271H131"/>
-  <rect class="panel" x="131" y="255" width="271" height="32" rx="5"/>
+  <path class="skip" d="M65 247V369" data-step="4"/>
+  <path class="wire" d="M65 271H131" data-step="4"/>
+  <rect class="panel" x="131" y="255" width="271" height="32" rx="5" data-step="5"/>
   <text x="266.5" y="276" text-anchor="middle">RMSNorm → router: 32 scores</text>
-  <path class="wire" d="M266 287V301"/>
-  <rect class="route" x="131" y="301" width="271" height="55" rx="5"/>
+  <path class="wire" d="M266 287V301" data-step="5"/>
+  <rect class="route" x="131" y="301" width="271" height="55" rx="5" data-step="6"/>
   <text x="145" y="324" class="label">Top 4 → selected gated MLPs</text>
   <text x="145" y="344" class="sub">Softmax over 4 → weighted write</text>
-  <path class="wire" stroke-dasharray="4 3" d="M420 329H402"/>
-  <rect class="panel" x="420" y="298" width="127" height="64" rx="5"/>
+  <path class="wire" stroke-dasharray="4 3" d="M420 329H402" data-step="6"/>
+  <rect class="panel" x="420" y="298" width="127" height="64" rx="5" data-step="6"/>
   <text x="432" y="323" class="label">Expert bank</text>
   <text x="432" y="345" class="sub">32 weight sets</text>
-  <path class="wire" d="M266 356V382H78"/>
+  <path class="wire" d="M266 356V382H78" data-step="7"/>
   <circle cx="65" cy="382" r="13" fill="none" stroke="#286D73" stroke-width="2"/>
   <text x="65" y="387" text-anchor="middle" class="label">+</text>
-  <path class="skip" d="M65 395V414"/>
+  <path class="skip" d="M65 395V414" data-step="8"/>
   <text x="35" y="435" class="label">Return completed residual · 2,880</text>
 </svg>

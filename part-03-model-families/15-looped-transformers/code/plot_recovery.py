@@ -29,8 +29,9 @@ def render(rows):
         svg.append(f'<polyline points="{coords}" stroke="{color}" fill="none" '
                    f'stroke-width="{width}" stroke-opacity="{opacity}" stroke-linejoin="round"{dash}/>')
 
-    def median_dot(x, y):
-        svg.append(f'<circle cx="{x}" cy="{y:.2f}" r="5" fill="{BLUE}"/>')
+    def median_dot(x, y, step=None):
+        phase = '' if step is None else f' data-step="{step}"'
+        svg.append(f'<circle cx="{x}" cy="{y:.2f}" r="5" fill="{BLUE}"{phase}/>')
 
     text(30, 31, 'One exchanged row, two measures of persistence', 24, bold=True)
     line([(14, 64), (46, 64)], MUTED, 1.5)
@@ -61,8 +62,8 @@ def render(rows):
         line(zip(xs, map(y, paths[example])), RASPBERRY, 3, dashed=True)
         centers = [median(column) for column in zip(*paths)]
         line(list(zip(xs, map(y, centers))), BLUE, 4)
-        for x, visit, center in zip(xs, VISITS, centers):
-            median_dot(x, y(center))
+        for step, (x, visit, center) in enumerate(zip(xs, VISITS, centers)):
+            median_dot(x, y(center), step)
             text(x, 371, f'Visit {visit}', 16, MUTED, 'middle')
             text(x, 395, f'{center:.3f}' if panel else f'{center:.2f}', 18, BLUE, 'middle', True)
     text(14, 433, 'Each line follows one final prompt position at the end of three passes through the shared core.')

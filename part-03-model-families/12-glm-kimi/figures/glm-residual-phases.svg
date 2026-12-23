@@ -17,29 +17,29 @@
   <text x="22" y="23" class="heading">GLM · two ways to complete the residual</text>
   <g transform="translate(0 29)">
     <text class="head" x="17" y="29">Flagship · split sum</text>
-    <rect class="box" x="17" y="44" width="155" height="59" rx="5"/>
+    <rect class="box" x="17" y="44" width="155" height="59" rx="5" data-step="0"/>
     <text class="b" x="94.5" y="68">FFN return</text><text class="sub" x="94.5" y="88">update u, base r</text>
-    <path class="arr" d="M172 74H199"/>
-    <rect class="focus" x="201" y="44" width="150" height="59" rx="5"/>
+    <path class="arr" d="M172 74H199" data-step="0"/>
+    <rect class="focus" x="201" y="44" width="150" height="59" rx="5" data-step="1"/>
     <text class="b" x="276" y="68">Observe u + r</text><text class="sub" x="276" y="88">one 6,144-wide row</text>
-    <path class="arr" d="M351 74H379"/>
-    <rect class="box" x="381" y="44" width="167" height="59" rx="5"/>
+    <path class="arr" d="M351 74H379" data-step="1"/>
+    <rect class="box" x="381" y="44" width="167" height="59" rx="5" data-step="2"/>
     <text class="b" x="464.5" y="68">Write back u′</text><text class="sub" x="464.5" y="88">next norm adds r</text>
     <line x1="17" x2="548" y1="122" y2="122" stroke="#B2BEC9"/>
     <text class="head" x="17" y="151">Flash · deferred four-stream fold</text>
-    <rect class="box" x="17" y="166" width="155" height="67" rx="5"/>
+    <rect class="box" x="17" y="166" width="155" height="67" rx="5" data-step="3"/>
     <text class="b" x="94.5" y="191">FFN return</text><text class="sub" x="94.5" y="211">u, residual, post, comb</text>
-    <path class="arr" d="M172 200H199"/>
-    <rect class="stream" x="201" y="166" width="150" height="67" rx="5"/>
+    <path class="arr" d="M172 200H199" data-step="3"/>
+    <rect class="stream" x="201" y="166" width="150" height="67" rx="5" data-step="4"/>
     <text class="b" x="276" y="191">hc_post</text><text class="sub" x="276" y="211">4 × 4,096 per token</text>
-    <path class="arr" d="M351 200H379"/>
-    <rect class="focus" x="381" y="166" width="167" height="67" rx="5"/>
+    <path class="arr" d="M351 200H379" data-step="4"/>
+    <rect class="focus" x="381" y="166" width="167" height="67" rx="5" data-step="5"/>
     <text class="b" x="464.5" y="191">Observe 16,384</text><text class="sub" x="464.5" y="211">flatten in stream order</text>
-    <path class="arr" stroke-dasharray="5 4" d="M276 233V258H118V275"/>
-    <path class="arr" d="M464 233V258H447V275"/>
-    <rect class="box" x="17" y="277" width="201" height="68" rx="5"/>
+    <path class="arr" stroke-dasharray="5 4" d="M276 233V258H118V275" data-step="4"/>
+    <path class="arr" d="M464 233V258H447V275" data-step="5"/>
+    <rect class="box" x="17" y="277" width="201" height="68" rx="5" data-step="5"/>
     <text class="b" x="117.5" y="302">DFlash2 side read</text><text class="sub" x="117.5" y="323">mean → 4,096 before hook</text>
-    <rect class="stream" x="345" y="277" width="203" height="68" rx="5"/>
+    <rect class="stream" x="345" y="277" width="203" height="68" rx="5" data-step="6"/>
     <text class="b" x="446.5" y="302">Restore four streams</text><text class="sub" x="446.5" y="323">next hc_pre, or final contract</text>
   </g>
 </svg>

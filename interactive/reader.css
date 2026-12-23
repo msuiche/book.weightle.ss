@@ -1365,7 +1365,7 @@ legend {
   --tint: #f6f8fa;
   color-scheme: light;
 }
-#detail:has(> img, > pre) {
+#detail:has(> .diagram, > pre) {
   background: var(--page);
   color: var(--ink);
   --rule: inherit;

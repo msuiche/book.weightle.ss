@@ -68,7 +68,7 @@ def render():
             cy = y + 31 + j * 34
             marker(x + 7, cy, j)
             width = track * value / limit
-            svg.append(f'<rect x="{x+22}" y="{cy-7}" width="{track}" height="14" rx="3" fill="#E7EBEF"/>')
+            svg.append(f'<rect x="{x+22}" y="{cy-7}" width="{track}" height="14" rx="3" fill="#E7EBEF" data-step="{i}"/>')
             if width:
                 svg.append(f'<rect x="{x+22}" y="{cy-7}" width="{width:.3f}" height="14" rx="3" fill="{color}"/>')
             result = str(value) if i == 0 else f'{value:.2f}%' if i == 5 else f'{value}/48'

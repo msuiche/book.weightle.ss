@@ -13,22 +13,22 @@
   <text x="30" y="31" font-size="24" font-weight="700">How logical positions map to physical KV pages</text>
 
   <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
-    <rect x="14" y="94" width="178" height="66" rx="7"/>
-    <rect x="14" y="196" width="178" height="66" rx="7"/>
-    <rect x="252" y="94" width="152" height="168" rx="7" stroke="#0969DA" stroke-width="2"/>
+    <rect x="14" y="94" width="178" height="66" rx="7" data-step="0"/>
+    <rect x="14" y="196" width="178" height="66" rx="7" data-step="0"/>
+    <rect x="252" y="94" width="152" height="168" rx="7" stroke="#0969DA" stroke-width="2" data-step="1"/>
     <path d="M253 178H403"/>
-    <rect x="546" y="94" width="164" height="66" rx="7"/>
-    <rect x="546" y="196" width="164" height="66" rx="7"/>
-    <rect x="212" y="312" width="232" height="66" rx="7" stroke="#286D73" stroke-width="2"/>
+    <rect x="546" y="94" width="164" height="66" rx="7" data-step="2"/>
+    <rect x="546" y="196" width="164" height="66" rx="7" data-step="2"/>
+    <rect x="212" y="312" width="232" height="66" rx="7" stroke="#286D73" stroke-width="2" data-step="3"/>
   </g>
   <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
-    <path d="M192 127H251"/>
-    <path d="M192 229H251"/>
-    <path d="M404 127H432L516 229H545"/>
-    <path d="M404 229H432L469 184M479 172L516 127H545"/>
+    <path d="M192 127H251" data-step="0"/>
+    <path d="M192 229H251" data-step="0"/>
+    <path d="M404 127H432L516 229H545" data-step="1"/>
+    <path d="M404 229H432L469 184M479 172L516 127H545" data-step="1"/>
     <g stroke="#286D73" stroke-dasharray="6 4" marker-end="url(#read)">
-      <path d="M444 333H628V263"/>
-      <path d="M444 357H745V127H711"/>
+      <path d="M444 333H628V263" data-step="3"/>
+      <path d="M444 357H745V127H711" data-step="3"/>
     </g>
   </g>
   <g text-anchor="middle" font-size="18" font-weight="700">

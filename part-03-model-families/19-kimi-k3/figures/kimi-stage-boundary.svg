@@ -15,27 +15,27 @@
   <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
   <text x="22" y="23" class="heading">Kimi K3 · what crosses the stage boundary?</text>
   <g transform="translate(0 30)">
-    <rect class="box" x="16" y="16" width="161" height="58" rx="5"/>
+    <rect class="box" x="16" y="16" width="161" height="58" rx="5" data-step="0"/>
     <text class="b" x="96.5" y="40">Pending FFN update</text><text class="sub" x="96.5" y="59">hidden_states</text>
-    <rect class="stream" x="195" y="16" width="175" height="58" rx="5"/>
+    <rect class="stream" x="195" y="16" width="175" height="58" rx="5" data-step="0"/>
     <text class="b" x="282.5" y="40">Running block sum</text><text class="sub" x="282.5" y="59">prefix_sum</text>
-    <rect class="box" x="388" y="16" width="161" height="58" rx="5"/>
+    <rect class="box" x="388" y="16" width="161" height="58" rx="5" data-step="0"/>
     <text class="b" x="468.5" y="40">Block history</text><text class="sub" x="468.5" y="59">residual</text>
-    <path class="arr" d="M96 74V97H142V112"/><path class="arr" d="M282 74V97H241V112"/>
-    <rect class="probe" x="85" y="114" width="211" height="62" rx="5"/>
+    <path class="arr" d="M96 74V97H142V112" data-step="0"/><path class="arr" d="M282 74V97H241V112" data-step="0"/>
+    <rect class="probe" x="85" y="114" width="211" height="62" rx="5" data-step="1"/>
     <text class="b" x="190.5" y="138">Sum: one 7,168-wide row</text><text class="sub" x="190.5" y="160">in-loop hook and aux read</text>
-    <path class="arr" d="M191 176V217"/>
-    <path class="arr" stroke-dasharray="5 4" d="M468 74V195H262V217"/>
-    <path class="arr" d="M468 74V219"/>
-    <rect class="stream" x="39" y="219" width="279" height="71" rx="5"/>
+    <path class="arr" d="M191 176V217" data-step="1"/>
+    <path class="arr" stroke-dasharray="5 4" d="M468 74V195H262V217" data-step="1"/>
+    <path class="arr" d="M468 74V219" data-step="0"/>
+    <rect class="stream" x="39" y="219" width="279" height="71" rx="5" data-step="2"/>
     <text class="b" x="178.5" y="244">Nonfinal stage: send row + history</text><text class="sub" x="178.5" y="266">two tensors, not one widened row</text>
-    <rect class="box" x="339" y="219" width="210" height="71" rx="5"/>
+    <rect class="box" x="339" y="219" width="210" height="71" rx="5" data-step="2"/>
     <text class="b" x="444" y="244">Final stage: attn_res</text><text class="sub" x="444" y="266">learned read of all three inputs</text>
-    <path class="arr" stroke-dasharray="5 4" d="M96 84H331V207H412V217"/>
-    <path class="arr" d="M178 290V309"/><path class="arr" d="M444 290V309"/>
-    <rect class="box" x="39" y="311" width="279" height="53" rx="5"/>
+    <path class="arr" stroke-dasharray="5 4" d="M96 84H331V207H412V217" data-step="0"/>
+    <path class="arr" d="M178 290V309" data-step="2"/><path class="arr" d="M444 290V309" data-step="2"/>
+    <rect class="box" x="39" y="311" width="279" height="53" rx="5" data-step="3"/>
     <text class="sub" x="178.5" y="333">Receiver seeds prefix_sum from row</text><text class="sub" x="178.5" y="351">and restores history separately</text>
-    <rect class="box" x="339" y="311" width="210" height="53" rx="5"/>
+    <rect class="box" x="339" y="311" width="210" height="53" rx="5" data-step="3"/>
     <text class="sub" x="444" y="333">Final RMSNorm</text><text class="sub" x="444" y="351">inside logits path</text>
   </g>
 </svg>

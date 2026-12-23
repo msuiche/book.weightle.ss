@@ -1,15 +1,19 @@
 """Preview the live Markdown reader, or copy just its public files for static hosting."""
 
 import argparse
+import io
 import json
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import shutil
+import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+from diagram_motion import STYLE, templates
 SHELL = ('index.html', 'favicon.ico', 'reader.css', 'reader.js', 'pages.js', 'markdown.js')
 BOOK_FILES = json.loads((HERE / 'book-files.json').read_text())
 
@@ -26,6 +30,12 @@ def public_files():
                 yield 'book/' + path.relative_to(ROOT).as_posix(), path
 
 
+def reader_html(files):
+    diagrams = (path for key, path in files.items() if key.startswith('book/') and key.endswith('.svg'))
+    html = files['index.html'].read_text(encoding='utf-8')
+    return html.replace('</head>', STYLE + '</head>').replace('<!-- diagram traces -->', templates(diagrams)).encode()
+
+
 class Reader(SimpleHTTPRequestHandler):
     def send_head(self):
         path = unquote(urlsplit(self.path).path).removeprefix('/') or 'index.html'
@@ -35,6 +45,13 @@ class Reader(SimpleHTTPRequestHandler):
         self.file = self.server.files.get(path)
         if not self.file or self.file.is_symlink():
             return self.send_error(404)
+        if path == 'index.html':
+            html = reader_html(self.server.files)
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(html)))
+            self.end_headers()
+            return io.BytesIO(html)
         # Two edits within a second share HTTP's coarse Last-Modified value.
         if self.file.suffix == '.md':
             del self.headers['If-Modified-Since']
@@ -64,7 +81,9 @@ def main():
             for key, path in files.items():
                 target = stage/key
                 target.parent.mkdir(parents=True, exist_ok=True)
-                if key == 'book/README.md':
+                if key == 'index.html':
+                    target.write_bytes(reader_html(files))
+                elif key == 'book/README.md':
                     # The source checkout has build tools; the public book contains only reading material.
                     contents, _, _ = path.read_bytes().partition(b'<!-- publishing instructions -->')
                     target.write_bytes(contents.rstrip() + b'\n')

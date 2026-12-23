@@ -13,23 +13,23 @@
   <text x="30" y="31" font-size="24" font-weight="700">Where the add-and-norm intermediate lives</text>
 
   <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
-    <rect x="14" y="94" width="124" height="78" rx="7"/>
-    <rect x="170" y="94" width="88" height="78" rx="7" stroke="#72519A" stroke-width="2"/>
-    <rect x="290" y="94" width="156" height="78" rx="7"/>
-    <rect x="478" y="94" width="122" height="78" rx="7" stroke="#72519A" stroke-width="2"/>
-    <rect x="632" y="94" width="114" height="78" rx="7"/>
-    <rect x="14" y="277" width="124" height="78" rx="7"/>
-    <rect x="170" y="266" width="430" height="100" rx="7" stroke="#72519A" stroke-width="2"/>
-    <rect x="632" y="277" width="114" height="78" rx="7"/>
+    <rect x="14" y="94" width="124" height="78" rx="7" data-step="0"/>
+    <rect x="170" y="94" width="88" height="78" rx="7" stroke="#72519A" stroke-width="2" data-step="1"/>
+    <rect x="290" y="94" width="156" height="78" rx="7" data-step="2"/>
+    <rect x="478" y="94" width="122" height="78" rx="7" stroke="#72519A" stroke-width="2" data-step="3"/>
+    <rect x="632" y="94" width="114" height="78" rx="7" data-step="4"/>
+    <rect x="14" y="277" width="124" height="78" rx="7" data-step="5"/>
+    <rect x="170" y="266" width="430" height="100" rx="7" stroke="#72519A" stroke-width="2" data-step="6"/>
+    <rect x="632" y="277" width="114" height="78" rx="7" data-step="8"/>
   </g>
   <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
-    <path d="M138 133H169"/>
-    <path d="M258 133H289"/>
-    <path d="M446 133H477"/>
-    <path d="M600 133H631"/>
-    <path d="M138 316H169"/>
-    <path d="M600 316H631"/>
-    <path d="M248 316H482" stroke="#286D73" stroke-dasharray="6 4" marker-end="url(#internal)"/>
+    <path d="M138 133H169" data-step="0"/>
+    <path d="M258 133H289" data-step="1"/>
+    <path d="M446 133H477" data-step="2"/>
+    <path d="M600 133H631" data-step="3"/>
+    <path d="M138 316H169" data-step="5"/>
+    <path d="M600 316H631" data-step="7"/>
+    <path d="M248 316H482" stroke="#286D73" stroke-dasharray="6 4" marker-end="url(#internal)" data-step="6"/>
   </g>
   <g font-size="19" font-weight="700">
     <text x="14" y="74">Unfused: two launches</text>

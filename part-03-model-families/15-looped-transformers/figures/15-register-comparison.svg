@@ -12,75 +12,75 @@
 <text x="536" y="71" fill="#1F2328" font-size="18" font-weight="bold" text-anchor="start">Ouro 2.6B</text>
 <text x="14" y="112" fill="#1F2328" font-size="18" font-weight="bold" text-anchor="start">Passes</text>
 <g transform="translate(21 143)" fill="#0969DA"><circle r="6"/></g>
-<rect x="36" y="136" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="36" y="136" width="142" height="14" rx="3" fill="#E7EBEF" data-step="0"/>
 <rect x="36" y="136" width="106.500" height="14" rx="3" fill="#0969DA"/>
 <text x="246" y="149" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">3</text>
 <g transform="translate(21 177)" fill="#B1436A"><rect x="-6" y="-6" width="12" height="12"/></g>
-<rect x="36" y="170" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="36" y="170" width="142" height="14" rx="3" fill="#E7EBEF" data-step="0"/>
 <rect x="36" y="170" width="71.000" height="14" rx="3" fill="#B1436A"/>
 <text x="246" y="183" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">2</text>
 <g transform="translate(21 211)" fill="#1A7F37"><path d="M0 -7L7 6H-7Z"/></g>
-<rect x="36" y="204" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="36" y="204" width="142" height="14" rx="3" fill="#E7EBEF" data-step="0"/>
 <rect x="36" y="204" width="142.000" height="14" rx="3" fill="#1A7F37"/>
 <text x="246" y="217" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">4</text>
 <text x="264" y="112" fill="#1F2328" font-size="18" font-weight="bold" text-anchor="start">Stock accuracy</text>
 <g transform="translate(271 143)" fill="#0969DA"><circle r="6"/></g>
-<rect x="286" y="136" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="286" y="136" width="142" height="14" rx="3" fill="#E7EBEF" data-step="1"/>
 <rect x="286" y="136" width="142.000" height="14" rx="3" fill="#0969DA"/>
 <text x="496" y="149" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">48/48</text>
 <g transform="translate(271 177)" fill="#B1436A"><rect x="-6" y="-6" width="12" height="12"/></g>
-<rect x="286" y="170" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="286" y="170" width="142" height="14" rx="3" fill="#E7EBEF" data-step="1"/>
 <rect x="286" y="170" width="142.000" height="14" rx="3" fill="#B1436A"/>
 <text x="496" y="183" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">48/48</text>
 <g transform="translate(271 211)" fill="#1A7F37"><path d="M0 -7L7 6H-7Z"/></g>
-<rect x="286" y="204" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="286" y="204" width="142" height="14" rx="3" fill="#E7EBEF" data-step="1"/>
 <rect x="286" y="204" width="136.083" height="14" rx="3" fill="#1A7F37"/>
 <text x="496" y="217" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">46/48</text>
 <text x="514" y="112" fill="#1F2328" font-size="18" font-weight="bold" text-anchor="start">Exchange accuracy</text>
 <g transform="translate(521 143)" fill="#0969DA"><circle r="6"/></g>
-<rect x="536" y="136" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="536" y="136" width="142" height="14" rx="3" fill="#E7EBEF" data-step="2"/>
 <rect x="536" y="136" width="142.000" height="14" rx="3" fill="#0969DA"/>
 <text x="746" y="149" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">48/48</text>
 <g transform="translate(521 177)" fill="#B1436A"><rect x="-6" y="-6" width="12" height="12"/></g>
-<rect x="536" y="170" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="536" y="170" width="142" height="14" rx="3" fill="#E7EBEF" data-step="2"/>
 <rect x="536" y="170" width="142.000" height="14" rx="3" fill="#B1436A"/>
 <text x="746" y="183" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">48/48</text>
 <g transform="translate(521 211)" fill="#1A7F37"><path d="M0 -7L7 6H-7Z"/></g>
-<rect x="536" y="204" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="536" y="204" width="142" height="14" rx="3" fill="#E7EBEF" data-step="2"/>
 <rect x="536" y="204" width="136.083" height="14" rx="3" fill="#1A7F37"/>
 <text x="746" y="217" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">46/48</text>
 <text x="14" y="270" fill="#1F2328" font-size="18" font-weight="bold" text-anchor="start">Changed token sequences</text>
 <g transform="translate(21 301)" fill="#0969DA"><circle r="6"/></g>
-<rect x="36" y="294" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="36" y="294" width="142" height="14" rx="3" fill="#E7EBEF" data-step="3"/>
 <rect x="36" y="294" width="91.708" height="14" rx="3" fill="#0969DA"/>
 <text x="246" y="307" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">31/48</text>
 <g transform="translate(21 335)" fill="#B1436A"><rect x="-6" y="-6" width="12" height="12"/></g>
-<rect x="36" y="328" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="36" y="328" width="142" height="14" rx="3" fill="#E7EBEF" data-step="3"/>
 <text x="246" y="341" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">0/48</text>
 <g transform="translate(21 369)" fill="#1A7F37"><path d="M0 -7L7 6H-7Z"/></g>
-<rect x="36" y="362" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="36" y="362" width="142" height="14" rx="3" fill="#E7EBEF" data-step="3"/>
 <text x="246" y="375" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">0/48</text>
 <text x="264" y="270" fill="#1F2328" font-size="18" font-weight="bold" text-anchor="start">Changed visible answers</text>
 <g transform="translate(271 301)" fill="#0969DA"><circle r="6"/></g>
-<rect x="286" y="294" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="286" y="294" width="142" height="14" rx="3" fill="#E7EBEF" data-step="4"/>
 <text x="496" y="307" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">0/48</text>
 <g transform="translate(271 335)" fill="#B1436A"><rect x="-6" y="-6" width="12" height="12"/></g>
-<rect x="286" y="328" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="286" y="328" width="142" height="14" rx="3" fill="#E7EBEF" data-step="4"/>
 <text x="496" y="341" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">0/48</text>
 <g transform="translate(271 369)" fill="#1A7F37"><path d="M0 -7L7 6H-7Z"/></g>
-<rect x="286" y="362" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="286" y="362" width="142" height="14" rx="3" fill="#E7EBEF" data-step="4"/>
 <text x="496" y="375" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">0/48</text>
 <text x="514" y="270" fill="#1F2328" font-size="18" font-weight="bold" text-anchor="start">Final relative displacement</text>
 <g transform="translate(521 301)" fill="#0969DA"><circle r="6"/></g>
-<rect x="536" y="294" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="536" y="294" width="142" height="14" rx="3" fill="#E7EBEF" data-step="5"/>
 <rect x="536" y="294" width="87.963" height="14" rx="3" fill="#0969DA"/>
 <text x="746" y="307" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">61.95%</text>
 <g transform="translate(521 335)" fill="#B1436A"><rect x="-6" y="-6" width="12" height="12"/></g>
-<rect x="536" y="328" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="536" y="328" width="142" height="14" rx="3" fill="#E7EBEF" data-step="5"/>
 <rect x="536" y="328" width="8.589" height="14" rx="3" fill="#B1436A"/>
 <text x="746" y="341" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">6.05%</text>
 <g transform="translate(521 369)" fill="#1A7F37"><path d="M0 -7L7 6H-7Z"/></g>
-<rect x="536" y="362" width="142" height="14" rx="3" fill="#E7EBEF"/>
+<rect x="536" y="362" width="142" height="14" rx="3" fill="#E7EBEF" data-step="5"/>
 <rect x="536" y="362" width="6.578" height="14" rx="3" fill="#1A7F37"/>
 <text x="746" y="375" fill="#1F2328" font-size="17" font-weight="normal" text-anchor="end">4.63%</text>
 <text x="14" y="423" fill="#59636E" font-size="16" font-weight="normal" text-anchor="start">Rows follow the legend. Gray tracks span four passes, 48 inputs or a distance ratio of 100%.</text>

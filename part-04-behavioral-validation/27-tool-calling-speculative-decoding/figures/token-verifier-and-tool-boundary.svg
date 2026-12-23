@@ -14,28 +14,28 @@
   <text x="14" y="59" font-size="16" fill="#59636E">Candidate tokens are not yet accepted output.</text>
 
   <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
-    <rect x="44" y="118" width="156" height="62" rx="7"/>
-    <rect x="228" y="118" width="156" height="62" rx="7" stroke="#0969DA" stroke-width="2"/>
-    <rect x="412" y="118" width="160" height="62" rx="7"/>
-    <rect x="600" y="118" width="146" height="62" rx="7"/>
-    <rect x="550" y="218" width="196" height="72" rx="7"/>
-    <rect x="276" y="218" width="200" height="72" rx="7" stroke="#B1436A" stroke-width="2"/>
-    <rect x="550" y="350" width="196" height="72" rx="7" stroke="#72519A" stroke-width="2"/>
-    <rect x="300" y="350" width="152" height="72" rx="7" stroke="#1A7F37" stroke-width="2"/>
-    <rect x="44" y="350" width="188" height="72" rx="7" stroke="#286D73" stroke-width="2"/>
-    <rect x="550" y="458" width="196" height="62" rx="7" stroke="#B1436A" stroke-width="2"/>
+    <rect x="44" y="118" width="156" height="62" rx="7" data-step="0"/>
+    <rect x="228" y="118" width="156" height="62" rx="7" stroke="#0969DA" stroke-width="2" data-step="1"/>
+    <rect x="412" y="118" width="160" height="62" rx="7" data-step="2"/>
+    <rect x="600" y="118" width="146" height="62" rx="7" data-step="3"/>
+    <rect x="550" y="218" width="196" height="72" rx="7" data-step="4"/>
+    <rect x="276" y="218" width="200" height="72" rx="7" stroke="#B1436A" stroke-width="2" data-step="5"/>
+    <rect x="550" y="350" width="196" height="72" rx="7" stroke="#72519A" stroke-width="2" data-step="5"/>
+    <rect x="300" y="350" width="152" height="72" rx="7" stroke="#1A7F37" stroke-width="2" data-step="6"/>
+    <rect x="44" y="350" width="188" height="72" rx="7" stroke="#286D73" stroke-width="2" data-step="7"/>
+    <rect x="550" y="458" width="196" height="62" rx="7" stroke="#B1436A" stroke-width="2" data-step="6"/>
   </g>
   <g stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#arrow)">
-    <path d="M200 149H227"/>
-    <path d="M384 149H411"/>
-    <path d="M572 149H599"/>
-    <path d="M673 180V217"/>
-    <path d="M550 254H477"/>
-    <path d="M648 290V349"/>
-    <path d="M550 386H453"/>
-    <path d="M300 386H233"/>
-    <path d="M648 422V457"/>
-    <path d="M44 386H15V88H492V117" stroke="#286D73" stroke-dasharray="6 4" marker-end="url(#return)"/>
+    <path d="M200 149H227" data-step="0"/>
+    <path d="M384 149H411" data-step="1"/>
+    <path d="M572 149H599" data-step="2"/>
+    <path d="M673 180V217" data-step="3"/>
+    <path d="M550 254H477" data-step="4"/>
+    <path d="M648 290V349" data-step="4"/>
+    <path d="M550 386H453" data-step="5"/>
+    <path d="M300 386H233" data-step="6"/>
+    <path d="M648 422V457" data-step="5"/>
+    <path d="M44 386H15V88H492V117" stroke="#286D73" stroke-dasharray="6 4" marker-end="url(#return)" data-step="7"/>
   </g>
   <g text-anchor="middle" font-size="18" font-weight="700">
     <text x="122" y="155">Draft proposal</text>

@@ -13,25 +13,25 @@
   <text x="30" y="31" font-size="24" font-weight="700">SuperSONIC control boundaries</text>
 
   <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
-    <rect x="14" y="56" width="200" height="96" rx="7"/>
-    <rect x="14" y="208" width="200" height="96" rx="7"/>
-    <rect x="268" y="56" width="200" height="96" rx="7" stroke="#0969DA" stroke-width="2"/>
-    <rect x="522" y="56" width="224" height="96" rx="7"/>
-    <rect x="268" y="208" width="200" height="96" rx="7"/>
-    <rect x="522" y="208" width="224" height="96" rx="7" stroke="#72519A" stroke-width="2"/>
-    <rect x="246" y="368" width="244" height="72" rx="7" stroke="#286D73" stroke-width="2"/>
+    <rect x="14" y="56" width="200" height="96" rx="7" data-step="0"/>
+    <rect x="14" y="208" width="200" height="96" rx="7" data-step="0"/>
+    <rect x="268" y="56" width="200" height="96" rx="7" stroke="#0969DA" stroke-width="2" data-step="1"/>
+    <rect x="522" y="56" width="224" height="96" rx="7" data-step="2"/>
+    <rect x="268" y="208" width="200" height="96" rx="7" data-step="2"/>
+    <rect x="522" y="208" width="224" height="96" rx="7" stroke="#72519A" stroke-width="2" data-step="3"/>
+    <rect x="246" y="368" width="244" height="72" rx="7" stroke="#286D73" stroke-width="2" data-step="4"/>
   </g>
   <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
-    <path d="M214 88H267"/>
-    <path d="M214 256H241V120H267"/>
-    <path d="M468 104H521"/>
-    <path d="M368 152V207"/>
-    <path d="M634 152V207"/>
-    <path d="M368 304V367"/>
-    <path d="M710 304V420H491"/>
+    <path d="M214 88H267" data-step="0"/>
+    <path d="M214 256H241V120H267" data-step="0"/>
+    <path d="M468 104H521" data-step="1"/>
+    <path d="M368 152V207" data-step="1"/>
+    <path d="M634 152V207" data-step="2"/>
+    <path d="M368 304V367" data-step="3"/>
+    <path d="M710 304V420H491" data-step="3"/>
     <g stroke="#286D73" stroke-dasharray="6 4" marker-end="url(#feedback)">
-      <path d="M246 404H114V305"/>
-      <path d="M490 388H558V305"/>
+      <path d="M246 404H114V305" data-step="4"/>
+      <path d="M490 388H558V305" data-step="4"/>
     </g>
   </g>
   <g text-anchor="middle" font-size="18" font-weight="700">

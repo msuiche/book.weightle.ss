@@ -26,7 +26,7 @@ function put(name, value) {
     /* Private browsing. */
   }
 }
-const prefs = { theme: 'ivory', layout: 'auto', size: 100, motion: true, ...get('preferences', {}) };
+const prefs = { theme: 'ivory', layout: 'auto', size: 100, motion: true, diagrams: true, ...get('preferences', {}) };
 const bookmarks = new Set(get('bookmarks', []));
 const inserts = {
   cover: $('#front').content.firstElementChild,
@@ -179,6 +179,7 @@ function showPages(index) {
 function paint() {
   first = align(selected);
   showPages(first);
+  traceSpread();
   updateControls();
   const highlight = $('mark,.match', spread);
   if (highlight) highlight.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -491,12 +492,15 @@ function updateSettings() {
   $('#bigger').disabled = prefs.size >= 150;
   $('#motion').checked = animated();
   $('#motion').disabled = reduced.matches;
+  $('#diagrams').checked = prefs.diagrams && !reduced.matches;
+  $('#diagrams').disabled = reduced.matches;
 }
 function setting(key, value) {
   prefs[key] = value;
   put('preferences', prefs);
   updateSettings();
   if (key === 'layout' || key === 'size') relayout();
+  if (key === 'diagrams') traceSpread();
 }
 function jump() {
   const input = $('#destination');
@@ -522,13 +526,37 @@ async function share() {
     window.prompt('Copy this page link', url.href);
   }
 }
+// The print SVG remains an image. Only the visible page gets a temporary
+// highlight layer, using the same viewBox and aspect ratio as that image.
+function trace(image) {
+  image.parentElement.querySelector(':scope > .trace')?.remove();
+  if (!prefs.diagrams || reduced.matches) return false;
+  const template = document.getElementById('trace-' + new URL(image.src).pathname.split('/').pop());
+  if (!template) return false;
+  if (!image.parentElement.classList.contains('diagram')) {
+    const wrapper = element('span', 'diagram');
+    image.replaceWith(wrapper);
+    wrapper.append(image);
+  }
+  image.after(template.content.cloneNode(true));
+  return true;
+}
+function traceSpread() {
+  for (const image of spread.querySelectorAll('.copy figure img')) trace(image);
+}
+function traceDetail() {
+  const image = $('#detail img');
+  $('#replay').hidden = !image || !trace(image);
+}
+
 let zoom = 1;
 function zoomTo(scale) {
   zoom = clamp(scale, 1, 4);
   const child = $('#detail').firstElementChild;
   child.style.width = zoom * 100 + '%';
-  child.style.maxHeight = zoom === 1 ? '' : 'none';
-  if (child.tagName !== 'IMG') child.style.fontSize = zoom * 15 + 'px';
+  const image = $('#detail img');
+  (image || child).style.maxHeight = zoom === 1 ? '' : 'none';
+  if (!image) child.style.fontSize = zoom * 15 + 'px';
   $('#minus').disabled = zoom === 1;
   $('#plus').disabled = zoom === 4;
 }
@@ -547,7 +575,13 @@ function inspect(target) {
     node = $('table,pre', entry.block.node).cloneNode(true);
     title = node.tagName === 'TABLE' ? 'Full table' : 'Code';
   }
+  if (node.tagName === 'IMG') {
+    const wrapper = element('span', 'diagram');
+    wrapper.append(node);
+    node = wrapper;
+  }
   detail.replaceChildren(node);
+  traceDetail();
   $('.panel-title span', panel).textContent = title;
   zoomTo(1);
   openPanel(panel);
@@ -571,11 +605,17 @@ function wire() {
     $('#full').title = label + ' (F)';
     $('#full').setAttribute('aria-label', label);
   });
-  reduced.addEventListener('change', updateSettings);
+  reduced.addEventListener('change', () => {
+    updateSettings();
+    traceSpread();
+    if ($('#inspect').open) traceDetail();
+  });
   $('#smaller').onclick = () => setting('size', Math.max(85, Math.ceil(prefs.size / 10) * 10 - 10));
   $('#bigger').onclick = () => setting('size', Math.min(150, Math.floor(prefs.size / 10) * 10 + 10));
   $('#reset').onclick = () => setting('size', 100);
   $('#motion').onchange = (event) => setting('motion', event.target.checked);
+  $('#diagrams').onchange = (event) => setting('diagrams', event.target.checked);
+  $('#replay').onclick = traceDetail;
   $('#minus').onclick = () => zoomTo(zoom - 0.5);
   $('#plus').onclick = () => zoomTo(zoom + 0.5);
   for (const btn of document.querySelectorAll('[data-layout],[data-theme]')) {

@@ -16,26 +16,26 @@
   <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
   <text x="22" y="23" class="heading">Kimi K3 · routing at two widths</text>
   <g transform="translate(0 30)">
-    <rect class="row" x="188" y="15" width="189" height="48" rx="5"/>
+    <rect class="row" x="188" y="15" width="189" height="48" rx="5" data-step="0"/>
     <text class="b" x="282.5" y="44">FFN input: 7,168</text>
-    <path class="arr" d="M282 63V80H94V97"/><path class="arr" d="M282 63V97"/><path class="arr" d="M282 80H471V97"/>
-    <rect class="route" x="17" y="99" width="154" height="60" rx="5"/>
+    <path class="arr" d="M282 63V80H94V97" data-step="0"/><path class="arr" d="M282 63V97" data-step="0"/><path class="arr" d="M282 80H471V97" data-step="0"/>
+    <rect class="route" x="17" y="99" width="154" height="60" rx="5" data-step="1"/>
     <text class="b" x="94" y="123">Gate and router</text><text class="sub" x="94" y="143">16 of 896</text>
-    <rect class="latent" x="189" y="99" width="186" height="60" rx="5"/>
+    <rect class="latent" x="189" y="99" width="186" height="60" rx="5" data-step="1"/>
     <text class="b" x="282" y="123">Learned down-project</text><text class="sub" x="282" y="143">7,168 → 3,584</text>
-    <rect class="box" x="393" y="99" width="155" height="60" rx="5"/>
+    <rect class="box" x="393" y="99" width="155" height="60" rx="5" data-step="1"/>
     <text class="b" x="470.5" y="123">Shared pair</text><text class="sub" x="470.5" y="143">full-width input</text>
-    <path class="arr" stroke-dasharray="5 4" d="M94 159V202H187"/>
-    <path class="arr" d="M282 159V177"/>
-    <rect class="latent" x="189" y="179" width="186" height="68" rx="5"/>
+    <path class="arr" stroke-dasharray="5 4" d="M94 159V202H187" data-step="1"/>
+    <path class="arr" d="M282 159V177" data-step="1"/>
+    <rect class="latent" x="189" y="179" width="186" height="68" rx="5" data-step="2"/>
     <text class="b" x="282" y="205">Routed experts</text><text class="sub" x="282" y="226">weighted sum: 3,584</text>
     <text class="sub" x="104" y="229">IDs and weights</text>
-    <path class="arr" d="M282 247V277"/>
-    <rect class="box" x="189" y="279" width="186" height="69" rx="5"/>
+    <path class="arr" d="M282 247V277" data-step="2"/>
+    <rect class="box" x="189" y="279" width="186" height="69" rx="5" data-step="3"/>
     <text class="b" x="282" y="305">RMSNorm and up</text><text class="sub" x="282" y="327">3,584 → 7,168</text>
-    <path class="arr" d="M282 348V383"/>
-    <path class="arr" d="M471 159V409H377"/>
-    <rect class="row" x="189" y="385" width="186" height="49" rx="5"/>
+    <path class="arr" d="M282 348V383" data-step="3"/>
+    <path class="arr" d="M471 159V409H377" data-step="1"/>
+    <rect class="row" x="189" y="385" width="186" height="49" rx="5" data-step="4"/>
     <text class="b" x="282" y="414">Add at width 7,168</text>
   </g>
 </svg>

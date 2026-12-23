@@ -70,13 +70,13 @@
 <polyline points="56.00,300.08 198.00,307.70 340.00,272.13" stroke="#59636E" fill="none" stroke-width="1.1" stroke-opacity="0.24" stroke-linejoin="round"/>
 <polyline points="56.00,297.56 198.00,310.52 340.00,172.12" stroke="#B1436A" fill="none" stroke-width="3" stroke-opacity="1" stroke-linejoin="round" stroke-dasharray="8 4"/>
 <polyline points="56.00,300.11 198.00,309.35 340.00,258.53" stroke="#0969DA" fill="none" stroke-width="4" stroke-opacity="1" stroke-linejoin="round"/>
-<circle cx="56" cy="300.11" r="5" fill="#0969DA"/>
+<circle cx="56" cy="300.11" r="5" fill="#0969DA" data-step="0"/>
 <text x="56" y="371" font-size="16" font-weight="normal" text-anchor="middle" fill="#59636E">Visit 17</text>
 <text x="56" y="395" font-size="18" font-weight="bold" text-anchor="middle" fill="#0969DA">18.79</text>
-<circle cx="198" cy="309.35" r="5" fill="#0969DA"/>
+<circle cx="198" cy="309.35" r="5" fill="#0969DA" data-step="1"/>
 <text x="198" y="371" font-size="16" font-weight="normal" text-anchor="middle" fill="#59636E">Visit 29</text>
 <text x="198" y="395" font-size="18" font-weight="bold" text-anchor="middle" fill="#0969DA">14.92</text>
-<circle cx="340" cy="258.53" r="5" fill="#0969DA"/>
+<circle cx="340" cy="258.53" r="5" fill="#0969DA" data-step="2"/>
 <text x="340" y="371" font-size="16" font-weight="normal" text-anchor="middle" fill="#59636E">Visit 41</text>
 <text x="340" y="395" font-size="18" font-weight="bold" text-anchor="middle" fill="#0969DA">36.20</text>
 <text x="396" y="106" font-size="18" font-weight="bold" text-anchor="start" fill="#1F2328">Distance / clean pair gap</text>
@@ -142,13 +142,13 @@
 <polyline points="438.00,259.00 580.00,266.57 722.00,305.33" stroke="#59636E" fill="none" stroke-width="1.1" stroke-opacity="0.24" stroke-linejoin="round"/>
 <polyline points="438.00,259.00 580.00,279.27 722.00,131.17" stroke="#B1436A" fill="none" stroke-width="3" stroke-opacity="1" stroke-linejoin="round" stroke-dasharray="8 4"/>
 <polyline points="438.00,259.00 580.00,279.36 722.00,291.73" stroke="#0969DA" fill="none" stroke-width="4" stroke-opacity="1" stroke-linejoin="round"/>
-<circle cx="438" cy="259.00" r="5" fill="#0969DA"/>
+<circle cx="438" cy="259.00" r="5" fill="#0969DA" data-step="0"/>
 <text x="438" y="371" font-size="16" font-weight="normal" text-anchor="middle" fill="#59636E">Visit 17</text>
 <text x="438" y="395" font-size="18" font-weight="bold" text-anchor="middle" fill="#0969DA">1.000</text>
-<circle cx="580" cy="279.36" r="5" fill="#0969DA"/>
+<circle cx="580" cy="279.36" r="5" fill="#0969DA" data-step="1"/>
 <text x="580" y="371" font-size="16" font-weight="normal" text-anchor="middle" fill="#59636E">Visit 29</text>
 <text x="580" y="395" font-size="18" font-weight="bold" text-anchor="middle" fill="#0969DA">0.763</text>
-<circle cx="722" cy="291.73" r="5" fill="#0969DA"/>
+<circle cx="722" cy="291.73" r="5" fill="#0969DA" data-step="2"/>
 <text x="722" y="371" font-size="16" font-weight="normal" text-anchor="middle" fill="#59636E">Visit 41</text>
 <text x="722" y="395" font-size="18" font-weight="bold" text-anchor="middle" fill="#0969DA">0.619</text>
 <text x="14" y="433" font-size="16" font-weight="normal" text-anchor="start" fill="#1F2328">Each line follows one final prompt position at the end of three passes through the shared core.</text>
