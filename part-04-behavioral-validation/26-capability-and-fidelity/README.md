@@ -75,12 +75,11 @@ reports paired GSM8K for Qwen4 and Gemma 4. Neither fills that gap.
 At temperature 1, Muse got 6,487 questions right with steering off and
 6,474 with it on. How many previously correct answers did it lose?
 
-These counts come from [Herlon Aguiar's December 21, 2026 study](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/).
-He ran Muse Glimmer 1.5 30B NVFP4 on one RTX 5090 with DFlash-2 set to
-15 draft tokens. He compared steering disabled with GLP v3 normal
-projection at α=0.9, a different experiment from my H100 test of v4.
-At each temperature he matched 7,148 questions across 15 tasks, including
-188 from GSM8K-Platinum. Cutoffs and invalid answers counted as misses.
+[Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+matched 7,148 questions across 15 tasks at each temperature, including
+188 from GSM8K-Platinum. He used the [RTX 5090 and GLP v3 setup from
+Chapter 9](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming),
+separate from my H100 test of v4.
 
 ![GLP off versus on: at T=0, 134 gains and 122 losses; at T=1, 147 gains and 160 losses.](figures/muse-accuracy.svg)
 
@@ -93,6 +92,26 @@ Aguiar's 95% paired bootstrap intervals for this task mix.
 307 questions that changed grade. Subtract the losses from the 147 gains
 to get the net change of −13. Diffing the visible answers gives a third
 count: 4,423 pairs differed. A different reply can still earn the same grade.
+
+**Why did the strict quality audit fail?** Open the
+[request log summary](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/results.json)
+and look at the status before looking at the grade. Some MMLU replies
+reached a normal stop without producing a visible answer. The server
+finished the request. The grader had no letter to mark.
+
+| Request status | GLP off | GLP on | Total |
+|---|---:|---:|---:|
+| Normal completion | 15,116 | 15,094 | 30,210 |
+| Reached the length limit | 278 | 293 | 571 |
+| Invalid | 2 | 9 | 11 |
+| All requests | 15,396 | 15,396 | 30,792 |
+
+The audit counts both temperatures and includes the three diagnostic
+workloads. To recover the denominator in Figure 26.1, take either
+15,396-request column, divide by two temperatures, then set aside 550
+ungraded prompts. On the remaining 7,148 questions a length stop or an
+invalid answer counted as a miss. Dropping those rows would have given
+the model a way to improve its grade by returning nothing.
 
 You can even reverse the sign without generating another token. Give each
 question one vote and the T=1 change is −0.18 percentage points. Give each

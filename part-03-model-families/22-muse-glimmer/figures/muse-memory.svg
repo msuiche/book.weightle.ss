@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="350" viewBox="0 0 760 350" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#1F2328">
+  <title id="title">Which layers keep token 0?</title>
+  <desc id="desc">At 1,048,576 tokens, all 13 full layers retain keys and values from the first position onward, stored in NVFP4 with scales. The 39 window layers can evict the first 1,046,528 positions and keep the latest 2,048 in BF16. The DFlash-2 drafter keeps its own BF16 cache. The drawing shows logical retention, not relative memory sizes.</desc>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="bold">Which layers keep token 0?</text>
+  <text x="14" y="59" font-size="16" fill="#59636E">One sequence at 1,048,576 tokens. Widths show neither duration nor bytes.</text>
+
+  <g font-size="16" fill="#59636E">
+    <text x="14" y="95" font-weight="bold">Target KV</text>
+    <text x="328" y="95" text-anchor="middle">First 1,046,528 tokens</text>
+    <text x="610" y="95" text-anchor="middle">Latest 2,048 tokens</text>
+  </g>
+  <path d="M194 111v-7h268v7 M476 111v-7h268v7" fill="none" stroke="#59636E" stroke-width="1.5"/>
+
+  <text x="14" y="144" font-size="18" font-weight="bold">13 full layers</text>
+  <text x="14" y="168" fill="#286D73">NVFP4 + scales</text>
+  <rect data-step="0" x="194" y="119" width="550" height="65" rx="8" stroke="#286D73" stroke-width="2" fill="#286D73" fill-opacity=".07"/>
+  <g stroke="#286D73" stroke-width="2" fill="none">
+    <path d="M212 133H723l-7 -5m7 5-7 5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="212" cy="133" r="4" fill="#286D73"/>
+  </g>
+  <text x="469" y="165" text-anchor="middle" font-weight="bold">Keep K and V from token 0 through token 1,048,575</text>
+
+  <text x="14" y="223" font-size="18" font-weight="bold">39 window layers</text>
+  <text x="14" y="247" fill="#1A7F37">BF16</text>
+  <rect data-step="1" x="194" y="198" width="268" height="65" rx="8" stroke="#59636E" stroke-width="1.7" stroke-dasharray="6 5" fill="none"/>
+  <path d="M212 212H444" stroke="#59636E" stroke-dasharray="3 5" stroke-width="1.5"/>
+  <path d="M208 208l8 8m0 -8-8 8" stroke="#59636E" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="328" y="244" text-anchor="middle" fill="#59636E">Evict expired KV blocks</text>
+  <rect data-step="2" x="476" y="198" width="268" height="65" rx="8" stroke="#1A7F37" stroke-width="2" fill="#1A7F37" fill-opacity=".07"/>
+  <g stroke="#1A7F37" stroke-width="2" fill="none">
+    <path d="M494 212H723l-7 -5m7 5-7 5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="494" cy="212" r="4" fill="#1A7F37"/>
+  </g>
+  <text x="610" y="244" text-anchor="middle" font-weight="bold">Keep the active window</text>
+
+  <path d="M14 280H745" stroke="#59636E" stroke-opacity=".4"/>
+  <text x="14" y="306" font-size="18" font-weight="bold">DFlash-2</text>
+  <text x="14" y="329" fill="#72519A">BF16</text>
+  <rect data-step="3" x="194" y="294" width="550" height="43" rx="8" stroke="#72519A" stroke-width="2" fill="#72519A" fill-opacity=".06"/>
+  <text x="469" y="321" text-anchor="middle">Separate drafter KV, outside the 52 target layers</text>
+</svg>

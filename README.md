@@ -197,7 +197,7 @@ compares three models in which one layer executes more than once per token.
 ### [12. GLM: Two Different Residual Contracts](part-03-model-families/12-glm-kimi/README.md)
 
 - 12.1 GLM-5.3 flagship: decomposed `(hidden_states, residual)` pairs
-- 12.2 GLM-5.3-Flash: mHC, DSA, and DFlash2
+- 12.2 GLM-5.3-Flash: mHC, DSA, and DFlash-2
 - 12.3 Hidden damage at the quantization boundary and auxiliary-tap fidelity
 - 12.4 Propaganda32: equal totals with different failing prompts
 
@@ -279,6 +279,7 @@ compares three models in which one layer executes more than once per token.
 - 22.2 Inspect the two skip additions and the saved MLP base
 - 22.3 Stop tokens, repetition, and why the original 30B baseline is separate
 - 22.4 [A second reader on one RTX 5090](part-03-model-families/22-muse-glimmer/README.md#224-a-second-reader-on-one-rtx-5090)
+- 22.5 [Fitting a million tokens on a consumer GPU](part-03-model-families/22-muse-glimmer/README.md#225-fitting-a-million-tokens-on-a-consumer-gpu)
 
 ### [23. Llama 3.3: Reading a Trained Adapter](part-03-model-families/23-llama/README.md)
 
@@ -319,7 +320,8 @@ compares three models in which one layer executes more than once per token.
 
 - 27.1 Multi-step tool-call chain gates
 - 27.2 Over-calling, malformed calls, and turn budgets
-- 27.3 DSpark throughput, acceptance gates and the separate DFlash2 token counters
+- 27.3 DSpark throughput, acceptance gates and the separate DFlash-2 token counters
+  - [What did the rejected tokens cost?](part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#what-did-the-rejected-tokens-cost)
 - 27.4 Auxiliary-layer taps and drafter poisoning
 - 27.5 Production shapes and concurrency checks
 - 27.6 Follow a proposed tool call across the parser, authorization boundary, executor and audit log
@@ -364,6 +366,7 @@ compares three models in which one layer executes more than once per token.
 - 31.5 Reproducing the same arm on the serving engine
 - 31.6 Prefill versus decode bottlenecks, scheduler contention and the cost of exposing [a fused intermediate](part-03-model-families/11-qwen/README.md)
 - 31.7 [Where the missing requests went](part-05-failure-analysis/31-when-serving-changes-result/README.md#where-the-missing-requests-went): token rate, answer length and reasoning
+- 31.8 [Would a 90-second deadline hold?](part-05-failure-analysis/31-when-serving-changes-result/README.md#would-a-90-second-deadline-hold)
 
 ## Part VI — File Formats, Integration, and Runbooks
 

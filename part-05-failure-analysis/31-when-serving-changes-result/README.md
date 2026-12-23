@@ -169,12 +169,11 @@ Your server generates 2.2% fewer tokens per second. Should you budget
 for 2.2% fewer requests per minute? Only if a request still costs the
 same number of tokens on average.
 
-[Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
-ran Muse Glimmer 1.5 30B NVFP4 on one RTX 5090 with a DFlash-2 assistant
-set to draft 15 tokens. He compared steering off with GLPv3 normal
-projection at $\alpha = 0.9$. Both runs put **15,396 requests** through
-a 32-slot queue, interleaving temperatures 0 and 1 across all 18
-workloads. Replies could stop at different lengths.
+For the queue test, [Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+let Muse Glimmer decide when to stop, subject to each request’s token
+limit. He sent **15,396 requests** through a 32-slot queue with steering
+disabled and the same set with GLP v3 enabled, interleaving temperatures
+0 and 1 across all 18 workloads.
 
 With GLP off, the server generated 21,498,520 tokens in 11,747.21
 seconds. With GLP on, it generated 22,573,710 in 12,608.82 seconds.
@@ -182,7 +181,7 @@ Those are [totals over timed blocks](https://weightle.ss/blog/what-glp-costs-on-
 excluding warmup and engine changes. Count every request in the mean
 reply length, including those that hit the token limit.
 
-![GLPv3 reduced generated tokens per second by 2.17%, increased tokens per reply by 5.00% and reduced requests per minute by 6.83%.](figures/muse-throughput.svg)
+![With GLP v3 enabled, the server generated 2.17% fewer tokens per second, 5.00% more tokens per reply and completed 6.83% fewer requests per minute.](figures/muse-throughput.svg)
 
 *Figure 31.1. Aguiar's 32-slot queue. Read the first two rows as a
 division: the server produced tokens more slowly and each request used
@@ -206,6 +205,35 @@ time the projection kernel took. For a comparison that holds output
 length fixed, see [Chapter 9](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming).
 Before applying the queue result to a different prompt mix, see how
 [the mix changed the sign of the draft acceptance result](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign).
+
+### Would a 90-second deadline hold?
+
+Suppose the service promises to finish 95% of requests within 90 seconds.
+Sort the elapsed times of the individual requests from shortest to longest.
+The median describes the middle of that list. The 95th percentile, or
+**P95**, is the time near the start of the slowest 5%. Aguiar’s
+[pooled measurements](data/muse-throughput.json)
+interpolate between adjacent observations.
+
+| End-to-end latency, 15,396 requests per setting | GLP off | GLP on |
+|---|---:|---:|
+| Median | 16.13 s | 17.65 s |
+| P95 | 87.49 s | 93.82 s |
+
+Both medians leave more than a minute to spare. Only the first P95
+meets our hypothetical target. The questions near that percentile can
+differ between runs. To find out who waited longer, match requests by
+question and sampling setting before subtracting times. Averaging the
+P95s of individual workloads cannot recover the P95 of the combined queue.
+
+Consider what happens when all 32 slots are occupied. An answer that
+runs longer keeps a slot busy. With a steady stream of new arrivals,
+the next person may spend that extra time waiting for admission,
+before the model sees a single token. This experiment refilled free
+slots; it did not measure the backlog at a fixed arrival rate. To
+diagnose a slow interactive service, timestamp arrival, admission,
+first token and last token separately. [Chapter 3](../../part-01-foundations/03-measurement-without-distortion/README.md#which-tokens-did-the-clock-count)
+shows which of those intervals a decode benchmark leaves out.
 
 ## Reproduce the arm the operator can actually run
 

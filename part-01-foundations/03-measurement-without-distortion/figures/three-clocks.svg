@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 464" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1F2328">
+  <title id="title">When does each clock run?</title>
+  <desc id="desc">C1 begins at the first token and counts tokens 2 through 1,024. C4 includes prefill and waits for the last of four streams without refilling. C32 counts the whole block as slots refill. Only two of its 32 slots are shown. The timing windows are schematic.</desc>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">When does each clock run?</text>
+  <text x="30" y="59" fill="#59636E">Time runs left to right. The intervals illustrate event order, not measured durations.</text>
+  <path d="M14 169H746 M14 325H746" fill="none" stroke="#B2BEC9"/>
+
+  <text x="14" y="114" font-size="18" font-weight="700" fill="#1A7F37">C1 · One stream</text>
+  <text x="14" y="139">1,023 tokens</text>
+  <text x="202" y="97">Send</text>
+  <text x="371" y="97" text-anchor="middle">Token 1</text>
+  <text x="736" y="97" text-anchor="end">Token 1,024</text>
+  <g fill="none" stroke="#59636E" stroke-width="2">
+    <path d="M204 110V128"/>
+    <path d="M204 119H364" stroke-dasharray="6 5"/>
+  </g>
+  <path d="M378 119H732" stroke="#1A7F37" stroke-width="5" data-step="1"/>
+  <circle cx="371" cy="119" r="7" stroke="#1A7F37" stroke-width="3" fill="none" data-step="0"/>
+  <circle cx="732" cy="119" r="7" fill="#1A7F37"/>
+  <text x="287" y="148" text-anchor="middle" fill="#59636E">Not timed</text>
+  <text x="553" y="148" text-anchor="middle" fill="#1A7F37" font-weight="700">Count tokens 2 through 1,024</text>
+
+  <text x="14" y="234" font-size="18" font-weight="700" fill="#286D73">C4 · Four streams</text>
+  <text x="14" y="259">4,096 tokens</text>
+  <text x="202" y="197">Start together</text>
+  <text x="515" y="197" text-anchor="middle">First finish</text>
+  <text x="736" y="197" text-anchor="end">Last finish</text>
+  <g fill="none" stroke="#286D73">
+    <rect x="204" y="207" width="106" height="72" rx="5" stroke-width="2" data-step="2"/>
+    <path d="M310 216H515 M310 234H646 M310 252H590 M310 270H732" stroke-width="4" data-step="3"/>
+    <path d="M515 223V280 M732 206V263" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="M515 282V289H732V282" stroke-width="2" data-step="4"/>
+  </g>
+  <g fill="#286D73">
+    <circle cx="515" cy="216" r="6"/>
+    <circle cx="646" cy="234" r="6"/>
+    <circle cx="590" cy="252" r="6"/>
+    <circle cx="732" cy="270" r="6"/>
+    <text x="257" y="249" text-anchor="middle" font-weight="700">Prefill</text>
+    <text x="624" y="310" text-anchor="middle" font-weight="700">Drain: no refill</text>
+  </g>
+
+  <text x="14" y="389" font-size="18" font-weight="700" fill="#72519A">C32 · Queue</text>
+  <text x="14" y="414">2 of 32 slots shown</text>
+  <text x="202" y="355">Block starts</text>
+  <text x="372" y="355" text-anchor="middle" fill="#72519A" font-weight="700">Refill</text>
+  <text x="736" y="355" text-anchor="end">Block ends</text>
+  <g stroke="#72519A" stroke-width="2" fill="none">
+    <path d="M372 360V380 M367 374L372 380L377 374"/>
+    <rect x="204" y="368" width="160" height="34" rx="5" data-step="5"/>
+    <rect x="204" y="411" width="235" height="34" rx="5" data-step="5"/>
+    <rect x="380" y="368" width="185" height="34" rx="5" data-step="6"/>
+    <rect x="455" y="411" width="241" height="34" rx="5" data-step="7"/>
+    <rect x="581" y="368" width="151" height="34" rx="5" data-step="8"/>
+    <path d="M732 406V446" stroke-width="1.5" stroke-dasharray="4 4"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="284" y="391">Request A</text>
+    <text x="322" y="434">Request B</text>
+    <text x="473" y="391">Request C</text>
+    <text x="576" y="434">Request D</text>
+    <text x="657" y="391">Request E</text>
+  </g>
+</svg>

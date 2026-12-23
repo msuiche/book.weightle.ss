@@ -3,12 +3,16 @@
     "n": 15396,
     "generated": 21498520,
     "reasoning": 19435448,
-    "block_seconds": 11747.207882051003
+    "block_seconds": 11747.207882051003,
+    "end_to_end_median_s": 16.128535883999575,
+    "end_to_end_p95_s": 87.49078158024986
   },
   "on": {
     "n": 15396,
     "generated": 22573710,
     "reasoning": 20470045,
-    "block_seconds": 12608.816177829995
+    "block_seconds": 12608.816177829995,
+    "end_to_end_median_s": 17.653956475001905,
+    "end_to_end_p95_s": 93.81636548624829
   }
 }

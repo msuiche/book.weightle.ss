@@ -17,7 +17,7 @@ def render(data):
     off, on = data['off'], data['on']
     if off['n'] != on['n']:
         raise ValueError('The queue comparison requires equal request counts')
-    subtitle = f'GLPv3 off → on · 32 slots · {off["n"]:,} requests per arm · 18 workloads · T = 0 and 1 interleaved'
+    subtitle = f'GLP v3 off → on · 32 slots · {off["n"]:,} requests per arm · 18 workloads · T = 0 and 1 interleaved'
     labels = ('Generated tokens/s', 'Generated tokens/reply', 'Requests/min')
     description = [subtitle]
     plot = []

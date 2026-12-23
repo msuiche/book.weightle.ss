@@ -156,6 +156,47 @@ as if it held K and V for every preceding position.
 
 ## Measurement and intervention
 
+**Latency and throughput.** Latency measures how long one request waits
+for a specified event. Throughput counts work completed per unit of
+wall time across the measured requests. Batching can raise total tokens
+per second while each reader waits longer.
+
+**Time to first token (TTFT).** Time from a declared start, such as client
+submission or server admission, to the first generated token. A server
+timer that starts at admission omits the earlier wait in the queue.
+A reasoning token can arrive before the first word a user sees.
+
+**Inter-token latency (ITL).** Time between successive output tokens
+of one request. For 100 tokens there are 99 such intervals. A streaming
+client that receives several tokens together can measure the gaps
+between chunks without knowing the gaps between individual tokens.
+
+**95th percentile (P95).** A value at or below which roughly 95% of
+observations fall. For latency, the remaining 5% are the slower requests.
+Specify how values between ranks are handled, particularly in a small
+sample. [Chapter 31](part-05-failure-analysis/31-when-serving-changes-result/README.md#would-a-90-second-deadline-hold)
+compares two queues against the same deadline.
+
+**Paired bootstrap.** Estimate uncertainty by repeatedly sampling
+matched observations with replacement and recomputing the statistic.
+For a question answered twice, draw the question and keep both answers
+together. In a stratified design, draw within each task to preserve
+the original task counts.
+
+**Confidence interval.** A range computed by a procedure designed to
+cover the quantity being estimated in a stated fraction of repeated
+samples under its assumptions. A 95% interval for an accuracy difference
+that includes zero can also include losses large enough to matter.
+[Chapter 26](part-04-behavioral-validation/26-capability-and-fidelity/README.md#what-the-net-score-hides)
+uses paired intervals.
+
+**Perplexity.** The exponential of the mean negative natural log
+probability assigned to the observed tokens given their preceding
+context. If every observed token gets probability one quarter, perplexity
+is four. Compare runs using the same tokenization, text and scored
+positions. Lower values mean the model assigned higher geometric mean
+probability to those tokens.
+
 **Hook and coverage.** A hook observes or changes a named boundary in
 execution. Coverage includes the actual visited layers, branches, consumers
 and token positions, not only the first and last layer in a filename.
@@ -166,8 +207,10 @@ particular outcome. Disambiguate a capture probe from a fitted read vector.
 
 **Direction, projection and rank.** A direction is an axis in a named
 activation space. Orthogonal projection onto its complement subtracts the
-parallel component; scaled subtraction can reverse that component. Rank
-counts independent basis directions. It does not count hidden channels,
+parallel component. Scaled orthogonal projection subtraction at strength
+0.9 leaves a tenth of that component; at one it removes it, and above
+one it reverses its sign. Rank counts independent basis directions.
+It does not count hidden channels,
 physical streams, layers, or active experts.
 
 **Estimator, contrast, label and readout.** A contrast defines comparison
