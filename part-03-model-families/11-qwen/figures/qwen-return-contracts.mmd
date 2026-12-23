@@ -1,0 +1,8 @@
+flowchart TD
+    A[Qwen3.8 vLLM: pending update and residual] --> S[Reconstruct their sum]
+    S --> P[Hook: completed 5120-wide sum]
+    P --> W[Write back difference from preserved residual]
+    W --> F[Next or final fused add and norm]
+    B[Flash-Next vLLM: wide state, MLP output, injection] --> C[Complete the delayed combine]
+    C --> Q[Hook: flat state of width 10240]
+    Q --> M[Clear pending operands; next or final standalone mix]

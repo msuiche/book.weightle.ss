@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565 392" role="img" aria-labelledby="title desc">
+  <title id="title">GLM flagship and Flash: two residual contracts</title>
+  <desc id="desc">Flagship has two operands of one sum. Flash defers a four-stream mixing operation; the auxiliary contraction is a separate read and the base path remains widened until its last layer.</desc>
+  <defs><marker id="arrow" markerWidth="5" markerHeight="5" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="#59636E"/></marker></defs>
+  <style>
+    text{font-family:Arial, Helvetica, sans-serif;font-size:14px;fill:#1F2328;text-anchor:middle}
+    .heading{font-size:18px;font-weight:700;text-anchor:start}
+    .head{font-size:15px;font-weight:700;text-anchor:start}
+    .b{font-weight:700}
+    .sub{font-size:13px;fill:#59636E}
+    .box{fill:none;stroke:#B2BEC9;stroke-width:1.15}
+    .focus{fill:none;stroke:#B1436A;stroke-width:1.5}
+    .stream{fill:none;stroke:#286D73;stroke-width:1.5}
+    .arr{fill:none;stroke:#59636E;stroke-width:1.5;marker-end:url(#arrow)}
+  </style>
+  <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
+  <text x="22" y="23" class="heading">GLM · two ways to complete the residual</text>
+  <g transform="translate(0 29)">
+    <text class="head" x="17" y="29">Flagship · split sum</text>
+    <rect class="box" x="17" y="44" width="155" height="59" rx="5"/>
+    <text class="b" x="94.5" y="68">FFN return</text><text class="sub" x="94.5" y="88">update u, base r</text>
+    <path class="arr" d="M172 74H199"/>
+    <rect class="focus" x="201" y="44" width="150" height="59" rx="5"/>
+    <text class="b" x="276" y="68">Observe u + r</text><text class="sub" x="276" y="88">one 6,144-wide row</text>
+    <path class="arr" d="M351 74H379"/>
+    <rect class="box" x="381" y="44" width="167" height="59" rx="5"/>
+    <text class="b" x="464.5" y="68">Write back u′</text><text class="sub" x="464.5" y="88">next norm adds r</text>
+    <line x1="17" x2="548" y1="122" y2="122" stroke="#B2BEC9"/>
+    <text class="head" x="17" y="151">Flash · deferred four-stream fold</text>
+    <rect class="box" x="17" y="166" width="155" height="67" rx="5"/>
+    <text class="b" x="94.5" y="191">FFN return</text><text class="sub" x="94.5" y="211">u, residual, post, comb</text>
+    <path class="arr" d="M172 200H199"/>
+    <rect class="stream" x="201" y="166" width="150" height="67" rx="5"/>
+    <text class="b" x="276" y="191">hc_post</text><text class="sub" x="276" y="211">4 × 4,096 per token</text>
+    <path class="arr" d="M351 200H379"/>
+    <rect class="focus" x="381" y="166" width="167" height="67" rx="5"/>
+    <text class="b" x="464.5" y="191">Observe 16,384</text><text class="sub" x="464.5" y="211">flatten in stream order</text>
+    <path class="arr" stroke-dasharray="5 4" d="M276 233V258H118V275"/>
+    <path class="arr" d="M464 233V258H447V275"/>
+    <rect class="box" x="17" y="277" width="201" height="68" rx="5"/>
+    <text class="b" x="117.5" y="302">DFlash2 side read</text><text class="sub" x="117.5" y="323">mean → 4,096 before hook</text>
+    <rect class="stream" x="345" y="277" width="203" height="68" rx="5"/>
+    <text class="b" x="446.5" y="302">Restore four streams</text><text class="sub" x="446.5" y="323">next hc_pre, or final contract</text>
+  </g>
+</svg>

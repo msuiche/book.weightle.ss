@@ -1,0 +1,13 @@
+flowchart LR
+  X[One token row] --> R[Router scores]
+  R --> K[Select two experts]
+  X --> A[Expert A]
+  X --> B[Expert B]
+  K -.-> A
+  K -.-> B
+  K -->|weights| M[Weighted sum]
+  A --> M
+  B --> M
+  X --> S[Skip path]
+  M --> O[Residual add]
+  S --> O

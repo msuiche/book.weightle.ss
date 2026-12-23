@@ -1,0 +1,10 @@
+flowchart TD
+  L[Look up this layer type] --> M[Mamba: recurrent state]
+  L --> A[Attention: keys and values]
+  L --> E[MoE: routed computation]
+  M --> P[Update plus residual]
+  A --> P
+  E --> P
+  P --> H[Hook: reconstructed post-layer sum]
+  H --> W[Restore update slot]
+  W --> N[Next fused addition and norm]

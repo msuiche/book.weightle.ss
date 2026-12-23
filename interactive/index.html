@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en" data-paper="ivory">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d1117" />
+    <meta
+      name="description"
+      content="Read Model Internals by Matt Suiche. A reverse engineer’s guide to following a model from checkpoint to execution, with a foreword by Dark Jensen."
+    />
+    <title>Model Internals · Matt Suiche · Weightless</title>
+    <meta name="book-root" content="./book/" />
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 64x64" href="./favicon.ico?v=weightless-1" />
+    <link rel="preload" as="image" href="./lib/strata-front.webp" />
+    <link rel="preload" as="image" href="./lib/strata-title.webp" fetchpriority="low" />
+    <link rel="preload" as="image" href="./lib/strata-back.webp" fetchpriority="low" />
+    <link rel="stylesheet" href="./reader.css" />
+    <script type="module" src="./reader.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-list" viewBox="0 0 24 24">
+        <path d="M8 6h13M8 12h13M8 18h13M3 6h.8M3 12h.8M3 18h.8" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="7.2" />
+        <path d="m16 16 5 5" />
+      </symbol>
+      <symbol id="i-mark" viewBox="0 0 24 24">
+        <path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z" />
+      </symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" /></symbol>
+      <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" /></symbol>
+      <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+      <symbol id="i-pages" viewBox="0 0 24 24">
+        <path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v15" />
+      </symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24">
+        <path
+          d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"
+        />
+      </symbol>
+      <symbol id="i-keys" viewBox="0 0 24 24">
+        <rect x="1.8" y="5" width="20.4" height="14" rx="2" />
+        <path d="M5.5 9H6m3.5 0h.5m3.5 0h.5m3.5 0h.5M6 12h.5m3.5 0h.5m3 0h.5m3 0h.5M8 15.5h8" />
+      </symbol>
+    </svg>
+    <header class="bar">
+      <a class="brand" href="https://weightle.ss/" target="_blank" rel="noopener" title="Weightless"
+        ><img src="./lib/feather.png" alt="" width="25" height="36" /><span>Weightless</span></a
+      >
+      <span class="bar-rule"></span>
+      <a class="home" href="#cover">Model Internals</a>
+      <nav aria-label="Book controls">
+        <button id="contents" aria-label="Contents" aria-haspopup="dialog" title="Contents (C)">
+          <svg><use href="#i-list" /></svg><span>Contents</span>
+        </button>
+        <button id="search" aria-haspopup="dialog" title="Search book (/)" aria-label="Search book">
+          <svg><use href="#i-search" /></svg>
+        </button>
+        <button id="save" title="Bookmark this page (B)" aria-label="Bookmark this page" aria-pressed="false">
+          <svg><use href="#i-mark" /></svg>
+        </button>
+        <span class="bar-rule"></span>
+        <button id="appearance" aria-haspopup="dialog" title="Reading settings" aria-label="Reading settings">
+          Aa
+        </button>
+        <button id="full" title="Full screen (F)" aria-label="Full screen">
+          <svg><use href="#i-expand" /></svg>
+        </button>
+      </nav>
+    </header>
+    <main id="stage" aria-label="Model Internals reader">
+      <button class="turn" id="previous" title="Previous (←)" aria-label="Previous page">
+        <svg><use href="#i-prev" /></svg>
+      </button>
+      <div id="book" aria-label="Model Internals" tabindex="0">
+        <div id="spread"></div>
+        <div id="turner" hidden></div>
+        <div class="edge" data-direction="-1" aria-hidden="true"></div>
+        <div class="edge" data-direction="1" aria-hidden="true"></div>
+      </div>
+      <button class="turn" id="next" title="Next (→)" aria-label="Next page">
+        <svg><use href="#i-next" /></svg>
+      </button>
+      <div id="loading" role="status">Typesetting the book…</div>
+      <span class="sr" id="spoken" aria-live="polite"></span>
+    </main>
+    <footer class="bottom">
+      <button id="location" aria-label="Browse chapters and bookmarks" aria-haspopup="dialog">
+        <svg><use href="#i-pages" /></svg><span>Opening pages</span
+        ><svg class="down"><use href="#i-down" /></svg>
+      </button>
+      <div class="progress">
+        <input type="range" min="1" max="2" value="1" aria-label="Reading position" id="scrub" />
+        <output id="preview" for="scrub" hidden></output>
+      </div>
+      <a id="restart" href="#cover" hidden>Return to cover</a>
+      <button id="number" title="Go to page (G)" aria-label="Go to page">
+        <b id="range"></b><span id="total"></span>
+      </button>
+      <div class="utilities">
+        <button id="copy" aria-label="Copy link to this page" title="Copy link to this page">
+          <svg><use href="#i-link" /></svg>
+        </button>
+        <button id="keys" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+          <svg><use href="#i-keys" /></svg>
+        </button>
+      </div>
+    </footer>
+    <dialog id="drawer" aria-label="Book navigation">
+      <header class="panel-title">
+        <span>Model Internals</span
+        ><button data-close aria-label="Close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <div class="tabs" role="group" aria-label="Browse">
+        <button data-tab="chapters">Contents</button><button data-tab="results">Search</button
+        ><button data-tab="saved">Bookmarks</button>
+      </div>
+      <div class="find" hidden>
+        <svg><use href="#i-search" /></svg
+        ><input
+          id="query"
+          type="search"
+          aria-label="Search all chapters"
+          placeholder="Search the book…"
+          autocomplete="off"
+        />
+      </div>
+      <nav id="list" aria-label="Chapters and results"></nav>
+    </dialog>
+    <dialog id="settings" class="popup" aria-labelledby="style-title">
+      <header class="panel-title">
+        <span id="style-title">Reading settings</span
+        ><button data-close aria-label="Close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <fieldset>
+        <legend>Page color</legend>
+        <div class="options papers">
+          <button data-theme="ivory"><i>Aa</i>Paper</button><button data-theme="white"><i>Aa</i>White</button
+          ><button data-theme="night"><i>Aa</i>Night</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Text size</legend>
+        <div class="options sizing">
+          <button id="smaller" aria-label="Smaller text">A−</button
+          ><button id="reset" aria-label="Reset text size">100%</button
+          ><button id="bigger" aria-label="Larger text">A+</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Layout</legend>
+        <div class="options">
+          <button data-layout="auto">Auto</button><button data-layout="one">One page</button
+          ><button data-layout="two">Two pages</button>
+        </div>
+      </fieldset>
+      <label class="setting"><input type="checkbox" id="motion" /> Animate page turns</label>
+    </dialog>
+    <dialog id="jump" class="popup" aria-labelledby="jump-title">
+      <header class="panel-title">
+        <span id="jump-title">Go to page</span
+        ><button data-close aria-label="Close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <form id="jumper">
+        <input id="destination" type="number" min="1" aria-label="Page number" required /><button
+          type="submit"
+        >
+          Go
+        </button>
+      </form>
+      <p id="jump-note"></p>
+    </dialog>
+    <dialog id="shortcuts" class="popup" aria-labelledby="key-title">
+      <header class="panel-title">
+        <span id="key-title">Keyboard shortcuts</span
+        ><button data-close aria-label="Close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <dl>
+        <dt>Previous / next page</dt>
+        <dd>← &nbsp; →</dd>
+        <dt>First / last page</dt>
+        <dd>Home &nbsp; End</dd>
+        <dt>Contents</dt>
+        <dd>C</dd>
+        <dt>Search</dt>
+        <dd>/</dd>
+        <dt>Go to page</dt>
+        <dd>G</dd>
+        <dt>Toggle bookmark</dt>
+        <dd>B</dd>
+        <dt>Full screen</dt>
+        <dd>F</dd>
+        <dt>Close panel</dt>
+        <dd>Esc</dd>
+      </dl>
+      <p>Drag from either page edge or swipe to turn. Select a figure to enlarge it.</p>
+    </dialog>
+    <dialog id="inspect" aria-label="Expanded illustration or table">
+      <header class="panel-title">
+        <span>Figure</span><button id="minus" aria-label="Zoom out">−</button
+        ><button id="plus" aria-label="Zoom in">+</button
+        ><button data-close aria-label="Close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <div id="detail" tabindex="0"></div>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+    <template id="front">
+      <div class="jacket front">
+        <img src="./lib/strata-front.webp" draggable="false"
+          alt="Model Internals. A reverse engineer’s guide to following a model from checkpoint to execution. First Edition. Eight stacked activation planes. Matt Suiche. Foreword by Dark Jensen." />
+      </div>
+    </template>
+    <template id="title-page">
+      <h1 class="title-page">
+        <span class="sr">First Edition. Model Internals. A reverse engineer’s guide to following a model from checkpoint to execution. Matt Suiche. Foreword by Dark Jensen.</span>
+        <!-- Isolate the three printed elements in the original 612 × 792 point coordinates. -->
+        <svg class="title-block" viewBox="73 137 435 185" aria-hidden="true">
+          <image href="./lib/strata-title.webp" width="612" height="792" />
+        </svg>
+        <svg class="title-wave" viewBox="74 441 466 100" aria-hidden="true">
+          <image href="./lib/strata-title.webp" width="612" height="792" />
+        </svg>
+        <svg class="title-credit" viewBox="74 639 178 69" aria-hidden="true">
+          <image href="./lib/strata-title.webp" width="612" height="792" />
+        </svg>
+      </h1>
+    </template>
+    <template id="back">
+      <div class="jacket back">
+        <img src="./lib/strata-back.webp" draggable="false" alt="Back cover" />
+        <section class="sr">
+        <h2>Who decides which questions your model will answer?</h2>
+        <p>
+          You ask a question. The model changes the subject. You try different words. After a while, you learn
+          what to leave out. Who’s prompting whom?
+        </p>
+        <p>
+          I learned how Windows worked by reverse engineering it. I wanted to take a language model apart for
+          the same reason. It was running on my computer. I was curious.
+        </p>
+        <p>
+          Suppose I ask for the strongest argument against an idea I’m fond of. What good is a second opinion
+          if the model has learned that the best way to please me is to agree?
+        </p>
+        <p>
+          I started Weightless to turn the experiment around. I can keep my question exactly as I wrote it,
+          change how the model responds, and undo that change without retraining it. I want you to have that
+          freedom, too.
+        </p>
+        <p>Matt Suiche · weightle.ss</p>
+        </section>
+      </div>
+    </template>
+    <section id="source" class="copy" aria-hidden="true" inert></section>
+    <noscript
+      ><style>
+        .bar,
+        #stage,
+        .bottom {
+          display: none;
+        }</style
+      >Enable JavaScript to read this edition.</noscript
+    >
+  </body>
+</html>

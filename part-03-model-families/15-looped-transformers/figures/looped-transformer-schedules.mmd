@@ -1,0 +1,12 @@
+flowchart LR
+  subgraph Mini[Inkling 2 Mini: 48 visits]
+    A[Prelude 0–5] --> B[Core pass 1: 6–17] --> C[Core pass 2: 18–29] --> D[Core pass 3: 30–41] --> E[Coda 42–47]
+    A -. reset base .-> C
+    A -. reset base .-> D
+  end
+  subgraph Nanbeige[Nanbeige: 44 visits]
+    N1[Stack pass 1: 0–21] -->|normalize| N2[Stack pass 2: 22–43]
+  end
+  subgraph Ouro[Ouro: 192 visits]
+    O1[Stack pass 1: 0–47] -->|normalize| O2[Stack pass 2: 48–95] -->|normalize| O3[Stack pass 3: 96–143] -->|normalize| O4[Stack pass 4: 144–191]
+  end

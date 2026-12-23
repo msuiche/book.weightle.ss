@@ -1,0 +1,6 @@
+flowchart LR
+  R[Pipeline receive: flat row] --> V[Restore four rows of width 6144]
+  V --> D[Decoder: immediate iHC merges]
+  D --> H[Hook: last axis of each row]
+  H --> N[Next decoder]
+  H -->|stage boundary| F[Flatten for transport]

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 370" role="img" aria-labelledby="title desc">
+  <title id="title">A GGUF descriptor is relative to the tensor-data base</title>
+  <desc id="desc">The fixed prefix, metadata and tensor descriptors move the cursor to byte 131. Padding aligns the beginning of tensor data to byte 192. Tensor signal with offset zero starts at 192, while tensor bias with offset 64 starts at 256. The schematic is not to scale.</desc>
+  <defs>
+    <pattern id="padding" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M-2 2L2-2 M0 8L8 0 M6 10L10 6" stroke="#D1D9E0"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 8 8" markerWidth="11" markerHeight="11" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L8 4L0 8Z" fill="#59636E"/>
+    </marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+    <rect x="15" y="11" width="5" height="26" rx="2" fill="#0969DA"/>
+    <text x="32" y="33" font-size="26" font-weight="700" fill="#1F2328">The offset is relative to the data section</text>
+    <text x="15" y="64" font-size="17" fill="#59636E">Illustrative byte positions · alignment 64 · widths not proportional</text>
+    <g stroke="#59636E" stroke-width="1.7">
+      <rect x="32" y="108" width="106" height="70" rx="4" fill="none"/>
+      <rect x="138" y="108" width="139" height="70" fill="none"/>
+      <rect x="277" y="108" width="159" height="70" fill="none"/>
+      <rect x="436" y="108" width="94" height="70" fill="url(#padding)"/>
+      <rect x="530" y="108" width="90" height="70" fill="none"/>
+      <rect x="620" y="108" width="79" height="70" fill="url(#padding)"/>
+      <rect x="699" y="108" width="89" height="70" rx="4" fill="none"/>
+    </g>
+    <g font-size="17" text-anchor="middle">
+      <text x="85" y="137" font-weight="700">Prefix</text><text x="85" y="161" fill="#59636E">24 bytes</text>
+      <text x="207" y="137" font-weight="700">Metadata</text><text x="207" y="161" fill="#59636E">typed values</text>
+      <text x="356" y="137" font-weight="700">Descriptors</text><text x="356" y="161" fill="#59636E">name · type · offset</text>
+      <text x="483" y="149">Pad</text>
+      <text x="575" y="137" font-weight="700" fill="#0969DA">signal</text><text x="575" y="161">8 bytes</text>
+      <text x="659" y="149">Pad</text>
+      <text x="744" y="137" font-weight="700" fill="#0969DA">bias</text><text x="744" y="161">4 bytes</text>
+    </g>
+    <g stroke="#59636E" stroke-width="1.4">
+      <path d="M32 179V194 M138 179V194 M277 179V194 M436 179V194 M530 179V194 M699 179V194"/>
+    </g>
+    <g font-size="16" fill="#59636E">
+      <text x="32" y="217">0</text><text x="138" y="217">24</text><text x="277" y="217">57</text>
+    </g>
+    <g font-size="18" font-weight="700">
+      <text x="402" y="217">p = 131</text><text x="501" y="217" fill="#1A7F37">B = 192</text><text x="680" y="217">256</text>
+    </g>
+    <path d="M436 224V254H526" fill="none" stroke="#59636E" stroke-width="2.1" marker-end="url(#arrow)"/>
+    <path d="M530 225V307H695" fill="none" stroke="#59636E" stroke-width="2.1" marker-end="url(#arrow)"/>
+    <text x="278" y="259" font-size="18">align up to 64</text>
+    <text x="545" y="291" font-size="18">relative offset 64</text>
+    <text x="32" y="342" font-size="19" font-weight="700">signal: B + 0 = 192</text>
+    <text x="328" y="342" font-size="19" font-weight="700">bias: B + 64 = 256</text>
+  </g>
+</svg>

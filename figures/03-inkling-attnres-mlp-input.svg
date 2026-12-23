@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="516" viewBox="0 0 760 516" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1F2328">
+  <title id="title">Inkling 2 Small · block attention residuals</title>
+  <desc id="desc">AttnRes mixes completed blocks with the current block’s attention-updated partial state. After RMSNorm, GLP targets the normalized MLP input. Attention inputs require separate calibration.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#59636E"/>
+    </marker>
+  </defs>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">Inkling 2 Small · block attention residuals</text>
+  <text x="14" y="59" fill="#59636E">thinkingmachines/Inkling-2-Small · 48 decoder layers · 594B total / 17B active · width 4,608</text>
+
+  <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M214 112 C237 112 233 143 265 143"/>
+    <path d="M214 184 H265"/>
+    <path d="M214 256 C237 256 233 225 265 225"/>
+    <path d="M454 184 H487"/>
+  </g>
+  <g fill="none" stroke-width="2" stroke="#72519A">
+    <rect x="14" y="82" width="200" height="60" rx="7"/>
+    <rect x="14" y="154" width="200" height="60" rx="7"/>
+    <rect x="14" y="226" width="200" height="60" rx="7"/>
+    <rect x="266" y="96" width="188" height="176" rx="7" stroke="#0969DA"/>
+    <rect x="488" y="96" width="258" height="176" rx="7" stroke="#B1436A"/>
+  </g>
+  <g text-anchor="middle">
+    <g font-size="18" font-weight="700" fill="#72519A">
+      <text x="114" y="109">Earlier block</text>
+      <text x="114" y="181">Other blocks</text>
+      <text x="114" y="253">Current block</text>
+    </g>
+    <g fill="#59636E">
+      <text x="114" y="130">completed state</text>
+      <text x="114" y="202">completed state</text>
+      <text x="114" y="274">attention-updated partial</text>
+    </g>
+    <text x="360" y="128" font-size="18" font-weight="700">AttnRes read</text>
+    <text x="360" y="161">Weighted block mix</text>
+    <text x="360" y="185">then RMSNorm</text>
+    <text x="360" y="224" fill="#59636E">8 blocks of 6 layers</text>
+    <text x="360" y="248" fill="#59636E">MLP path shown</text>
+    <text x="617" y="128" font-size="18" font-weight="700" fill="#B1436A">GLP · MLP input</text>
+    <text x="617" y="161">Normalized input to layer.mlp</text>
+    <text x="617" y="185">One 4,608-wide row per token</text>
+    <text x="617" y="224" font-size="18" font-weight="700" fill="#0969DA">attn_res_mlp_input</text>
+    <text x="617" y="248" fill="#59636E">Fused-path wrapper</text>
+  </g>
+
+  <text x="14" y="326" font-size="19" font-weight="700">Why this is not a generic residual hook</text>
+  <text x="14" y="354">AttnRes reads from blocks rather than a single residual stream.</text>
+  <text x="14" y="379">On both audited vLLM paths, the MLP wrapper sees one 4,608-wide tensor.</text>
+  <text x="14" y="404">TP4 · rank 0 writes probes · no eager fallback · DSpark remains enabled</text>
+  <text x="14" y="452" font-size="18" font-weight="700" fill="#B1436A">Exclude q/k/v attention-input mixes.</text>
+  <text x="14" y="480" fill="#59636E">They use different normalization weights and require separate calibration.</text>
+</svg>

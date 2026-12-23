@@ -1,0 +1,7 @@
+flowchart TD
+  A[Layer i returns base and pending MLP delta] --> B[Stock: fold in next layer]
+  B --> C[Reduce, short convolution, gather and add]
+  C --> D[Fused normalize: next attention input]
+  A --> E[Adapter: finish the same fold now]
+  E --> F[Completed 4096-wide probe; clear the pending operands]
+  F --> G[Standalone normalize: next attention input]

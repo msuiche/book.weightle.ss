@@ -1,0 +1,85 @@
+"""Preview the live Markdown reader, or copy just its public files for static hosting."""
+
+import argparse
+import json
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
+from urllib.parse import unquote, urlsplit
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+SHELL = ('index.html', 'favicon.ico', 'reader.css', 'reader.js', 'pages.js', 'markdown.js')
+BOOK_FILES = json.loads((HERE / 'book-files.json').read_text())
+
+
+def public_files():
+    for name in SHELL:
+        yield name, HERE / name
+    for path in (HERE / 'lib').glob('*'):
+        if path.is_file() and not path.is_symlink():
+            yield 'lib/' + path.name, path
+    for pattern in BOOK_FILES:
+        for path in ROOT.glob(pattern):
+            if path.is_file() and path.resolve() == path:
+                yield 'book/' + path.relative_to(ROOT).as_posix(), path
+
+
+class Reader(SimpleHTTPRequestHandler):
+    def send_head(self):
+        path = unquote(urlsplit(self.path).path).removeprefix('/') or 'index.html'
+        if path not in self.server.files and path.startswith('book/'):
+            # Pick up newly added chapters and figures on refresh.
+            self.server.files = dict(public_files())
+        self.file = self.server.files.get(path)
+        if not self.file or self.file.is_symlink():
+            return self.send_error(404)
+        # Two edits within a second share HTTP's coarse Last-Modified value.
+        if self.file.suffix == '.md':
+            del self.headers['If-Modified-Since']
+        return super().send_head()
+
+    def translate_path(self, path):
+        return str(self.file)
+
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        if self.path.endswith('.svg'):
+            self.send_header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+        super().end_headers()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--export', action='store_true', help='Copy web files and raw Markdown to dist/')
+    parser.add_argument('--port', type=int, default=4173)
+    args = parser.parse_args()
+    files = dict(public_files())
+    if args.export:
+        dest = HERE/'dist'
+        with TemporaryDirectory(dir=HERE) as tmp:
+            stage = Path(tmp)/'site'
+            for key, path in files.items():
+                target = stage/key
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if key == 'book/README.md':
+                    # The source checkout has build tools; the public book contains only reading material.
+                    contents, _, _ = path.read_bytes().partition(b'<!-- publishing instructions -->')
+                    target.write_bytes(contents.rstrip() + b'\n')
+                else:
+                    shutil.copyfile(path, target)
+            if dest.exists():
+                dest.rename(Path(tmp)/'old')
+            stage.rename(dest)
+        print(f'Copied {len(files)} public assets to {dest}. Chapter Markdown remains unmodified.')
+    else:
+        with ThreadingHTTPServer(('127.0.0.1',args.port), Reader) as server:
+            server.files = files
+            print(f'Live reader: http://127.0.0.1:{server.server_port}/', flush=True)
+            server.serve_forever()
+
+
+if __name__ == '__main__':
+    main()

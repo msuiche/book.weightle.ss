@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565 369" role="img" aria-labelledby="title desc">
+  <title id="title">Three loop schedules for one model evaluation</title>
+  <desc id="desc">Inkling 2 Mini runs one prelude, three visits to its middle layers, then one coda. Each core pass begins from the prelude and later passes also take a message from the preceding pass. Nanbeige runs the whole stack twice with a norm at the seam. Ouro vLLM runs the entire stack four times, with a norm after every pass.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#59636E"/></marker></defs>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+    <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
+    <text x="22" y="23" font-size="18" font-weight="700" fill="#1F2328">Three schedules, one token position</text>
+    <text x="10" y="44" font-size="13" fill="#59636E">Text backbone only; boxes show zero-based execution IDs.</text>
+    <text x="20" y="77" font-size="15" font-weight="700">Inkling 2 Mini · 24 layers, 48 visits</text>
+    <g fill="none" stroke="#72519A" stroke-width="1.5">
+      <rect x="20" y="90" width="90" height="47" rx="5"/><rect x="129" y="90" width="90" height="47" rx="5"/><rect x="238" y="90" width="90" height="47" rx="5"/><rect x="347" y="90" width="90" height="47" rx="5"/><rect x="456" y="90" width="89" height="47" rx="5"/>
+    </g>
+    <g fill="none" stroke="#59636E" stroke-width="1.5" marker-end="url(#arrow)">
+      <path d="M110 113h17"/><path d="M219 113h17"/><path d="M328 113h17"/><path d="M437 113h17"/>
+    </g>
+    <g text-anchor="middle" font-size="13">
+      <text x="65" y="109">Prelude<tspan x="65" dy="17">0–5</tspan></text><text x="174" y="109">Core 1<tspan x="174" dy="17">6–17</tspan></text><text x="283" y="109">Core 2<tspan x="283" dy="17">18–29</tspan></text><text x="392" y="109">Core 3<tspan x="392" dy="17">30–41</tspan></text><text x="501" y="109">Coda<tspan x="501" dy="17">42–47</tspan></text>
+    </g>
+    <text x="20" y="158" font-size="13" fill="#59636E">Core restarts from prelude; passes 2 and 3 also read a prior-pass message.</text>
+    <path d="M20 173h525" stroke="#B2BEC9"/>
+    <text x="20" y="195" font-size="15" font-weight="700">Nanbeige · 22 layers, 44 visits</text>
+    <g fill="none" stroke="#0969DA" stroke-width="1.5">
+      <rect x="20" y="208" width="201" height="40" rx="5"/><rect x="344" y="208" width="201" height="40" rx="5"/>
+    </g>
+    <g text-anchor="middle" font-size="13">
+      <text x="120" y="232">Stack 1 · 0–21</text><text x="282" y="220" fill="#59636E">norm</text><text x="444" y="232">Stack 2 · 22–43</text>
+    </g>
+    <path d="M221 228h121" fill="none" stroke="#59636E" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <path d="M20 264h525" stroke="#B2BEC9"/>
+    <text x="20" y="286" font-size="15" font-weight="700">Ouro · 48 layers, 192 visits in vLLM v0.26.0</text>
+    <g fill="none" stroke="#1A7F37" stroke-width="1.5">
+      <rect x="20" y="299" width="112" height="40" rx="5"/><rect x="157" y="299" width="112" height="40" rx="5"/><rect x="294" y="299" width="112" height="40" rx="5"/><rect x="431" y="299" width="114" height="40" rx="5"/>
+    </g>
+    <g fill="none" stroke="#59636E" stroke-width="1.5" marker-end="url(#arrow)">
+      <path d="M132 319h23"/><path d="M269 319h23"/><path d="M406 319h23"/>
+    </g>
+    <g text-anchor="middle" font-size="13">
+      <text x="76" y="324">Stack 1 · 0–47</text><text x="213" y="324">Stack 2 · 48–95</text><text x="350" y="324">Stack 3 · 96–143</text><text x="488" y="324">Stack 4 · 144–191</text>
+    </g>
+    <text x="20" y="357" font-size="13" fill="#59636E">Norm after every pass in both whole-stack models, including the last.</text>
+  </g>
+</svg>

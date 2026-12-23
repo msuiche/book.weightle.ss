@@ -1,0 +1,9 @@
+flowchart TD
+    T[Token IDs to token embeddings] --> I[Input rows: modality placeholder replacement if present]
+    G3[Gemma 3 4B/12B/27B: SigLIP and projector] --> I
+    G4[Gemma 4 tower models: vision and optional edge audio] --> I
+    U[Gemma 4 12B unified: patch and waveform embedders] --> I
+    I --> B[Single language decoder; attention and FFN skip adds]
+    B --> R[Optional PLE skip and Gemma 4 layer scalar]
+    R --> H[Hook: completed text-layer tensor]
+    H --> N[Next input norm or final norm and LM head]

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 534" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+  <title id="title">From draft tokens to an authorized tool call</title>
+  <desc id="desc">The target verifier commits an accepted prefix for the parser. A separate schema check rejects invalid proposals before authorization. An independent authorizer denies or dispatches each valid request. Only an executed call contributes a result to the next turn.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#59636E"/>
+    </marker>
+    <marker id="return" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#286D73"/>
+    </marker>
+  </defs>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">From draft tokens to an authorized tool call</text>
+  <text x="14" y="59" font-size="16" fill="#59636E">Candidate tokens are not yet accepted output.</text>
+
+  <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
+    <rect x="44" y="118" width="156" height="62" rx="7"/>
+    <rect x="228" y="118" width="156" height="62" rx="7" stroke="#0969DA" stroke-width="2"/>
+    <rect x="412" y="118" width="160" height="62" rx="7"/>
+    <rect x="600" y="118" width="146" height="62" rx="7"/>
+    <rect x="550" y="218" width="196" height="72" rx="7"/>
+    <rect x="276" y="218" width="200" height="72" rx="7" stroke="#B1436A" stroke-width="2"/>
+    <rect x="550" y="350" width="196" height="72" rx="7" stroke="#72519A" stroke-width="2"/>
+    <rect x="300" y="350" width="152" height="72" rx="7" stroke="#1A7F37" stroke-width="2"/>
+    <rect x="44" y="350" width="188" height="72" rx="7" stroke="#286D73" stroke-width="2"/>
+    <rect x="550" y="458" width="196" height="62" rx="7" stroke="#B1436A" stroke-width="2"/>
+  </g>
+  <g stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M200 149H227"/>
+    <path d="M384 149H411"/>
+    <path d="M572 149H599"/>
+    <path d="M673 180V217"/>
+    <path d="M550 254H477"/>
+    <path d="M648 290V349"/>
+    <path d="M550 386H453"/>
+    <path d="M300 386H233"/>
+    <path d="M648 422V457"/>
+    <path d="M44 386H15V88H492V117" stroke="#286D73" stroke-dasharray="6 4" marker-end="url(#return)"/>
+  </g>
+  <g text-anchor="middle" font-size="18" font-weight="700">
+    <text x="122" y="155">Draft proposal</text>
+    <text x="306" y="155">Target verifier</text>
+    <text x="492" y="155">Accepted prefix</text>
+    <text x="673" y="155">Parser</text>
+    <text x="648" y="249">Schema check</text>
+    <text x="376" y="249">Reject bad schema</text>
+    <text x="648" y="381">Independent</text>
+    <text x="648" y="403">authorization</text>
+    <text x="376" y="392">Executor</text>
+    <text x="138" y="381">Tool result</text>
+    <text x="648" y="484">Denied</text>
+  </g>
+  <g text-anchor="middle" font-size="16" fill="#59636E">
+    <text x="648" y="272">Typed arguments</text>
+    <text x="376" y="272">No execution</text>
+    <text x="648" y="507">No execution</text>
+    <text x="138" y="404">and call receipt</text>
+    <text x="680" y="325">Valid</text>
+    <text x="501" y="374">Allow</text>
+  </g>
+  <g font-size="16" fill="#286D73">
+    <text x="36" y="243">The next turn’s prompt</text>
+    <text x="36" y="265">includes the encoded</text>
+    <text x="36" y="287">tool result.</text>
+  </g>
+</svg>

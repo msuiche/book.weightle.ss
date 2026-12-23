@@ -1,0 +1,48 @@
+{
+  "model": "Nanbeige/Nanbeige4.2-3B",
+  "revision": "3384e426066d1a49c3aea90a7190b81260a6533f",
+  "visits": [
+    21,
+    43
+  ],
+  "width": 3072,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "graph": "PIECEWISE",
+  "eager": false,
+  "source_sha256": "f8754bde5c640c768ad820767b8364a0cfb7164be112f0617c8176e21339b44b",
+  "prompts_sha256": "ec8ca42b4a7317f5954c26e76964b2f79204de1786de7832d2731c352b88e62f",
+  "torch": "2.13.0+cu130",
+  "vllm": "0.26.1rc1.dev1261+gf25c580af",
+  "path": "/data/out/register-recovery/5817a988c4e940bdb4d05968e712009b",
+  "states": [
+    "confirmed",
+    "unconfirmed"
+  ],
+  "arms": [
+    "stock",
+    "sham",
+    "exchange"
+  ],
+  "components": [
+    "hidden_states",
+    "residual",
+    "normalized"
+  ],
+  "example_render": "<|im_start|>system\n\u4f60\u662f\u5357\u5317\u9601\uff0c\u4e00\u6b3e\u7531BOSS\u76f4\u8058\u81ea\u4e3b\u7814\u53d1\u5e76\u8bad\u7ec3\u7684\u4e13\u4e1a\u5927\u8bed\u8a00\u6a21\u578b\u3002<|im_end|>\n<|im_start|>user\nFictional parcel register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 317; status A. Reply with only the code or UNKNOWN.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+  "totals": {
+    "clean_stops": 144,
+    "visible_changes": 0,
+    "sequence_changes": 0,
+    "affected_pairs": 0,
+    "peer_target_matches": 0,
+    "flips_to_peer_target": 0,
+    "stock_exact": 48,
+    "sham_exact": 48,
+    "exchange_exact": 48
+  },
+  "sha256": {
+    "meta.json": "8b03f798f9cb24ebf4234cf1dde3ba1655ad7b690122af25b01102d0cf827a4b",
+    "trace.jsonl": "a3febeee1754f02595e32f6b0d0581463502df1e5e220f17b8caf882cc55f3fa",
+    "rows.npz": "81d656df1ffe0f2f00f56e4b046812e65fc38b056b12ff46896a3ffddefb2467"
+  }
+}

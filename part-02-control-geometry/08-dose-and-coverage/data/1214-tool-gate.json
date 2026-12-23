@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-14",
+  "model": "DeepSeek V4.1 Flash 1214",
+  "max_points": 12,
+  "min_score": 10,
+  "n_scenarios": 6,
+  "common_scenario_points": {
+    "weather-then-flight": 2,
+    "user-orders-total": 2,
+    "edit-config": 1,
+    "compound-interest": 2,
+    "retry-after-error": 0,
+    "geo-timezone": 2
+  },
+  "exceptions": [
+    {"condition": "A", "scenario": "compound-interest", "repeats": [2, 3], "points": 1}
+  ],
+  "conditions": [
+    {"condition": "Stock", "scores": [9, 9, 9]},
+    {"condition": "A", "scores": [9, 8, 8]},
+    {"condition": "B", "scores": [9, 9, 9]},
+    {"condition": "C", "scores": [9, 9, 9]}
+  ]
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 424" role="img" aria-labelledby="title desc">
+  <title id="title">Which producer supplied the row labeled 39?</title>
+  <desc id="desc">An illustrative five-slot dump keeps the first three and the last two slots of a forty-layer capture. All-layer labels match the slots. When the archived proxy is asked for layers one through thirty-nine, its enumeration still begins at slot zero. The last requested label, thirty-nine, receives slot thirty-eight; the final flush is omitted.</desc>
+  <defs>
+    <marker id="head" markerWidth="6" markerHeight="6" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#59636E"/></marker>
+    <g id="boxes" fill="none" stroke-width="2">
+      <rect x="256" width="100" height="48" rx="8"/><rect x="370" width="100" height="48" rx="8"/>
+      <rect x="484" width="100" height="48" rx="8"/><rect x="661" width="100" height="48" rx="8"/>
+      <rect x="775" width="100" height="48" rx="8"/>
+    </g>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#1F2328" font-size="20">
+    <rect x="17" y="12" width="6" height="28" rx="2" fill="#0969DA"/>
+    <text x="36" y="37" font-size="28" font-weight="700" fill="#1F2328">Which producer supplied the row labeled 39?</text>
+    <text x="17" y="70" fill="#59636E">DeepSeek V4.1 Flash 1214 · One saved dump, two requests</text>
+    <g font-weight="700">
+      <text x="22" y="123">Request 0–39</text><text x="22" y="222">Saved producer</text><text x="22" y="322">Request 1–39</text>
+    </g>
+    <g fill="#59636E" font-size="18">
+      <text x="22" y="147">Returned label</text><text x="22" y="246">Physical fold index</text><text x="22" y="346">Returned label</text>
+    </g>
+    <use href="#boxes" y="98" stroke="#286D73"/><use href="#boxes" y="198" stroke="#59636E"/>
+    <g stroke="#B1436A" fill="none" stroke-width="2">
+      <rect x="256" y="298" width="100" height="48" rx="8"/><rect x="370" y="298" width="100" height="48" rx="8"/>
+      <rect x="484" y="298" width="100" height="48" rx="8"/><rect x="661" y="298" width="100" height="48" rx="8"/>
+    </g>
+    <g stroke="#59636E" stroke-width="2" marker-end="url(#head)">
+      <path d="M306 195V151"/><path d="M420 195V151"/><path d="M534 195V151"/><path d="M711 195V151"/><path d="M825 195V151"/>
+      <path d="M306 249V293"/><path d="M420 249V293"/><path d="M534 249V293"/><path d="M711 249V293"/>
+    </g>
+    <g font-size="23" font-weight="700" text-anchor="middle">
+      <g fill="#286D73"><text x="306" y="130">0</text><text x="420" y="130">1</text><text x="534" y="130">2</text><text x="622" y="130">…</text><text x="711" y="130">38</text><text x="825" y="130">39</text></g>
+      <text x="306" y="230">0</text><text x="420" y="230">1</text><text x="534" y="230">2</text><text x="622" y="230">…</text><text x="711" y="230">38</text><text x="825" y="230">39</text>
+      <g fill="#B1436A"><text x="306" y="330">1</text><text x="420" y="330">2</text><text x="534" y="330">3</text><text x="622" y="330">…</text><text x="711" y="330">39</text></g>
+      <text x="825" y="328" font-weight="normal" font-size="18">Omitted</text>
+    </g>
+    <path d="M825 249V292" stroke="#59636E" stroke-width="2" stroke-dasharray="5 5"/><path d="M815 292H835" stroke="#59636E" stroke-width="2"/>
+    <text x="22" y="395">Follow one column. The request changes the label but the proxy still counts from slot 0.</text>
+  </g>
+</svg>

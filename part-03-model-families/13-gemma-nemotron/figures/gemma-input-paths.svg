@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565 480" role="img" aria-labelledby="title desc">
+  <title id="title">Gemma language decoders have several modality input paths</title>
+  <desc id="desc">Gemma 3 1B is text only. The larger Gemma 3 models project SigLIP tower features. Standard Gemma 4 projects vision or optional audio tower features. Unified Gemma 4 projects patches and audio frames without towers. All feed rows to one language stack.</desc>
+  <defs><marker id="arrow" markerWidth="5" markerHeight="5" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#59636E"/></marker></defs>
+  <style>
+    text {font-family:Arial, Helvetica, sans-serif;font-size:14px;fill:#1F2328;text-anchor:middle}
+    .heading{font-size:18px;font-weight:700;text-anchor:start}
+    .head {font-size:15px;font-weight:700}
+    .sub {font-size:13px;fill:#59636E}
+    .box {fill:none;stroke:#B2BEC9;stroke-width:1.15}
+    .layer {fill:none;stroke:#72519A}
+    .line {fill:none;stroke:#59636E;stroke-width:1.5;marker-end:url(#arrow)}
+    .bus {fill:none;stroke:#59636E;stroke-width:1.5}
+  </style>
+  <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
+  <text x="22" y="23" class="heading">Gemma · where input modalities meet</text>
+  <rect class="box" x="17" y="42" width="531" height="39" rx="5"/>
+  <text x="282.5" y="67">All sizes: text token IDs → token embeddings</text>
+  <rect class="box" x="17" y="99" width="167" height="101" rx="5"/>
+  <rect class="box" x="199" y="99" width="167" height="101" rx="5"/>
+  <rect class="box" x="381" y="99" width="167" height="101" rx="5"/>
+  <text class="head" x="100.5" y="121">Gemma 3</text>
+  <text class="sub" x="100.5" y="143">4B / 12B / 27B only</text>
+  <text x="100.5" y="165">SigLIP vision tower</text>
+  <text class="sub" x="100.5" y="185">Then image projector</text>
+  <text class="head" x="282.5" y="121">Gemma 4 tower</text>
+  <text class="sub" x="282.5" y="143">E2B / E4B / 26B / 31B</text>
+  <text x="282.5" y="165">Vision tower + projector</text>
+  <text class="sub" x="282.5" y="185">Audio tower: E2B / E4B</text>
+  <text class="head" x="464.5" y="121">Gemma 4 unified</text>
+  <text class="sub" x="464.5" y="143">12B only</text>
+  <text x="464.5" y="165">Image / audio embedders</text>
+  <text class="sub" x="464.5" y="185">No separate encoder</text>
+  <path class="bus" d="M100.5 200V215H464.5V200M282.5 200V215"/>
+  <path class="line" d="M282.5 215V229"/>
+  <path class="line" d="M548 61H555V254H548"/>
+  <rect class="box" x="17" y="230" width="531" height="50" rx="5"/>
+  <text x="282.5" y="250">Input rows: replace modality placeholders when present</text>
+  <text class="sub" x="282.5" y="268">Text-only calls do not execute the modality branch</text>
+  <path class="line" d="M282.5 280V293"/>
+  <rect class="layer" x="17" y="294" width="531" height="74" rx="5"/>
+  <text class="head" x="282.5" y="315">One language decoder</text>
+  <text x="282.5" y="336">Attention skip + FFN skip (dense + routed on 26B-A4B)</text>
+  <text class="sub" x="282.5" y="354">E2B / E4B: PLE skip; Gemma 4: layer scalar at return</text>
+  <path class="line" d="M282.5 368V382"/>
+  <rect x="17" y="383" width="531" height="32" rx="5" fill="none" stroke="#B1436A" stroke-width="2"/>
+  <text x="282.5" y="404" font-weight="700">Hook: completed language layer output</text>
+  <path class="line" d="M282.5 415V428"/>
+  <rect class="box" x="17" y="429" width="531" height="32" rx="5"/>
+  <text x="282.5" y="450">Next block’s input norm (or final norm → LM head)</text>
+</svg>

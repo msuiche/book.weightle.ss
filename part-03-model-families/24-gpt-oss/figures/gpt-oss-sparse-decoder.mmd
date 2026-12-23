@@ -1,0 +1,11 @@
+flowchart TD
+  I[Input residual 2880] --> N[RMSNorm]
+  N --> A[Causal GQA; even layers local, odd layers full]
+  S[One sink logit per query head, no value row] -.-> A
+  A --> O[Attention writer]
+  O --> R[First residual add]
+  I --> R
+  R --> M[RMSNorm and router: 32 logits]
+  M --> G[Top four: softmax and weighted expert output]
+  G --> Y[Second residual add]
+  R --> Y

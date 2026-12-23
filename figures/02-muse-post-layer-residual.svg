@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="500" viewBox="0 0 760 500" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1F2328">
+  <title id="title">Muse Glimmer 1.5 · single residual stream</title>
+  <desc id="desc">The first skip addition saves the MLP base. After the second addition, GLP projects the full hidden_states tensor, the first element of the returned pair, before the auxiliary tap or next layer.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#59636E"/>
+    </marker>
+  </defs>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">Muse Glimmer 1.5 · single residual stream</text>
+  <text x="14" y="59" fill="#59636E">meta-models/Muse-Glimmer-1.5-30B-NVFP4 · 52 decoder layers · hidden width 6,656</text>
+
+  <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M182 119 H201"/>
+    <path d="M370 119 H389"/>
+    <path d="M558 119 H577"/>
+    <path d="M286 156 V193" stroke-dasharray="6 4"/>
+    <path d="M662 156 V193"/>
+    <path d="M474 302 V334"/>
+  </g>
+  <g fill="none" stroke="#0969DA" stroke-width="2">
+    <rect x="14" y="82" width="168" height="74" rx="7"/>
+    <rect x="202" y="82" width="168" height="74" rx="7" stroke="#286D73"/>
+    <rect x="390" y="82" width="168" height="74" rx="7"/>
+    <rect x="578" y="82" width="168" height="74" rx="7" stroke="#286D73"/>
+    <rect x="14" y="194" width="356" height="108" rx="7" stroke="#286D73"/>
+    <rect x="390" y="194" width="356" height="108" rx="7" stroke="#B1436A"/>
+  </g>
+  <g text-anchor="middle">
+    <g font-size="18" font-weight="700">
+      <text x="98" y="115">Attention</text>
+      <text x="286" y="115">First skip add</text>
+      <text x="474" y="115">Feed-forward</text>
+      <text x="662" y="115">Second skip add</text>
+    </g>
+    <g fill="#59636E">
+      <text x="98" y="139">norm, attention, norm</text>
+      <text x="286" y="139">save MLP base</text>
+      <text x="474" y="139">norm, MLP, norm</text>
+      <text x="662" y="139">complete the sum</text>
+    </g>
+    <text x="192" y="226" font-size="18" font-weight="700" fill="#286D73">Saved MLP base</text>
+    <text x="192" y="253">Second return value: residual</text>
+    <text x="192" y="280" fill="#59636E">Already included in the completed sum</text>
+    <text x="568" y="226" font-size="18" font-weight="700" fill="#B1436A">GLP · completed hidden tensor</text>
+    <text x="568" y="253">First return value: hidden_states</text>
+    <text x="568" y="280" fill="#59636E">FP32 · rank 1 · layers 4–51 · α = 0.9</text>
+  </g>
+
+  <text x="14" y="357" font-size="19" font-weight="700">Next consumer: the auxiliary tap or the next decoder layer</text>
+  <text x="14" y="385">After both skip additions, the layer returns (hidden_states, residual). Use the full first tensor.</text>
+  <text x="14" y="410">Indexing hidden_states at zero after unpacking selects only the first row.</text>
+  <g fill="#59636E">
+    <text x="14" y="451">GLP metadata: residual_stream_post_layer · text decoder only</text>
+    <text x="14" y="476">The release check disabled speculative drafting.</text>
+  </g>
+</svg>

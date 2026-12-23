@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 376" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+  <title id="title">How two experts update a token row</title>
+  <desc id="desc">The router selects two experts and supplies their IDs and weights. Each expert transforms the same token row. The weighted combination is added to the original row from the skip path.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#59636E"/>
+    </marker>
+    <marker id="route" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0969DA"/>
+    </marker>
+    <marker id="skip" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#286D73"/>
+    </marker>
+  </defs>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">How two experts update a token row</text>
+
+  <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
+    <rect x="14" y="189" width="124" height="66" rx="7" stroke="#286D73" stroke-width="2"/>
+    <rect x="174" y="56" width="158" height="68" rx="7" stroke="#0969DA" stroke-width="2"/>
+    <rect x="306" y="146" width="120" height="60" rx="7" stroke="#72519A" stroke-width="2"/>
+    <rect x="306" y="238" width="120" height="60" rx="7" stroke="#72519A" stroke-width="2"/>
+    <rect x="490" y="189" width="136" height="66" rx="7"/>
+    <rect x="666" y="189" width="80" height="66" rx="7"/>
+  </g>
+  <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M76 189V90H173"/>
+    <path d="M138 211H253V176H305"/>
+    <path d="M138 233H253V268H305"/>
+    <path d="M332 90H558V188" stroke="#0969DA" stroke-dasharray="6 4" marker-end="url(#route)"/>
+    <path d="M426 176H458V211H489"/>
+    <path d="M426 268H458V233H489"/>
+    <path d="M626 222H665"/>
+    <path d="M76 255V354H706V256" stroke="#286D73" marker-end="url(#skip)"/>
+  </g>
+  <g text-anchor="middle" font-size="18" font-weight="700">
+    <text x="76" y="228">Token row</text>
+    <text x="253" y="85">Router</text>
+    <text x="366" y="182">Expert A</text>
+    <text x="366" y="274">Expert B</text>
+    <text x="558" y="217">Combine</text>
+    <text x="706" y="228">Add</text>
+  </g>
+  <g text-anchor="middle" font-size="16" fill="#59636E">
+    <text x="253" y="108">Select top two</text>
+    <text x="445" y="77" fill="#0969DA">IDs and weights</text>
+    <text x="558" y="240">Weighted sum</text>
+    <text x="391" y="341" fill="#286D73">Skip path</text>
+  </g>
+</svg>

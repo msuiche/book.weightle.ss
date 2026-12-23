@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565 449" width="565" height="449" role="img" aria-labelledby="title desc">
+  <title id="title">GPT-OSS 20B: attention schedule and expert routing</title>
+  <desc id="desc">The input residual goes through pre-norm grouped-query attention with a local window at even layers or full causal history at odd layers. The per-head sink adds mass to the softmax but supplies no value. After the first residual sum a normalized row goes to the router and experts. A weighted sum of four expert results is added to the same residual before release to the next block.</desc>
+  <defs>
+    <marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#59636E"/></marker>
+    <marker id="state" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#286D73"/></marker>
+    <style>
+      text{font-family:Arial, Helvetica, sans-serif;fill:#1F2328;font-size:14px}
+      .heading{font-size:18px;font-weight:700;text-anchor:start} .label{font-weight:700} .sub{font-size:13px;fill:#59636E} .wire{fill:none;stroke:#59636E;stroke-width:1.5;marker-end:url(#end)} .skip{fill:none;stroke:#286D73;stroke-width:2.4;marker-end:url(#state)} .panel{fill:none;stroke:#B2BEC9;stroke-width:1.15} .attn{fill:none;stroke:#0969DA;stroke-width:1.5} .route{fill:none;stroke:#72519A;stroke-width:1.5}
+    </style>
+  </defs>
+  <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
+  <text x="22" y="23" class="heading">GPT-OSS 20B · two alternating block types</text>
+  <text x="35" y="61" class="label">Input residual · 2,880</text>
+  <path class="skip" d="M65 69V221"/>
+  <path class="wire" d="M65 93H131"/>
+  <rect class="panel" x="131" y="77" width="271" height="32" rx="5"/>
+  <text x="266.5" y="98" text-anchor="middle">RMSNorm → 64 query / 8 KV heads</text>
+  <path class="wire" d="M266 109V122"/>
+  <rect class="attn" x="131" y="122" width="271" height="86" rx="5"/>
+  <text x="145" y="143" class="label">Causal GQA · RoPE on Q and K</text>
+  <text x="145" y="162" class="sub">Even layer: most recent 128 positions</text>
+  <text x="145" y="180" class="sub">Odd layer: full visible prefix</text>
+  <text x="145" y="198" class="sub">Output projection: 4,096 → 2,880</text>
+  <path class="wire" stroke-dasharray="4 3" d="M420 159H402"/>
+  <rect class="panel" x="420" y="124" width="127" height="69" rx="5"/>
+  <text x="432" y="145" class="label">Sink logit</text>
+  <text x="432" y="163" class="sub">One per Q head</text>
+  <text x="432" y="181" class="sub">No value row</text>
+  <path class="wire" d="M266 208V234H78"/>
+  <circle cx="65" cy="234" r="13" fill="none" stroke="#286D73" stroke-width="2"/>
+  <text x="65" y="239" text-anchor="middle" class="label">+</text>
+  <path class="skip" d="M65 247V369"/>
+  <path class="wire" d="M65 271H131"/>
+  <rect class="panel" x="131" y="255" width="271" height="32" rx="5"/>
+  <text x="266.5" y="276" text-anchor="middle">RMSNorm → router: 32 scores</text>
+  <path class="wire" d="M266 287V301"/>
+  <rect class="route" x="131" y="301" width="271" height="55" rx="5"/>
+  <text x="145" y="324" class="label">Top 4 → selected gated MLPs</text>
+  <text x="145" y="344" class="sub">Softmax over 4 → weighted write</text>
+  <path class="wire" stroke-dasharray="4 3" d="M420 329H402"/>
+  <rect class="panel" x="420" y="298" width="127" height="64" rx="5"/>
+  <text x="432" y="323" class="label">Expert bank</text>
+  <text x="432" y="345" class="sub">32 weight sets</text>
+  <path class="wire" d="M266 356V382H78"/>
+  <circle cx="65" cy="382" r="13" fill="none" stroke="#286D73" stroke-width="2"/>
+  <text x="65" y="387" text-anchor="middle" class="label">+</text>
+  <path class="skip" d="M65 395V414"/>
+  <text x="35" y="435" class="label">Return completed residual · 2,880</text>
+</svg>

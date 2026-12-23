@@ -1,0 +1,92 @@
+"""Create the private, script-free edition after interactive/site.py --export."""
+from html import escape
+import json
+from pathlib import Path
+import re
+import subprocess
+from urllib.parse import unquote, urlsplit
+
+from audit_manuscript import ROOT, walk
+from manuscript import plain, reading_order
+
+DIST = ROOT / 'interactive' / 'dist'
+BOOK = DIST / 'book'
+
+
+def parse(path):
+    text = (BOOK / path).read_text(encoding='utf-8')
+    text = re.sub(r'^<a id="[\w-]+"></a>\s*$', '', text, flags=re.M)
+    return json.loads(subprocess.check_output(
+        ['pandoc', '-f', 'gfm+tex_math_dollars-raw_html', '-t', 'json'], input=text.encode(), cwd=BOOK))
+
+
+def render():
+    index = parse('README.md')
+    order = [('acknowledgments', 'ACKNOWLEDGMENTS.md'), ('foreword', 'FOREWORD.md')]
+    order.extend((key, path.relative_to(ROOT).as_posix() if key != 'part' else path)
+                 for key, path in reading_order(index))
+    destinations = {BOOK / path: 'section-' + key for key, path in order if key != 'part'}
+    contents, sections = [], []
+    for key, name in order:
+        if key == 'part':
+            contents.append(f'<strong>{escape(name)}</strong>')
+            continue
+        path = BOOK / name
+        doc = parse(path)
+        section = destinations[path]
+        title = 'Foreword by Dark Jensen' if key == 'foreword' else plain(doc['blocks'][0]['c'][2])
+        if key in ('preface', 'epilogue'):
+            title = f'{key.title()}: {title}'
+        contents.append(f'<a href="#{section}">{escape(title)}</a>')
+        code_id = 0
+        for kind, node in walk(doc['blocks']):
+            if kind == 'CodeBlock':
+                code_id += 1
+                node[0][0] = f'{section}-code-{code_id}'
+            if kind == 'Header':
+                node[1][0] = section + '--' + node[1][0]
+            if kind not in ('Link', 'Image'):
+                continue
+            url = urlsplit(node[2][0])
+            if url.scheme or url.netloc:
+                continue
+            target = (path.parent / unquote(url.path)).resolve() if url.path else path
+            if target == BOOK / 'README.md':
+                node[2][0] = '#contents'
+            elif target in destinations:
+                suffix = '--' + unquote(url.fragment) if url.fragment else ''
+                node[2][0] = '#' + destinations[target] + suffix
+            else:
+                node[2][0] = 'book/' + target.relative_to(BOOK).as_posix()
+        if key != 'foreword':
+            doc['blocks'][0]['c'][2] = [{'t': 'Str', 'c': title}]
+        body = subprocess.check_output(['pandoc', '-f', 'json', '-t', 'html5', '--mathml', '--wrap=none'],
+                                       input=json.dumps(doc).encode(), cwd=BOOK).decode()
+        heading = '<h1>Foreword</h1>' if key == 'foreword' else ''
+        sections.append(f'<article id="{section}">{heading}{body}<a href="#contents">Contents ↑</a></article>')
+    return HEAD + '\n'.join(contents) + '</nav>\n' + '\n'.join(sections) + '</main></body></html>\n'
+
+
+HEAD = '''<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Internals · Matt Suiche</title>
+<link rel="icon" href="favicon.ico">
+<style>
+@font-face{font-family:Book;src:url(lib/serif.woff2);font-weight:200 900}
+@font-face{font-family:Book;src:url(lib/italic.woff2);font-style:italic}
+body{margin:0;background:#f5f2e9;color:#1f2328;font:17px/1.55 Book,Georgia,serif}
+main{max-width:45rem;margin:auto;padding:2rem 5vw;overflow-wrap:anywhere}
+h1,h2,h3{line-height:1.2}a{color:#095db2;text-underline-offset:.15em}nav a,nav strong{display:block;padding:.2rem 0}
+nav strong{margin-top:1rem;color:#146846}article{margin:4rem 0;border-top:1px solid #b6bcb8;break-before:page}
+img{max-width:100%;height:auto}table,pre,math[display=block]{display:block;overflow:auto}table{border-collapse:collapse;font:90%/1.45 system-ui}
+th,td{border-bottom:1px solid #cccac0;padding:.6rem;vertical-align:top;text-align:left;min-width:7rem}
+code{font-size:.88em}pre{padding:1rem;background:#eae8df}figure{margin:1rem 0}
+code .kw,code .op{color:#993653}code .st{color:#116636}code .dv,code .fl,code .bu{color:#095aa8}code .co{color:#58616b}
+</style></head><body><main><h1>Model Internals</h1><p>Matt Suiche · First Edition</p>
+<nav id="contents" aria-label="Contents"><h2>Contents</h2>
+'''
+
+
+if __name__ == '__main__':
+    (DIST / 'read.html').write_text(render(), encoding='utf-8')

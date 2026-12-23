@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="513" viewBox="0 0 900 513" role="img" aria-labelledby="title desc">
+  <title id="title">Figure 10.1. The pending feed-forward write in DeepSeek V4-Flash-0731</title>
+  <desc id="desc">The model loop receives a pending token-by-hidden feed-forward write and a separate four-copy residual with its write and carry mixes. The old hook touches the pending write. The next block, or the stage epilogue, folds the write and the carry together. Historical capture independently reconstructs that completed state and averages the copies. A separate final read uses the learned head collapse rather than the mean.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="5" markerHeight="5" refX="7" refY="4" orient="auto" markerUnits="strokeWidth" viewBox="0 0 8 8">
+      <path d="M0 0L8 4L0 8Z" fill="#59636E"/>
+    </marker>
+    <marker id="read-arrow" markerWidth="5" markerHeight="5" refX="7" refY="4" orient="auto" markerUnits="strokeWidth" viewBox="0 0 8 8">
+      <path d="M0 0L8 4L0 8Z" fill="#1A7F37"/>
+    </marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+    <rect x="17" y="12" width="6" height="28" rx="2" fill="#0969DA"/>
+    <text x="36" y="37" font-size="28" font-weight="700" fill="#1F2328">The decoder returns before the write is complete</text>
+    <text x="17" y="70" font-size="19" fill="#59636E">V4-Flash-0731 · T = token rows · H = hidden width (4,096) · four copies</text>
+  </g>
+  <g transform="translate(0 -45)" font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+
+    <g fill="none" stroke="#59636E" stroke-width="2.5" marker-end="url(#arrow)" stroke-linejoin="round">
+      <path d="M281 199H306V223H331"/>
+      <path d="M281 306H306V284H331"/>
+      <path d="M562 223H588V199H614"/>
+      <path d="M562 285H588V304H614"/>
+    </g>
+    <g fill="none" stroke="#1A7F37" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#read-arrow)">
+      <path d="M34 208H18V456H243"/>
+      <path d="M156 368V410H243"/>
+    </g>
+
+    <rect x="34" y="144" width="247" height="103" rx="8" fill="none" stroke="#B1436A" stroke-width="2"/>
+    <text x="50" y="170" font-size="18" font-weight="700" fill="#B1436A">Block N returns</text>
+    <text x="50" y="198" font-size="22" font-weight="700">FFN write [T, H]</text>
+    <text x="50" y="226" font-size="18" fill="#59636E">Historical hook on this row</text>
+
+    <rect x="34" y="266" width="247" height="102" rx="8" fill="none" stroke="#286D73" stroke-width="2"/>
+    <text x="50" y="292" font-size="18" font-weight="700" fill="#286D73">Carried separately</text>
+    <text x="50" y="321" font-size="22" font-weight="700">Residual [T, 4, H]</text>
+    <text x="50" y="348" font-size="18" fill="#59636E">Write mix and carry mix</text>
+
+    <rect x="334" y="171" width="228" height="162" rx="8" fill="none" stroke="#72519A" stroke-width="2"/>
+    <text x="351" y="200" font-size="18" font-weight="700" fill="#72519A">Complete write N</text>
+    <text x="351" y="230" font-size="24" font-weight="700">mhc.post</text>
+    <text x="351" y="260" font-size="18" fill="#59636E">Mix old copies; add the</text>
+    <text x="351" y="284" font-size="18" fill="#59636E">weighted FFN write.</text>
+    <text x="351" y="310" font-size="18" font-weight="700">Result [T, 4, H]</text>
+
+    <rect x="616" y="143" width="250" height="103" rx="8" fill="none" stroke="#0969DA" stroke-width="2"/>
+    <text x="632" y="169" font-size="18" font-weight="700" fill="#0969DA">At entry to block N+1</text>
+    <text x="632" y="197" font-size="22" font-weight="700">mhc.pre + norm</text>
+    <text x="632" y="225" font-size="18" fill="#59636E">Next attention input [T, H]</text>
+
+    <rect x="616" y="261" width="250" height="107" rx="8" fill="none" stroke="#0969DA" stroke-width="2"/>
+    <text x="632" y="287" font-size="18" font-weight="700" fill="#0969DA">After the target loop</text>
+    <text x="632" y="316" font-size="22" font-weight="700">hc_head + norm</text>
+    <text x="632" y="346" font-size="18" fill="#59636E">Input to vocabulary logits</text>
+
+    <rect x="246" y="387" width="404" height="97" rx="8" fill="none" stroke="#1A7F37" stroke-width="2" stroke-dasharray="7 4"/>
+    <text x="264" y="413" font-size="18" font-weight="700" fill="#1A7F37">Historical capture: separate fold</text>
+    <text x="264" y="443" font-size="21" font-weight="700">Mean over copies [T, H]</text>
+    <text x="264" y="466" font-size="18" fill="#59636E">The FFN returns the write, not this mean.</text>
+
+    <path d="M34 509H866" stroke="#D1D9E0" stroke-width="2"/>
+    <text x="34" y="536" font-size="18" fill="#59636E">The usual entry fuses post and pre; at the final block (N = 42), the loop flushes the write.</text>
+  </g>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 524" role="img" aria-labelledby="title desc">
+<title id="title">Inkling 2 Mini: two gates, one orthogonal edit</title>
+<desc id="desc">Percent of paired squared error removed. Final-token edits increase error on the first visit. Pooled scores overlap on visits 20 and 32.</desc>
+<g font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+<rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+<text x="30" y="31" font-size="24" fill="#1F2328" text-anchor="start" font-weight="700">Two gates, one orthogonal edit</text>
+<text x="14" y="59" font-size="16" fill="#59636E" text-anchor="start" font-weight="normal">Inkling 2 Mini · 32 held-out pairs · physical layer 8 · fit and test at the same visit</text>
+<text x="14" y="96" font-size="18" fill="#1F2328" text-anchor="start" font-weight="bold">Row</text>
+<text x="109" y="96" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="bold">Visit</text>
+<text x="345" y="96" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="bold">Paired squared error removed (%)</text>
+<text x="586" y="96" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">Same</text>
+<text x="695" y="96" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">Separate</text>
+<path d="M170 136V446" stroke="#D1D9E0" stroke-width="1"/>
+<text x="170" y="124" font-size="16" fill="#59636E" text-anchor="middle" font-weight="normal">−75</text>
+<path d="M220 136V446" stroke="#D1D9E0" stroke-width="1"/>
+<text x="220" y="124" font-size="16" fill="#59636E" text-anchor="middle" font-weight="normal">−50</text>
+<path d="M270 136V446" stroke="#D1D9E0" stroke-width="1"/>
+<text x="270" y="124" font-size="16" fill="#59636E" text-anchor="middle" font-weight="normal">−25</text>
+<path d="M320 136V446" stroke="#59636E" stroke-width="2"/>
+<text x="320" y="124" font-size="16" fill="#59636E" text-anchor="middle" font-weight="normal">0</text>
+<path d="M370 136V446" stroke="#D1D9E0" stroke-width="1"/>
+<text x="370" y="124" font-size="16" fill="#59636E" text-anchor="middle" font-weight="normal">25</text>
+<path d="M420 136V446" stroke="#D1D9E0" stroke-width="1"/>
+<text x="420" y="124" font-size="16" fill="#59636E" text-anchor="middle" font-weight="normal">50</text>
+<path d="M470 136V446" stroke="#D1D9E0" stroke-width="1"/>
+<text x="470" y="124" font-size="16" fill="#59636E" text-anchor="middle" font-weight="normal">75</text>
+<path d="M520 136V446" stroke="#D1D9E0" stroke-width="1"/>
+<text x="520" y="124" font-size="16" fill="#59636E" text-anchor="middle" font-weight="normal">100</text>
+<text x="14" y="166" font-size="18" fill="#1F2328" text-anchor="start" font-weight="bold">Final</text>
+<text x="109" y="166" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">8</text>
+<path d="M320 153H184.11" stroke="#0969DA" stroke-width="8"/>
+<text x="586" y="166" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">−67.94</text>
+<path d="M320 167H188.12" stroke="#B1436A" stroke-width="8"/>
+<text x="695" y="166" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">−65.94</text>
+<text x="109" y="216" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">20</text>
+<path d="M320 203H348.33" stroke="#0969DA" stroke-width="8"/>
+<text x="586" y="216" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">14.17</text>
+<path d="M320 217H346.24" stroke="#B1436A" stroke-width="8"/>
+<text x="695" y="216" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">13.12</text>
+<text x="109" y="266" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">32</text>
+<path d="M320 253H392.00" stroke="#0969DA" stroke-width="8"/>
+<text x="586" y="266" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">36.00</text>
+<path d="M320 267H396.30" stroke="#B1436A" stroke-width="8"/>
+<text x="695" y="266" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">38.15</text>
+<path d="M14 291H746" stroke="#B2BEC9"/>
+<text x="14" y="328" font-size="18" fill="#1F2328" text-anchor="start" font-weight="bold">Mean</text>
+<text x="109" y="328" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">8</text>
+<path d="M320 315H498.45" stroke="#0969DA" stroke-width="8"/>
+<text x="586" y="328" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">89.23</text>
+<path d="M320 329H500.06" stroke="#B1436A" stroke-width="8"/>
+<text x="695" y="328" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">90.03</text>
+<text x="109" y="378" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">20</text>
+<path d="M320 365H499.62" stroke="#0969DA" stroke-width="8"/>
+<text x="586" y="378" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">89.81</text>
+<path d="M320 379H499.62" stroke="#B1436A" stroke-width="8"/>
+<text x="695" y="378" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">89.81</text>
+<text x="109" y="428" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">32</text>
+<path d="M320 415H481.08" stroke="#0969DA" stroke-width="8"/>
+<text x="586" y="428" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">80.54</text>
+<path d="M320 429H481.08" stroke="#B1436A" stroke-width="8"/>
+<text x="695" y="428" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">80.54</text>
+<text x="14" y="479" font-size="16" fill="#1F2328" text-anchor="start" font-weight="normal">Upper bar: same-axis gate.   Lower bar: separate read.   Zero: leave both rows unchanged.</text>
+<text x="14" y="505" font-size="16" fill="#59636E" text-anchor="start" font-weight="normal">Negative scores mean more error. The target is the paired none row, not a generated answer.</text>
+</g></svg>

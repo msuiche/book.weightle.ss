@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 746" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#1F2328">
+  <title id="title">Ouro 2.6B: looped transformer</title>
+  <desc id="desc">Read upward from the token embedding. Each of 48 layers adds multi-head attention and then a SwiGLU feed-forward update to the residual stream. RMSNorm ends every pass. Passes 1–3 return to layer 0 and vLLM sends pass 4 to the output layer. The learned gate reads each normalized pass end in the reference model only. It does not shorten execution. All 192 visits use separate KV slots.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#59636E"/>
+    </marker>
+    <marker id="return" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#286D73"/>
+    </marker>
+  </defs>
+
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">Ouro 2.6B: looped transformer</text>
+  <text x="14" y="59" font-size="16" fill="#59636E">48 shared layers × 4 passes = 192 execution steps. Each step has its own KV slot.</text>
+
+  <!-- The return and output paths split after normalization. -->
+  <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M191 164V128"/>
+    <path d="M191 220V200"/>
+    <path d="M191 266V248"/>
+    <path d="M191 319V302"/>
+    <path d="M191 378V355"/>
+    <path d="M191 426V406"/>
+    <path d="M191 479V462"/>
+    <path d="M191 571V515"/>
+    <path d="M191 627V607"/>
+    <path d="M191 683V663"/>
+    <path d="M191 372H47V234H177"/>
+    <path d="M191 532H47V392H177"/>
+  </g>
+  <g fill="#59636E">
+    <circle cx="191" cy="372" r="3.5"/>
+    <circle cx="191" cy="532" r="3.5"/>
+  </g>
+  <path d="M191 150H16V551H191" fill="none" stroke="#286D73" stroke-width="2" stroke-linejoin="round" marker-end="url(#return)"/>
+  <circle cx="191" cy="150" r="3.5" fill="#286D73"/>
+  <text x="24" y="143" font-size="16" font-weight="700" fill="#286D73">After passes 1–3</text>
+
+  <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
+    <rect x="65" y="76" width="252" height="52" rx="7"/>
+    <rect x="65" y="164" width="252" height="36" rx="7" stroke="#286D73" stroke-width="2"/>
+    <rect x="65" y="571" width="252" height="36" rx="7"/>
+    <rect x="65" y="627" width="252" height="36" rx="7"/>
+    <rect x="65" y="683" width="252" height="36" rx="7"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="191" y="97" font-weight="700">Linear output layer</text>
+    <text x="191" y="117" font-size="16" fill="#59636E">vLLM: after pass 4</text>
+    <text x="191" y="188" font-weight="700">Pass-end RMSNorm</text>
+    <text x="191" y="595">Token embedding layer</text>
+    <text x="191" y="651">Tokenized text</text>
+    <text x="191" y="707">Sample input text</text>
+  </g>
+
+  <!-- One decoder layer, repeated with the same weights on each pass. -->
+  <g fill="none" stroke="#1A7F37" stroke-width="2">
+    <path d="M325 219H339V524H325" fill="none"/>
+    <circle cx="191" cy="234" r="14"/>
+    <rect x="65" y="266" width="252" height="36" rx="7"/>
+    <rect x="65" y="319" width="252" height="36" rx="7"/>
+    <circle cx="191" cy="392" r="14"/>
+    <rect x="65" y="426" width="252" height="36" rx="7"/>
+    <rect x="65" y="479" width="252" height="36" rx="7"/>
+  </g>
+  <text x="317" y="241" text-anchor="end" font-weight="700" fill="#1A7F37">48 layers</text>
+  <g text-anchor="middle">
+    <text x="191" y="241" font-size="22">+</text>
+    <text x="191" y="290" font-weight="700">SwiGLU feed-forward</text>
+    <text x="191" y="343">RMSNorm 2</text>
+    <text x="191" y="399" font-size="22">+</text>
+    <text x="191" y="450" font-weight="700">Multi-head attention</text>
+    <text x="191" y="503">RMSNorm 1</text>
+  </g>
+
+  <text x="380" y="105" font-weight="700">Vocabulary: 49k tokens</text>
+  <path d="M195 150H380" fill="none" stroke="#59636E" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+  <rect x="380" y="119" width="366" height="77" rx="7" fill="none" stroke="#72519A" stroke-width="2"/>
+  <text x="392" y="141" font-weight="700" fill="#72519A">Learned exit gate · reference only</text>
+  <g font-size="17" fill="#59636E">
+    <text x="392" y="163">Reads each normalized pass end.</text>
+    <text x="392" y="185">No early exit. vLLM never calls the gate.</text>
+  </g>
+
+  <!-- Both projections read the same normalized stream. -->
+  <text x="380" y="224" font-weight="700" fill="#0969DA">SwiGLU</text>
+  <text x="469" y="224" font-size="17">Intermediate width: 5,632</text>
+  <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M563 292V273"/>
+    <path d="M464 330V306H549"/>
+    <path d="M662 382V306H577"/>
+    <path d="M464 382V362"/>
+    <path d="M563 435H464V414"/>
+    <path d="M563 435H662V414"/>
+  </g>
+  <circle cx="563" cy="435" r="3.5" fill="#59636E"/>
+  <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
+    <rect x="479" y="239" width="168" height="34" rx="7"/>
+    <circle cx="563" cy="306" r="14" stroke="#0969DA" stroke-width="2"/>
+    <rect x="380" y="330" width="168" height="32" rx="7" stroke="#0969DA" stroke-width="2"/>
+    <rect x="380" y="382" width="168" height="32" rx="7"/>
+    <rect x="578" y="382" width="168" height="32" rx="7"/>
+  </g>
+  <g text-anchor="middle" font-size="17">
+    <text x="563" y="262">Linear (down)</text>
+    <text x="563" y="313" font-size="22">×</text>
+    <text x="464" y="352">SiLU activation</text>
+    <text x="464" y="404">Linear (gate)</text>
+    <text x="662" y="404">Linear (up)</text>
+    <text x="563" y="458" fill="#59636E">RMSNorm 2 output</text>
+  </g>
+
+  <text x="380" y="492" font-weight="700">Full multi-head attention</text>
+  <text x="380" y="515" font-size="17">16 Q heads, 16 KV heads</text>
+  <text x="380" y="538" font-size="17">Head dimension: 128 · RoPE</text>
+  <text x="380" y="583" font-weight="700">Embedding dimension: 2,048</text>
+  <text x="380" y="606" font-size="17">Untied input and output weights</text>
+  <text x="380" y="651" font-weight="700">Context: 65k tokens</text>
+  <g font-size="16" fill="#59636E">
+    <text x="380" y="686">192 BF16 KV slots use 1.5 MiB per token.</text>
+    <text x="380" y="707">RMSNorm runs at the end of every pass.</text>
+    <text x="380" y="728">Base model: ChatML with no think block.</text>
+  </g>
+</svg>

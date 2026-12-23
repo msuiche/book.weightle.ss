@@ -1,0 +1,21 @@
+[
+  "README.md",
+  "ACKNOWLEDGMENTS.md",
+  "FOREWORD.md",
+  "PREFACE.md",
+  "EPILOGUE.md",
+  "BIBLIOGRAPHY.md",
+  "GLOSSARY.md",
+  "FIGURES.md",
+  "AUTHOR.md",
+  "part-*/*/README.md",
+  "appendices/*/README.md",
+  "figures/*.svg",
+  "figures/*.mmd",
+  "part-*/*/figures/*.svg",
+  "part-*/*/figures/*.mmd",
+  "part-*/*/code/*.py",
+  "part-*/*/data/**/*.json",
+  "part-*/*/data/**/*.csv",
+  "part-*/*/data/**/*.npz"
+]

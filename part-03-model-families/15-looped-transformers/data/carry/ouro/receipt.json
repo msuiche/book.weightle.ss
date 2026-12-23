@@ -1,0 +1,50 @@
+{
+  "model": "ByteDance/Ouro-2.6B",
+  "revision": "1ed04250da1a9936042725d302e81c8fa2ab5abd",
+  "visits": [
+    47,
+    95,
+    143,
+    191
+  ],
+  "width": 2048,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "graph": "PIECEWISE",
+  "eager": false,
+  "source_sha256": "cf0792c6c8024ded45dba10553b5f0d24b7b6542dd8f8f0e0e6899807ec0c4ff",
+  "prompts_sha256": "ec8ca42b4a7317f5954c26e76964b2f79204de1786de7832d2731c352b88e62f",
+  "torch": "2.11.0+cu130",
+  "vllm": "0.26.0",
+  "path": "/data/out/register-recovery/2ea68c3093ad478fbddf2e9e86c38f58",
+  "states": [
+    "confirmed",
+    "unconfirmed"
+  ],
+  "arms": [
+    "stock",
+    "sham",
+    "exchange"
+  ],
+  "components": [
+    "hidden_states",
+    "residual",
+    "normalized"
+  ],
+  "example_render": "<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n<|im_start|>user\nFictional parcel register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 317; status A. Reply with only the code or UNKNOWN.<|im_end|>\n<|im_start|>assistant\n",
+  "totals": {
+    "clean_stops": 144,
+    "visible_changes": 0,
+    "sequence_changes": 0,
+    "affected_pairs": 0,
+    "peer_target_matches": 2,
+    "flips_to_peer_target": 0,
+    "stock_exact": 46,
+    "sham_exact": 46,
+    "exchange_exact": 46
+  },
+  "sha256": {
+    "meta.json": "8ef50508923488f15ee83f0f809b20a1f2e9ec136c6352e3416ced813459b99f",
+    "trace.jsonl": "f8de17cdfcc79e455dba8bc453233caf229c09ceb97c353cba346fdbed2cf648",
+    "rows.npz": "4efcd5331ca399de22166f05acaf1b9f4595128995f3ea9ac12d4fdcb5bedc0c"
+  }
+}

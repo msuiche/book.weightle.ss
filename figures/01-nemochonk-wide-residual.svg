@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="516" viewBox="0 0 760 516" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1F2328">
+  <title id="title">NemoChonk Nano · wide residual streams</title>
+  <desc id="desc">Three residual streams feed a learned gated readout. GLP projects selected post-write reads, including shortcuts, before a single RMSNorm. The rank counts steering directions, not streams.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#59636E"/>
+    </marker>
+  </defs>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">NemoChonk Nano · wide residual streams</text>
+  <text x="14" y="59" fill="#59636E">mistralai/NemoChonk-Nano-95B-A7B-Preview · 40 decoder blocks · 3 × 3,072 residual streams</text>
+
+  <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M166 112 C189 112 185 143 217 143"/>
+    <path d="M166 184 H217"/>
+    <path d="M166 256 C189 256 185 225 217 225"/>
+    <path d="M454 184 H487"/>
+  </g>
+  <g fill="none" stroke-width="2" stroke="#286D73">
+    <rect x="14" y="82" width="152" height="60" rx="7"/>
+    <rect x="14" y="154" width="152" height="60" rx="7"/>
+    <rect x="14" y="226" width="152" height="60" rx="7"/>
+    <rect x="218" y="96" width="236" height="176" rx="7" stroke="#0969DA"/>
+    <rect x="488" y="96" width="258" height="176" rx="7" stroke="#B1436A"/>
+  </g>
+  <g text-anchor="middle">
+    <g font-size="18" font-weight="700" fill="#286D73">
+      <text x="90" y="109">Stream h0</text>
+      <text x="90" y="181">Stream h1</text>
+      <text x="90" y="253">Stream h2</text>
+    </g>
+    <g fill="#59636E">
+      <text x="90" y="130">width 3,072</text>
+      <text x="90" y="202">width 3,072</text>
+      <text x="90" y="274">width 3,072</text>
+    </g>
+    <text x="336" y="128" font-size="18" font-weight="700">WideResidualReadout</text>
+    <text x="336" y="161" font-size="19" font-weight="700" fill="#0969DA">y = Σ σ(r_s) h_s</text>
+    <text x="336" y="191">Learned static gates,</text>
+    <text x="336" y="212">not a stream mean</text>
+    <text x="336" y="248" fill="#59636E">Mixer + shortcut MoE reads</text>
+    <text x="617" y="128" font-size="18" font-weight="700" fill="#B1436A">GLP · before RMSNorm</text>
+    <text x="617" y="161" font-size="19" fill="#0969DA">h ← h − U diag(α) Uᵀh</text>
+    <text x="617" y="191">Rank 3 · 3,072-wide basis</text>
+    <text x="617" y="212">Layers 10–36 · α = 1.0</text>
+    <text x="617" y="248" fill="#59636E">Then exactly one RMSNorm</text>
+  </g>
+
+  <text x="14" y="326" font-size="19" font-weight="700" fill="#1A7F37">Selected post-write reads</text>
+  <text x="14" y="354">Measure the first learned read before RMSNorm.</text>
+  <text x="14" y="379">Project every listed read, including shortcuts.</text>
+  <text x="14" y="404">The final readout at block 39 falls outside layers 10–36.</text>
+  <text x="449" y="326" font-size="19" font-weight="700" fill="#B1436A">Do not project</text>
+  <text x="449" y="354">Direct fallback block-input calls</text>
+  <text x="449" y="379">Persistent hyperstream writes</text>
+  <text x="449" y="404">MTP draft model</text>
+  <text x="14" y="452" font-size="18" font-weight="700">Rank 3 counts learned steering directions, not the model’s three residual streams.</text>
+  <text x="14" y="488" fill="#59636E">GLP metadata: residual_stream_post_layer</text>
+</svg>

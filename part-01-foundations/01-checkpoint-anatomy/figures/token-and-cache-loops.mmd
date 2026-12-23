@@ -1,0 +1,8 @@
+flowchart LR
+  IDs[Token IDs: 7, 2, 9] --> E[Embedding lookup]
+  E --> B[Decoder blocks]
+  B --> N[Final norm and vocabulary head]
+  N --> S[Select next ID]
+  S -->|append one ID and schedule its position| E
+  B -->|store new keys and values| K[Per-layer cache]
+  K -->|read prefix| B

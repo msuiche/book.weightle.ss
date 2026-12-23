@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565 556" role="img" aria-labelledby="title desc">
+  <title id="title">Qwen4-35B-A3B: 40 text blocks and separate vision and MTP</title>
+  <desc id="desc">Token embeddings or projected vision tokens expand to four streams. N-gram PLE writes before the mixer at text block index one. Text blocks select GDN or sparse attention, followed by MoE and a completed wide row. The text output is narrowed to one row for logits; MTP is separate.</desc>
+  <defs><marker id="arrow" markerWidth="5" markerHeight="5" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7Z" fill="#59636E"/></marker></defs>
+  <style>
+    text {font-family:Arial, Helvetica, sans-serif;font-size:14px;fill:#1F2328;text-anchor:middle}
+    .heading{font-size:18px;font-weight:700;text-anchor:start}
+    .head {font-size:15px;font-weight:700}
+    .sub {font-size:13px;fill:#59636E}
+    .box {fill:none;stroke:#B2BEC9;stroke-width:1.15}
+    .layer {fill:none;stroke:#72519A}
+    .stream {fill:none;stroke:#286D73;stroke-width:1.5}
+    .line {fill:none;stroke:#59636E;stroke-width:1.5;marker-end:url(#arrow)}
+    .aux {stroke-dasharray:4 3}
+  </style>
+  <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
+  <text x="22" y="23" class="heading">Qwen4-35B-A3B · pinned text topology</text>
+  <rect class="box" x="18" y="42" width="240" height="49" rx="5"/>
+  <text font-weight="700" x="138" y="62">Text token IDs → embeddings</text>
+  <text class="sub" x="138" y="80">2,048 channels per token</text>
+  <rect class="box" x="307" y="42" width="240" height="49" rx="5"/>
+  <text font-weight="700" x="427" y="62">Vision tower → projected features</text>
+  <text class="sub" x="427" y="80">27 vision blocks, counted separately</text>
+  <path class="line" d="M138 91V103H260V117"/>
+  <path class="line" d="M427 91V103H305V117"/>
+  <rect class="stream" x="126" y="118" width="313" height="44" rx="5"/>
+  <text font-weight="700" x="282.5" y="137">Expand input into four contiguous streams</text>
+  <text class="sub" x="282.5" y="154">4 × 2,048 = 8,192 channels</text>
+  <path class="line" d="M282.5 162V181"/>
+  <rect x="18" y="182" width="529" height="273" rx="9" fill="none" stroke="#B2BEC9"/>
+  <text class="head" x="282.5" y="208">40 text blocks: [GDN, GDN, GDN, QSA] × 10</text>
+  <rect class="layer" x="42" y="223" width="221" height="46" rx="5"/>
+  <text font-weight="700" x="152.5" y="242">N-gram PLE before attention</text>
+  <text class="sub" x="152.5" y="259">Text block index 1 only</text>
+  <rect class="layer" x="302" y="223" width="221" height="46" rx="5"/>
+  <text font-weight="700" x="412.5" y="242">HC attention read</text>
+  <text class="sub" x="412.5" y="259">Mix streams to a 2,048-wide row</text>
+  <path class="line aux" d="M263 246H301"/>
+  <path class="line" d="M412 269V279H283V289"/>
+  <rect class="box" x="42" y="290" width="481" height="44" rx="5"/>
+  <text font-weight="700" x="282.5" y="308">GDN or Qwen Sparse Attention (QSA)</text>
+  <text class="sub" x="282.5" y="325">Conv + recurrent state · or · main KV + sparse indexer</text>
+  <path class="line" d="M282.5 334V345"/>
+  <rect class="layer" x="42" y="346" width="481" height="44" rx="5"/>
+  <text font-weight="700" x="282.5" y="364">Inject mixer write; HC read for MoE; inject MoE write</text>
+  <text class="sub" x="282.5" y="381">8 of 256 routed experts + shared FFN</text>
+  <path class="line" d="M282.5 390V401"/>
+  <rect x="42" y="402" width="481" height="34" rx="5" fill="none" stroke="#B1436A" stroke-width="2"/>
+  <text font-weight="700" x="282.5" y="424">Completed wide row → next block (or output)</text>
+  <path class="line" d="M196 455V474"/>
+  <rect class="stream" x="18" y="475" width="240" height="56" rx="5"/>
+  <text font-weight="700" x="138" y="497">Final normalized mix → LM head</text>
+  <text class="sub" x="138" y="517">Single 2,048-wide row before head</text>
+  <rect class="box" x="307" y="475" width="240" height="56" rx="5"/>
+  <text font-weight="700" x="427" y="497">Separate MTP drafter</text>
+  <text class="sub" x="427" y="517">One full-tagged block; config only</text>
+</svg>

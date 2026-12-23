@@ -1,0 +1,11 @@
+flowchart TD
+  H[Decoder row: 7168] --> R[Router: select 16 of 896]
+  H --> L[Learned projection to 3584]
+  L --> E[Selected routed experts]
+  R -->|indices and weights| E
+  E --> B[Return to decoder width]
+  H --> S[Shared expert path]
+  B --> M[Merge contributions]
+  S --> M
+  M --> A[Accumulate with side state]
+  A --> P[Hook: completed row before auxiliary tap]

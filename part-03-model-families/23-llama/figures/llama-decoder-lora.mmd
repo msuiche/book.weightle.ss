@@ -1,0 +1,17 @@
+flowchart TD
+  X[Input residual] --> N[Input RMSNorm]
+  N --> A[GQA: rotate Q and K; output projection]
+  A -->|K and V| K[Request KV cache]
+  K -->|visible prefix| A
+  X --> S[First residual add]
+  A --> S
+  S --> P[Post-attention RMSNorm]
+  P --> E[Dense gated MLP]
+  E --> M[Second residual add]
+  S --> M
+  subgraph L[Inside one adapted linear projection]
+    R[Input row] --> W[Base linear map]
+    R --> B[Low-rank factors A and B]
+    W --> Z[Output sum]
+    B --> Z
+  end

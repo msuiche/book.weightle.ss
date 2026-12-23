@@ -1,0 +1,112 @@
+# Acknowledgments
+
+One of my favorite moments in reverse engineering comes just after I’ve finally figured something out. I start thinking about who else would get a kick out of seeing it.
+
+Thank you to everyone in the Weightless, Hademarus, Local Inference Lab, GPU Mode and [un]prompted communities for giving me so many people to compare notes with.
+
+Special thanks to Sebastian Raschka. I came to language models wanting to take them apart. His books and articles taught me how to build one.
+
+Some of you may hear echoes of our conversations in these pages. Others knew me long before I had any idea I’d write a book about language models. I’d like to thank all of you.
+
+- Aaquib Syed
+- Aaron Grattafiori
+- Adam Mainz
+- Albert Gonzalez
+- Alex Ionescu
+- Alexander Matt Turner
+- Andrej Karpathy
+- Andrew Lee
+- Andy Arditi
+- Andy Zou
+- Artus Krohn-Grimberghe
+- Ben I
+- Brendan D-G
+- Brit
+- Bruce Dang
+- Caleb Gross
+- Can Bölük
+- Casey Ellis
+- Chong Li
+- Christopher Owen
+- Dan Balsam
+- Daniel Cuthbert
+- Daniel Lougen
+- Daniel Paleka
+- Dark Jensen
+- David Dalcu
+- David Solomon
+- Dragos Ruiu
+- Duncan Ogilvie
+- Ekdeep Singh Lubana
+- Elias Bachaalany
+- Eric Jinho Jang
+- Erwan Keraudy
+- Evï Anton
+- Frits Karl
+- Gadi Evron
+- George Hotz
+- Hamid Kashfi
+- HD Moore
+- Helen Custer
+- Herlon Aguiar
+- Ida Vass
+- J. A. Guerrero-Saade
+- Jack Merullo
+- Joe Coll
+- Joe Smith
+- John Adams
+- John Van Lowe
+- Dr. Jonathan Brossard
+- Joshua J. Pennell
+- JP Aumasson
+- Justin Elze
+- Kamesh Krishnamurthy
+- Kévin Le Torc’h
+- Logan Attwood
+- Loren Phillips
+- Mark Dowd
+- Mark Russinovich
+- Markets & Mayhem
+- Markus
+- Martin Bowling
+- Martin Casado
+- Mathew Solnik
+- Mike Hom
+- Neel Nanda
+- Nikunj Saunshi
+- Nina Panickssery
+- Nora Belrose
+- O80925253
+- Oscar Obeso
+- Pascal Clement
+- Pedram Amini
+- Philipp Emanuel Weidmann
+- Rania Ahmed
+- Renaud Deraison
+- Richard Johnson
+- Rob E. Lee
+- Rob Ghilduta
+- Robbie Wiggins
+- Ryan MacArthur
+- Sarah Purohit
+- Sebastian Raschka
+- Shivam Karthik
+- Sid Trivedi
+- Simon Veitner
+- Taha Karim
+- Dr. Thaddeus E. Grugq
+- Thai Duong
+- Tian Yu
+- Tim Sun
+- Tomasz Kobalczyk
+- Tony Meehan
+- Twinkle
+- tysn.dev
+- Vince Ovando
+- Vlad de Turckheim
+- Volodymyr Styran
+- Wes Gurnee
+- Xiao Wang
+- Yaoliang Yu
+- Zbigniew Majewski
+- Ziqing Yang

@@ -1,0 +1,299 @@
+# 3. Measurement Without Distortion
+
+The prompt contains seven tokens. The trace reports four, and every one of
+its last-token vectors has the expected width. If the decoder processed all
+seven tokens, where did the last three go? Put a counter on the scheduler
+before putting one on a layer. A hook fires once per call, while a request
+can be divided across several calls.
+
+## Give each row a position and an owner
+
+Start at the input builder. Save the rendered IDs, their absolute positions,
+any padding or real-row mask, and the scheduler's row-to-request map. Follow
+that map to the layer. A padded eager tensor `[batch, seq, hidden]` may have
+several last positions, one per request. In a packed serving tensor
+`[scheduled_rows, hidden]`, neither tensor dimension gives you the last
+logical position of any request. With right padding, the row before the
+padding is the last real token. With left padding, counting real rows from
+the start of the physical sequence gives the wrong index. The mask and
+positions establish which row is real. An attention mask used by a kernel
+is not necessarily an activation validity mask at every observation point.
+
+Pin the artifact and engine, model instance and process/run ID, request and
+batch step, absolute position and phase, global block and visit, the
+producer-consumer edge, dtype, device, shape and strides. Tag the physical
+worker; under tensor parallelism a row could be a *shard* or a *partial
+sum*, two different reasons it inhabits one rank. Under pipeline parallelism
+`layer=2` might be the third global block or the third block on the second
+stage. A simple record is `(request, position, phase, producer, visit, site,
+worker) → row`. Pool only after those keys have been joined to the manifest.
+An immutable capture file can faithfully preserve the wrong row.
+
+**Static inspection.** In Transformers, module forward hooks receive the
+actual returned Python object. Check whether hidden states are published
+before normalization, after a skip add, or only at the top-level API. In
+[a vLLM Flash-Next case](../../part-03-model-families/11-qwen/README.md),
+the decoder returns a pending `block_output` and `injection` beside the
+stream. In our eager run we applied the parameter-free `hc_combine` to
+those operands in a new tensor, saving its last row and its mean over
+positions. The ordinary forward continued with its own operands. The
+observed `[T,4×2560]` is a reconstruction, not an
+instruction to overwrite the returned first field. A hook that returns a
+replacement object can change the computation; a passive PyTorch forward
+hook must leave the return value alone.
+
+### Join the scheduler, module and device traces
+
+Three clocks are involved: the scheduler admits work for a request, the
+host enters or leaves modules, and the device executes kernels from a
+queue. A host timestamp at return can precede the end of the corresponding
+device work. A host breakpoint or a synchronous copy may change overlap
+and batching. Use a diagnostic run for values and a comparable uninstrumented
+run for service timing. Join by step and worker when the engine exposes
+those identifiers. A timestamp alone cannot assign packed rows to requests.
+
+Even a trace with `worker=1` and the expected last dimension does not
+identify the representation. For a two-way hidden shard, peer buffers
+hold different channel ranges, such as `[1,2]` and `[3,4]`; the logical
+row is `[1,2,3,4]`. For two partial contributions to the same channels,
+take `[1,2]` and `[3,4]` as partial sums and the logical row is `[4,6]`.
+The first case requires channel ranges and assembly in their logical order.
+The second requires the reduction on the actual consumer edge. A runtime
+can combine these patterns within one block. Look for which dimension the
+weights were partitioned along and which collective or consumer finishes
+the calculation before interpreting either buffer as a feature vector.
+
+Keep batch shape in the numerical receipt as well. In
+[the BF16 batched-versus-row-wise example](https://www.msuiche.com/posts/the-hidden-math-bug-that-makes-ai-unpredictable/),
+PyTorch returned small differences even though both expressions described
+the same dot products. A backend can choose a different reduction
+order or kernel when batch shape changes. To tell numerical drift from
+different request state, first compare inputs at the actual consumer
+and repeat under matched shapes; then test the alternate batch shape
+as its own condition.
+
+### Prefill and decode are different experiments
+
+Prefill consumes the prompt, including the opening of the assistant turn
+if the template supplies it. Its final logical row predicts the first
+output token. The first decode call that consumes that token then predicts
+the second. An assistant-response trace may instead replay saved completion
+tokens in a teacher-forced forward, starting at a documented token boundary.
+Teacher forcing controls which prefix each model reads. It cannot show
+which prefix a free-running model would have generated. Decode may also
+include a candidate sequence sent to a verifier, whose rejected suffix
+never becomes accepted request state. Label candidate, accepted and replay
+rows rather than inferring request history from their presence in a kernel.
+
+A *last-token* read takes one style of summary: the state at a specific
+boundary. *Mean pooling* over a prompt gives equal weight to its selected
+positions; it can assign much of the mass to shared templates and boilerplate.
+Giving every request equal weight differs from weighting all their positions
+as one population. Chunk boundaries are not even request boundaries. With chunks `[2,4]` and `[9]`, the full mean
+is `5`, not the unweighted mean of chunk means `6`. Match pooling, dtype,
+normalization and template before interpreting cosines across backends.
+
+What if the template itself adds two rows in one condition? In the
+[Inkling 2 Mini study](../../part-03-model-families/15-looped-transformers/README.md#when-a-better-measurement-changes-nothing),
+the archived prompt means separated two settings perfectly at two visits.
+The live test asked a different question: when two readers disagreed on
+the final prefill row, did the generated answer change category? Keep
+the rows used to score a reader separate from the rows it acts on.
+
+## A valid dump with the wrong last token
+
+On August 27, 2026, we ran [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next/blob/812d96e10a0dd82b69d749e68693698cf6c36daa/config.json)
+in BF16 across eight H100s with tensor parallelism eight, eager execution
+and the per-layer embedding table on the CPU. The configuration shows the
+four streams; we didn't pin the exact checkpoint revision in that run.
+The vLLM build (`0.1.dev20073+g8e685d198`) used `max_num_seqs=1`.
+That made it tempting to interpret each forward as
+a complete prefill. With prefix caching enabled, that engine selected an
+aligned Mamba cache mode. The first saved forward covered the prefix
+rounded down to a multiple of four; the tail ran in another forward. For
+example, a seven-position prefill could produce a four-row dump, whose last
+row was position three rather than position six. Comparing the first
+dump's row count with the rendered prompt length found **51 of 64**
+mismatches. With prefix caching disabled and
+alignment rechecked, the captured run had **64 of 64** matching counts.
+Neither count describes all vLLM releases or cache modes. Matching lengths
+were an additional check in the singleton collection; with equal-length
+requests, lengths alone cannot establish identity.
+
+Preloads and graph warmup can reach the very same tap. Startup may create
+records before the server ever answers a request. Reset or exclude warmup
+by explicit phase and generation of the process; check exact file/row
+identity. Probe file counters can start above zero after a warmup, skip
+a number, or reuse a name after the process restarts. A count mismatch is a
+reason to invalidate the batch, not to assign remaining filenames to
+whichever prompt still needs a row. [Chapter 30](../../part-05-failure-analysis/30-when-instrumentation-lies/README.md)
+follows two examples of that failure continuing into derivation.
+
+**CPU trace.** The [synthetic join](code/join_observations.py) lets you
+test the accounting without the original GPU dumps. Run it from the
+book root:
+
+```sh
+python3 -I part-01-foundations/03-measurement-without-distortion/code/join_observations.py
+```
+
+It constructs interleaved and chunked prefill events for
+requests A and B, with a synthetic warmup and a decode row. Predict A's
+last prefill value if you read the first dump, and if you join positions
+before pooling. The answers are `30` and `60`. The decode value `70` remains
+outside both summaries. Delete A's position 5 or duplicate it: the collector
+must reject the series rather than shift the row indices. Real traces may
+need to reconstruct earlier cached positions if the study requires a mean
+across the whole prompt. A prefix-cache hit does not regenerate those
+activations for the current observer.
+
+## Reading from outside the worker
+
+A hook inside a worker can tell me which module returned a tensor. An
+offline reader can go back over the same bytes a hundred times without
+running that module again. What does the reader need to recover the name
+of the thing it is looking at?
+
+In [Subvisor: Reading an OpenVMM Guest Without Asking It Anything](https://www.msuiche.com/posts/subvisor-reading-an-openvmm-guest-without-asking-it-anything/),
+I worked from a virtual machine snapshot without running a collector in
+the guest. The file packed ranges of RAM together, skipping gaps in the
+guest address space. Even the address of a byte was a different number
+from its offset in the file. Two interpretations of the kernel's symbol
+offsets were possible. I could check them against an address the kernel
+also recorded separately for the start of its text, `_stext`. On the
+arm64 Linux guest the recovered table matched all 78,534 symbols in the
+guest's own listing. That checks the interpretation on that guest. It
+doesn't establish that taking the snapshot cost nothing.
+
+For a model trace, call a snapshot *coherent* if the values and the map
+that gives them meaning describe the same logical state. Try this on
+paper. At step 8 the scheduler packs A then B. Give their rows test values
+`10` and `20`. At step 9 it packs B then A. Read the step 8 rows with
+the step 9 map and A gets `20`. Both files can be intact. Even the batch
+mean is right. Have the producer stamp the step on the saved rows and
+match it to the scheduler's step within the same run and worker. Reject
+the mixed pair; with the step 8 map, A must get `10`.
+
+This assumes the rows survive until the reader gets them. In
+[A Windows Kernel in a Browser Tab, Part III: Debugging It, and the Crash Dumps It Writes Itself](https://www.msuiche.com/posts/nanokrnl-debugging-crash-dump/),
+the writer itself could overwrite the evidence.
+[Chapter 30](../../part-05-failure-analysis/30-when-instrumentation-lies/README.md#when-the-writer-overwrites-the-evidence)
+works through that failure with a trace buffer.
+
+## Capture an operation, not a Python callback
+
+CUDA graph capture records GPU work issued on the capture path so it can be
+replayed without rerunning the same host code for every token. A Python
+increment may happen at capture but not at replay. A conditional that
+calls `.item()` on a CUDA tensor needs a host-visible scalar and can fail
+under capture. Device-to-host snapshotting belongs outside the captured
+region. See [PyTorch's CUDA Graphs notes](https://docs.pytorch.org/docs/2.16/notes/cuda.html#cuda-graphs)
+and the [Inkling bring-up report](https://www.msuiche.com/posts/inkling-on-two-dgx-sparks-the-only-vllm-lane-and-the-two-walls-behind-it/).
+
+For production instrumentation, name the real kernel or captured operation
+that writes a probe-owned device buffer. The graph may require that address
+to remain stable across replay. Tag which slots are valid and use tensor
+shape and mask operations that the captured path supports. Associate each
+replay with its host-side request manifest. Have a dependency from the
+producer stream to the copy stream, and don't recycle the buffer until the
+copy or consumer completes. If one graph writes two requests into one slot,
+a faster CPU reader does not fix the ownership bug. Some engines skip a
+Python module entirely on a fused or specialized path. Test your observed
+kernel and every supported phase before interpreting an absent mark.
+
+**No-op checks.** Compare stock, passive capture, and an installed
+zero-strength transform with equivalent cache state in the same process.
+Start from matched input IDs, decode settings and scheduling shape. Compare
+finish reason and tokens, and selected logits or log-probabilities with a
+declared tolerance. Check duration or actual launches if the claim includes
+unchanged execution cost. Identical tokens alone cannot exclude a numerical
+drift below the decision margin; identical tensors on a small test do not
+prove that the selected hook executed. An instrumented nonzero sentinel on
+a harmless toy task should change the intended consumer and leave untouched
+branches alone. A no-op that dequantizes every row can pass a text check and
+still change memory traffic and graph selection.
+
+## The missing tensor in a fused kernel
+
+![Two unfused kernels transfer the intermediate through device memory; a fused kernel keeps the equivalent sum on-chip until it writes the normalized row.](figures/fused-add-norm-traffic.svg)
+
+*Figure 3.1. Minimum logical traffic for add followed by norm when only the
+normalized row is returned. This is a constructed accounting example, not
+measured HBM traffic. A separate residual output or fused write-back
+changes the ledger.*
+
+Assume two input rows of $H$ BF16 scalars, unit norm gains already present
+on chip, and a BF16 output row. An unfused ADD writes a width-$H$
+intermediate, and the next kernel rereads it: `4H` bytes of intermediate
+traffic at the device-memory interface. Two input reads and the final write
+cost another `6H`. At $H=4096$ that is `16 KiB` of avoidable transfers
+under these assumptions. Caches may absorb some transfers, and the kernel
+may have to spill. If the next layer also needs the raw sum, a fused
+add-and-norm can still write the sum once and save the intermediate reread.
+Timing requires a real trace; byte accounting explains what to seek.
+
+A PyTorch expression may lower to ATen kernels, a library call, a generated
+Triton kernel, or an engine-specific replacement. Cross-check tensor shape
+and call order with a profiler timeline and the chosen kernel.
+
+**Follow one row.** Take contiguous BF16 inputs `x` and `r`, each of
+length 4,096. The PyTorch function returns only `y`:
+
+```python
+s = x + r
+y = torch.nn.functional.rms_norm(s, (4096,), eps=1e-6)
+```
+
+Where would you put a watchpoint on `s`? Here is one possible fused
+lowering in Triton notation, one program for the row. `X`, `R` and `Y`
+point to BF16 storage. Keep the sum's BF16 rounding even though the
+reduction uses FP32.
+
+```python
+j = tl.arange(0, 4096)
+a = tl.load(X + j).to(tl.float32)
+b = tl.load(R + j).to(tl.float32)
+s = (a + b).to(tl.bfloat16)
+u = s.to(tl.float32)
+inv = tl.rsqrt(tl.sum(u * u, axis=0) / 4096 + 1e-6)
+tl.store(Y + j, (u * inv).to(tl.bfloat16))
+```
+
+For the split version, end the add kernel with `tl.store(S + j, s)`.
+Start the norm kernel by rebuilding `j` and reading
+`u = tl.load(S + j).to(tl.float32)`. That gives the watchpoint an
+address. Predict the events on one stream outside graph replay:
+
+| Path | Host launch order | Device kernel events in stream order |
+|---|---|---|
+| Split | Launch A, then launch N | A reads X, R and writes S; N reads S and writes Y |
+| Fused | Launch F | F reads X, R and writes Y |
+
+These are schematic events, not profiler output or timings. In a trace,
+match each launch to its device event by correlation ID and check the
+stream. The host can enqueue N before A finishes. In F the sum still
+feeds the reduction and the final multiply, but there is no separate
+buffer `S` to sample. Returning `s` for inspection can restore its
+8 KiB write without adding a second launch.
+
+The [FlashAttention paper](https://arxiv.org/abs/2205.14135) shows why a normal
+implementation need not materialize the full attention score matrix.
+In my [Gluon notes](https://www.msuiche.com/posts/gluon-when-triton-isnt-low-level-enough/)
+I followed layout conversion into registers and shared memory. That change
+has an inverse lesson at the debugger: observing the old intermediate can
+force a store that the optimized program never needed. For a throughput
+comparison, verify control outputs and record the cold/warm state, timings
+inside the measured interval, and whether enabling the observer moved work
+outside that interval. A correct result from a warmed cache is not the same
+measurement as computing that result on a new input.
+
+**Trace exercise: the missing write.** In [Chapter 10](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-pending-write),
+name what you expect to see in `[T,H]` immediately after the decoder call
+and in `[T,4,H]` on entry to the next attention sublayer. Inspect the
+arguments to the fold. If the `[T,H]` row is unchanged while the copies or
+mixing coefficients differ, the next read can still change. Capture any
+reference copy at the producer before an in-place fusion can reuse it.
+
+[Previous: residual writers](../02-residual-stream-and-writers/README.md) ·
+[Next: directions as measured objects](../04-direction-as-object/README.md) ·
+[Contents](../../README.md)

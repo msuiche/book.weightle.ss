@@ -1,0 +1,23 @@
+flowchart LR
+    W["Block N returns: FFN write [T, H]<br/>Historical hook on this row"]
+    C["Carried separately: residual [T, 4, H]<br/>Write mix and carry mix"]
+    F["Complete write N: mhc.post<br/>Result [T, 4, H]"]
+    P["Entry to block N+1: mhc.pre + norm<br/>Next attention input [T, H]"]
+    E["After the target loop: hc_head + norm<br/>Input to vocabulary logits"]
+    M["Historical capture: separate reconstruction<br/>Mean over copies [T, H]"]
+    W --> F
+    C --> F
+    F --> P
+    F --> E
+    W -.-> M
+    C -.-> M
+    classDef write fill:#FFFFFF,stroke:#B1436A,color:#1F2328
+    classDef carry fill:#FFFFFF,stroke:#286D73,color:#1F2328
+    classDef fold fill:#FFFFFF,stroke:#72519A,color:#1F2328
+    classDef read fill:#FFFFFF,stroke:#0969DA,color:#1F2328
+    classDef observe fill:#FFFFFF,stroke:#1A7F37,stroke-dasharray:7 4,color:#1F2328
+    class W write
+    class C carry
+    class F fold
+    class P,E read
+    class M observe

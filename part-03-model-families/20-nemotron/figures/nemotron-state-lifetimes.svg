@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565 360" role="img" aria-labelledby="title desc">
+  <title id="title">State domains of Nemotron Lightning layers 4 to 6</title>
+  <desc id="desc">Three consecutive layers write same-width rows. Mamba persists convolution history and recurrent state, grouped-query attention persists paged keys and values, and MoE has no per-request cache. A downstream RMSNorm consumes each pending update with its residual base.</desc>
+  <defs><marker id="a" markerWidth="5" markerHeight="5" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#59636E"/></marker></defs>
+  <style>
+    text{font-family:Arial, Helvetica, sans-serif;font-size:14px;fill:#1F2328;text-anchor:middle}
+    .heading{font-size:18px;font-weight:700;text-anchor:start}
+    .b{font-size:14px;font-weight:700}
+    .sub{font-size:13px;fill:#59636E}
+    .box{fill:none;stroke:#B2BEC9;stroke-width:1.15}
+    .keep{fill:none;stroke:#1A7F37;stroke-width:1.5}
+    .temp{fill:none;stroke:#72519A;stroke-width:1.5;stroke-dasharray:5 4}
+    .row{fill:none;stroke:#286D73;stroke-width:1.5}
+    .arr{fill:none;stroke:#59636E;stroke-width:1.5;marker-end:url(#a)}
+  </style>
+  <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
+  <text x="22" y="23" class="heading">Three consecutive mixers · one decoder width</text>
+  <rect class="box" x="15" y="45" width="161" height="56" rx="5"/>
+  <text class="b" x="95.5" y="70">L4 · Mamba-2</text><text class="sub" x="95.5" y="89">selective scan</text>
+  <rect class="box" x="202" y="45" width="161" height="56" rx="5"/>
+  <text class="b" x="282.5" y="70">L5 · Attention</text><text class="sub" x="282.5" y="89">32 Q heads, 2 KV</text>
+  <rect class="box" x="389" y="45" width="161" height="56" rx="5"/>
+  <text class="b" x="469.5" y="70">L6 · MoE</text><text class="sub" x="469.5" y="89">6 of 128 + shared</text>
+  <path class="arr" d="M176 73H200"/><path class="arr" d="M363 73H387"/>
+  <path class="arr" d="M95 101V126"/><path class="arr" d="M282 101V126"/><path class="arr" d="M469 101V126"/>
+  <rect class="keep" x="15" y="128" width="161" height="96" rx="5"/>
+  <text class="b" x="95.5" y="153">Retain per request</text><text class="sub" x="95.5" y="176">conv history: 3 × 6,144</text><text class="sub" x="95.5" y="199">+ SSM recurrent state</text>
+  <rect class="keep" x="202" y="128" width="161" height="96" rx="5"/>
+  <text class="b" x="282.5" y="153">Retain per request</text><text class="sub" x="282.5" y="176">paged K and V</text><text class="sub" x="282.5" y="199">for past positions</text>
+  <rect class="temp" x="389" y="128" width="161" height="96" rx="5"/>
+  <text class="b" x="469.5" y="153">Discard after use</text><text class="sub" x="469.5" y="176">expert dispatch</text><text class="sub" x="469.5" y="199">and partial reductions</text>
+  <rect class="row" x="62" y="251" width="441" height="90" rx="5"/>
+  <text class="b" x="282.5" y="278">Separate activation boundary</text>
+  <text x="282.5" y="302">Every mixer returns a pending 2,688-wide update.</text>
+  <text class="sub" x="282.5" y="324">The next layer or final norm adds the carried residual.</text>
+</svg>

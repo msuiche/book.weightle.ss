@@ -1,0 +1,12 @@
+flowchart TD
+  A[GLM flagship: hidden and residual] --> S[Sum with the side state]
+  K[Kimi K3] --> R{Attention residuals enabled?}
+  R -->|yes| P[Side state is prefix_sum]
+  R -->|no| Q[Side state is residual]
+  P --> S
+  Q --> S
+  S --> H[Hook: accumulated row]
+  H --> W[Subtract side state for write-back]
+  F[GLM Flash: hidden, residual, post, comb] --> M[Materialize hc_post]
+  M --> G[Hook: flattened four-stream state]
+  G --> U[Restore shape before final contraction]

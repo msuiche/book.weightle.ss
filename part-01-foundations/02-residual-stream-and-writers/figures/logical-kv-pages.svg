@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 392" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+  <title id="title">How logical positions map to physical KV pages</title>
+  <desc id="desc">For one layer and KV head, the block table maps positions 0 and 1 to physical page B and positions 2 and 3 to page A. Solid arrows show the lookups. Dashed arrows show the query at position 3 reading keys and values from both pages.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#59636E"/>
+    </marker>
+    <marker id="read" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#286D73"/>
+    </marker>
+  </defs>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">How logical positions map to physical KV pages</text>
+
+  <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
+    <rect x="14" y="94" width="178" height="66" rx="7"/>
+    <rect x="14" y="196" width="178" height="66" rx="7"/>
+    <rect x="252" y="94" width="152" height="168" rx="7" stroke="#0969DA" stroke-width="2"/>
+    <path d="M253 178H403"/>
+    <rect x="546" y="94" width="164" height="66" rx="7"/>
+    <rect x="546" y="196" width="164" height="66" rx="7"/>
+    <rect x="212" y="312" width="232" height="66" rx="7" stroke="#286D73" stroke-width="2"/>
+  </g>
+  <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M192 127H251"/>
+    <path d="M192 229H251"/>
+    <path d="M404 127H432L516 229H545"/>
+    <path d="M404 229H432L469 184M479 172L516 127H545"/>
+    <g stroke="#286D73" stroke-dasharray="6 4" marker-end="url(#read)">
+      <path d="M444 333H628V263"/>
+      <path d="M444 357H745V127H711"/>
+    </g>
+  </g>
+  <g text-anchor="middle" font-size="18" font-weight="700">
+    <text x="103" y="75">Logical prefix</text>
+    <text x="328" y="75">Block table</text>
+    <text x="628" y="75">Physical storage</text>
+    <text x="103" y="133" font-weight="400">Positions 0, 1</text>
+    <text x="103" y="235" font-weight="400">Positions 2, 3</text>
+    <text x="328" y="133">Page B</text>
+    <text x="328" y="235">Page A</text>
+    <text x="628" y="122">Page A</text>
+    <text x="628" y="224">Page B</text>
+    <text x="328" y="351">Query at position 3</text>
+  </g>
+  <g text-anchor="middle" font-size="16" fill="#59636E">
+    <text x="628" y="145">K and V</text>
+    <text x="628" y="247">K and V</text>
+    <text x="536" y="320" fill="#286D73">Read K and V</text>
+  </g>
+</svg>

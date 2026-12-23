@@ -1,0 +1,12 @@
+flowchart TD
+  A[Human or System 2: choose skill and target] --> B[System 1: plan from observations and goal]
+  O[Camera images and body state] --> B
+  B --> C[Motion and intention tokens]
+  B --> G[Left and right gripper commands]
+  C --> D[System 0: whole-body controller]
+  F[Body feedback] --> D
+  D --> J[29 joint targets at 50 Hz]
+  J --> R[Robot and environment]
+  G --> R
+  R --> O
+  R --> F

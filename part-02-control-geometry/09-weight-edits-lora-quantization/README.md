@@ -1,0 +1,181 @@
+# 9. Weight Edits, LoRA, and Quantization
+
+A line-layout block takes a saved offset `(3, 5)` and adds a writer's output `(4, 2)`. You arrange for the writer to emit no horizontal movement. Its new output is `(0, 2)`. The next breakpoint reports `(3, 7)`, not `(0, 7)`. Now make a different edit: remove a diagonal component, then save and reload the checkpoint. The loader succeeds, but the writer emits its old diagonal component again. Which discrepancy could an edit to the saved weights account for, and which would require moving the breakpoint?
+
+There are three comparisons here: applying a transform to a writer versus changing the matrix that produces it; applying the same transform to the sum coming out of the block; and storing edited values on a grid that might not represent them. Each comparison needs its own reference value. A successful boot tells you almost nothing about the difference between them.
+
+## Weight-space and activation-space programming
+
+You have two copies of a program. Both return 4 when you give them 2. The original returned 6. Did somebody change a weight or the result of the multiplication?
+
+In [*Sparks of Weight-Space Programming*](https://rikiyat.github.io/blog/weight-space-programming/), Takehi and colleagues asked a language model to inspect and write another network’s parameters without a training loop. [Hu and colleagues](https://arxiv.org/abs/2611.09382) studied how well such edits generalize. In this example of **weight-space programming (WSP)** the agent edits a parameter. Saving a new checkpoint distributes the change.
+
+I use **activation-space programming (ASP)** for specifying an operation on a value computed during inference. [Activation engineering](https://arxiv.org/abs/2308.10248) and [representation engineering](https://arxiv.org/abs/2310.01405) supply much of the experimental foundation. What makes the operation programmable? Give it an address in the computation, a rule for when to run, a transformation and a way to check the result at the next read. A vector supplies only part of that description.
+
+**Watch one multiplication.** Let the only weight be 3. The input is 2 on each call. In the first experiment, replace the weight with 2 and save the checkpoint. In the second, keep the weight at 3 and subtract a third of the output on just the first call. Put one breakpoint on the multiplier and another on the value handed to the consumer.
+
+| Experiment | Weight | Raw product | First call | Next call |
+|---|---:|---:|---:|---:|
+| Original | 3 | 6 | 6 | 6 |
+| Load edited checkpoint | 2 | 4 | 4 | 4 |
+| Intervene on the first call | 3 | 6 | 4 | 6 |
+
+Run the second call with fresh state. The last column differs because we chose a one-call rule. Leave the rule enabled on every call and both experiments will keep returning 4. Only the first breakpoint distinguishes them. This is why I ask **what did the program write?** before asking where the file lives.
+
+An in-memory patch to a weight is still a weight edit, even if the process exits without saving it. Conversely, a Weightless GLP file can sit on disk for years. Its target is a live activation. Both the parameter and the activation can occupy the same GPU memory during a request. They differ in who produced them and which future operations will read them.
+
+**Try a loop.** The same matrix runs three times. Change its stored coefficient and every visit reads that coefficient. Ask for a change only on visit two and the engine must distinguish visits. After the intervention, visit three can still receive a different input. Turning off the hook cannot undo the previous visit, any more than it can retract an emitted token or repair a cached prefix. [Chapter 15](../../part-03-model-families/15-looped-transformers/README.md#follow-the-changed-row-to-its-next-reader) follows such a value across a real invocation boundary.
+
+The rule for choosing a request or visit belongs to the execution environment unless the format and adapter explicitly encode it. [Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#who-writes-a-glp-file) separates the generator, the file and the consumer. Now replace the scalar multiplication with the writer from the opening trace. Under what conditions could we compile the intervention into its weights?
+
+## What can be baked into one writer?
+
+Treat activations as column vectors in this section. An affine writer $w=Wz+b$ reads $z\in\mathbb{R}^{M}$, has weight $W\in\mathbb{R}^{H\times M}$ and bias $b\in\mathbb{R}^H$, and emits a width-$H$ update. Let $d$ be a unit vector in that output space and set $P=I_H-\alpha dd^\top$, where $\alpha$ is the projection-subtraction strength. In exact arithmetic,
+
+$$ P(Wz+b)=(PW)z+Pb,\qquad \Delta W=-\alpha d(d^\top W),\qquad \Delta b=-\alpha d(d^\top b). $$
+
+Both sides use the same input at the same call, and the hook is on the writer output before other arithmetic. The bias contributes to that output. Leaving it unedited produces an error of $(I_H-P)b$ even if the weight update is exact. Conversely, applying the projection to an unnormalized writer and moving it past a normalization or a nonlinear gate needs a new proof. In floating point, the two evaluation orders also round differently.
+
+**Illustrative trace.** For $z=(2,1)$, take $W$ with rows `(1, 1)` and `(0, 2)`, and $b=(1,0)$. The stock writer emits `(4, 2)`. At full horizontal removal, zero the first row of $W$ and the first coordinate of $b$; this yields `(0, 2)`, matching the hook. Zero only the row and the writer still emits `(1, 2)`. The saved residual $r=(3,5)$ enters on a different edge, so a merge consuming the edited writer receives $r+Pw=(3,7)$. A projection on the completed residual sees $P(r+w)=(0,7)$. The difference, writer-only minus completed-sum, is $(I_H-P)r=(3,0)$, regardless of the current $z$. These forms agree if the preexisting residual is already in the fixed subspace of $P$. If two requests give the same writer input but different carried components along $d$, no single edit to that writer alone can account for both completed-state projections.
+
+[“The Stream, Its Writers, and the Assumption in Appendix E”](https://www.msuiche.com/posts/the-stream-its-writers-and-the-assumption-in-appendix-e/)
+applies this condition to the decoder's first carried state. A proof
+that assumes the input is already in the projection's fixed subspace
+must account for the embedding and any other contributions already
+present. A writer-only adapter that leaves those paths alone has no
+such guarantee. Compare the actual carried input in both runs before
+interpreting a mismatch as a broken matrix update.
+
+## Hold the gates still before taking them outside the sum
+
+For a mixture of experts, let expert $e$ emit $f_e(z)$ with token-dependent scalar weight $g_e(z)$, and let $s(z)$ be a shared writer. If the same token has the same dispatch, the same weights and the same expert inputs in both arms, then
+
+$$ P\left(\sum_e g_e(z) f_e(z)+s(z)\right)
+   =\sum_e g_e(z)P f_e(z)+P s(z). $$
+
+Sparse routing alone does not defeat linearity. When the last operation in each branch is an affine writer, you can sometimes fold $P$ into all those writers, including the shared branch, and match a projection of this particular **combined update**. Editing just one contributing branch leaves the others' components in place. Editing the router or gating input is different: the active experts and their coefficients may change. That change can persist downstream even if the coordinate on the final row is later zeroed.
+
+The same qualification applies to a hyper-connection. A fixed scalar mixture of streams commutes with a common channel projection. A mixing map recomputed from the current streams need not. For example, let a toy reducer read coordinates `3` and `−1`, choosing the first when its value is positive and the second otherwise. Its stock read is `3`. Removing the two-copy mean from both copies leaves `(2, −2)` and a mean of zero, yet the reducer reads `2`. A gate that switches on whether the **mean** is positive would also change branches, reading `−2` after the edit rather than `2`. The first gate bypasses the mean. The second consumes it as a branch condition, then reads one copy rather than returning the mean as its output. Working on a pending writer changes one operand of the fold; working on a completed fold may change the inputs to its next gate. Read the route, carried state, and the next mix separately. [Chapter 10](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-fold-and-its-companion) follows those different operands in an actual engine.
+
+## LoRA is an additive factorization
+
+In [Hu et al.'s LoRA paper, §4.1](https://arxiv.org/html/2106.09685v2#S4.SS1), $W_0$ is frozen during training and an additive update is represented by $BA$ with $B\in\mathbb R^{H\times r}$ and $A\in\mathbb R^{r\times M}$. The paper multiplies the update by an adapter scale divided by $r$. That scale does not have the meaning of the subtraction coefficient above. At inference you can add $B(Az)$ to $W_0z$ with the appropriate scale, or merge the matrix update into $W_0$ before inference. The paper's no-additional-latency argument is for the merged dense operation, not a guarantee about a separate side branch or a quantized merge.
+
+The isolated-writer update fits that parametrization: with scales absorbed into the factors, $B=d$ and $A=-\alpha d^\top W$ give the same rank-at-most-one update. For the toy writer with horizontal removal and $\alpha=1$, the input-side factor is `(-1, -1)` and the output-side factor is `(1, 0)`. Their contribution on $z=(2,1)$ is `(-3, 0)`. Editing the bias separately supplies `(-1, 0)`, for total change `(-4, 0)`. An ordinary matrix-factor LoRA does not by itself change an unmodeled bias. In rank $k$, a symmetric update on a writer factors as $-U A_d U^\top W$, where $U$ is the direction basis and $A_d$ is the diagonal matrix of projection strengths. Its matrix rank can be lower than $k$ if the writer never emits some basis components.
+
+A trained adapter with rank one only promises a factorization, not this relation between the two factors. It can change a writer on inputs whose original output was already perpendicular to its output direction. A constant activation add is different again: it has no input factor unless an always-on bias or constant input is present. Likewise, a conditional projection whose coefficient changes via a clamp or a request gate is generally piecewise, and one fixed affine matrix does not represent it over all inputs. Keep the LoRA rank, runtime basis rank and number of modified sites as separate inventory fields.
+
+### Observed CPU comparison: same writer, then a different site
+
+Phillip Weinstock's [`projectionist`](https://github.com/phillipweinstock/projectionist/tree/5f5200870e5946c325e6188fa1690a6199772c9e) first tests the narrow claim. The runtime projects selected attention outputs and MLP down-projection outputs, optionally including the token embedding. The baked reference projects the corresponding weight rows or columns and any affine bias. It unties a shared output head so editing the embedding doesn't also edit the unembedding.
+
+The [equivalence test](https://github.com/phillipweinstock/projectionist/blob/5f5200870e5946c325e6188fa1690a6199772c9e/tests/test_equivalence.py) uses two prompts and three cases: all writers, a subset, and mixed strengths with an embedding edit. For each prompt, the largest absolute logit change from stock must exceed 0.5; two no-ops would otherwise pass. Write $L$ for the largest absolute stock logit at the final prompt position. The largest runtime-to-baked difference there must be below $0.002\max(1,L)$, and the greedy token lists must match. Removing the hooks must restore the first prompt's stock logits exactly.
+
+**How much does moving the hook cost?** I repeated [Weinstock's site comparison](https://github.com/msuiche/weightless/issues/11) on Qwen3-0.6B with Transformers on CPU in FP32. The [measurement script](https://github.com/phillipweinstock/projectionist/blob/5f5200870e5946c325e6188fa1690a6199772c9e/scripts/measure_site_gap.py) takes the final token from `hidden_states[14]` for eight French and eight English sentences. Subtract the English mean from the French mean, normalize, and remove that same component at every selected site. The reference projects every writer and the embedding in the weights. The six evaluation prompts are separate from the fit sentences, with a budget of 24 greedy new tokens each. Take the largest absolute logit difference over the vocabulary at the final prompt position, then the maximum over the six prompts. The last column counts matching continuations. The comparison didn't pin the exact model revision or Transformers build.
+
+| Runtime form | Max absolute logit gap to baked | Full greedy agreement |
+|---|---:|---:|
+| Post-layer, layers 1–27 | 1.179 | 4/6 |
+| Post-layer, layers 0–27 | 0.650 | 6/6 |
+| Post-layer, layers 0–27 plus embedding | 0.556 | 5/6 |
+| Per-writer, including embedding | 0.000 at printed precision | 6/6 |
+
+Moving closer in a last-prompt logit metric need not increase greedy agreement; the next token depends on which logit wins, and changing that token changes the next input. The per-writer comparison is the numerical positive control, not proof that layer-boundary projection can replace it. In the post-layer arms the MLP had already read the attention contribution. The experiment changes coverage and site under a fixed direction, and only measures this checkpoint and prompt panel. It does not give a universal fraction of error attributable to layer zero. The [layer-zero contract](../../part-01-foundations/04-direction-as-object/README.md#follow-the-index-through-two-tables) addresses whether a file can express the site, not whether the site should be edited.
+
+### What does a printed zero hide?
+
+The `0.000` in the table leaves a question open even before we quantize a single weight. A tolerance test accepts differences within a stated error budget. A **bit-exact** comparison requires every bit of the corresponding output values to agree. To see how far apart those tests can be, work through one multiply and add in a writer.
+
+Take FP32 inputs $a=1+2^{-13}$, $b=1-2^{-13}$ and $c=-1$. Round to nearest, ties to even. The exact product is $1-2^{-26}$. The FP32 number immediately below one is $1-2^{-24}$, so a separate multiply rounds the product to one. Adding $c$ gives zero. A fused multiply-add rounds only once, after the subtraction, and returns $-2^{-26}$ exactly. Both results print as zero in magnitude to three decimal places and pass an absolute comparison at $10^{-3}$. No thread scheduling or change of weights was needed to make their bits disagree.
+
+I ran into the larger comparison in [“Porting CUDA FFT to Mojo: Achieving Bit-Exact Precision”](https://www.msuiche.com/posts/porting-cuda-fft-to-mojo-achieving-bit-exact-precision/). The fast Fourier transform uses sines and cosines to rotate complex values. In the GPU code I inspected, Mojo used approximate instructions where CUDA's libdevice reduced the angle and evaluated a polynomial. Reworking those functions brought the reported maximum absolute spectrum difference down from `0.023` to `0.001953125`. A later FP32 hardware FMA trial also missed by $2^{-9}$ at 262,144 points, on a different signal. That number alone cannot identify a reduction order.
+
+I reported a bit match with FP64 intermediates and FP32 output. Two wider results can still straddle the midpoint between adjacent FP32 values. For a baked writer and a hook, save the same input and compare the accumulator and the cast output separately. If only the latter agree, the cast hid the difference on that input. It need not do so on the next one.
+
+## The grid can undo an exact edit
+
+Use $Q$ to mean encode onto a specified grid **and decode back to numbers** for inspection. Take an already decoded stock matrix $W_q$, with no activation quantization in this comparison. A runtime writer projection can yield $P W_q z$. A merged edit stored back in the format yields $Q(P W_q)z$. These differ if the projected weights do not fit the chosen grid. At full removal, $d^\top P W_q=0$; directional leakage is the remaining $d^\top Q(PW_q)$, which depends on the rounding error's overlap with $d$. Looking only at per-element error or an overall norm can miss it. A smaller storage error need not mean less leakage.
+
+For a concrete grid choose the signed E2M1 levels with fixed scale 1: magnitudes `0, 0.5, 1, 1.5, 2, 3, 4, 6`. Take $d=(3/5,4/5)$ and inspect two representable writer columns. Project onto the perpendicular line, then round each entry to its nearest representable value. No element below lands on a tie.
+
+| Stock column $w$ | Exact $Pw$ | Reloaded $Q(Pw)$ | Stock $d^\top w$ | Reloaded $d^\top Q(Pw)$ |
+|---|---|---|---:|---:|
+| `(3, −2)` | `(72/25, −54/25)` | `(3, −2)` | `1/5` | `1/5` |
+| `(4, −1)` | `(76/25, −57/25)` | `(3, −2)` | `8/5` | `1/5` |
+
+The first column **snaps back** completely. In the second case its codes change, yet the returned column still leaks. The representable column `(2, −1.5)` has zero leakage, but for the first target its squared error is `121/100` instead of `1/25` for nearest rounding. That tradeoff is why checking only whether codes changed, whether an edit passed a norm threshold, or whether the target dot reached zero in the temporary FP32 tensor is inadequate. Run [the exact arithmetic fixture](code/writer_and_grid.py) from the book root with `python3 part-02-control-geometry/09-weight-edits-lora-quantization/code/writer_and_grid.py`. Its grid is illustrative; it does not emulate a production quantizer, physical block arrangement or GEMM.
+
+### Inspect both the data and the scale
+
+In a low-bit checkpoint the code need not be the real number consumed by the matrix multiply. Let $p_i$ denote the unscaled value encoded at element $i$, and $s_b$ the decoded scale shared by its block $b$. The reader reconstructs $w_i=s_b p_i$; formats can add another scale. Changing $s_b$ moves every **nonzero** code point for that block. If the repacker refits scales, entries whose codes did not change can still move. If it preserves scales, requested changes can round back into the original cells, or newly large values can saturate. Inspect code occupancy and scale changes separately.
+
+| Representation | Element grid | Scale contract |
+|---|---|---|
+| Native scaled FP8, [DeepSeek attention example](https://huggingface.co/nvidia/DeepSeek-V4.1-Flash-1017-NVFP4/raw/3ae9c0d3fbbea5370bd06e679d22044db15883f1/config.json) | E4M3 | Separate UE8M0 scale for each `32 × 32` weight block in the inspected tensors; native FP8 alone does not prescribe those blocks |
+| OCP MXFP4 | E2M1 | An exponent-only E8M0 scale per group of 32 elements |
+| NVIDIA NVFP4, standard one-dimensional layout | E2M1 | An E4M3 scale per 16 elements, with an additional per-tensor FP32 multiplier |
+
+**Which weight changed?** Take a 32-element block with the MXFP4 value grid. The first two element values are `(6, 0.5)` and the other thirty are zero. With scale 2 the writer reads `(12, 1)`. Ask for `(32, 1)`: only the first weight should change. Divide by the scale, round to the nearest E2M1 level, saturating at magnitude 6, then multiply back. For the refit, choose the smallest power of two that fits the largest magnitude without clipping. This is an illustrative packing rule, not a claim about a checkpoint converter.
+
+| Policy | Target ÷ scale | E2M1 values | Decoded weights | Decoded minus target |
+|---|---|---|---|---|
+| Keep 2 | `(16, 0.5)` | `(6, 0.5)` | `(12, 1)` | `(−20, 0)` |
+| Refit to 8 | `(4, 0.125)` | `(4, 0)` | `(32, 0)` | `(0, −1)` |
+
+Why skip scale 4? Its largest weight is $4\times6=24$. At scale 8 the smallest positive weight is $8\times0.5=4$, so the untouched neighbor rounds to zero. Put both weights in one writer row and check it twice, first with only the first input set to one, then with only the second. The refit gives the requested 32 on the first check and loses the entire contribution on the second.
+
+Now put the same two weights in an otherwise zero `32 × 32` block using the FP8 layout above. At scale 2, E4M3 represents **both** 16 and 0.5 exactly. Reloading gives `(32, 1)` with error `(0, 0)`. That is a calculation on a different element grid, not a measured FP8 conversion or a reason to assume a real packer keeps the scale.
+
+See the [OCP MX specification v1.0, §§5.1–5.4](https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf/) and [NVIDIA's published NVFP4 definition](https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/#what_is_nvfp4). The code values are spaced by exponent and mantissa, not by a uniform four-bit step. E4M3 block scales can represent fractional significands; E8M0 block scales are powers of two. Just counting scale bits in a fully occupied block gives `4 + 8/32 = 4.25` bits per element for MXFP4 and `4 + 8/16 = 4.5` for NVFP4 before the tensor-wide multiplier, padding and container metadata. The formats need not use the same grouping axis or packed layout in an engine. Neither arithmetic identity nor the format table tells you how an engine rounds, clips, or quantizes activations at the next boundary.
+
+A defensive check for a benign weight modification compares the intended high-precision result with the **reloaded dequantized result**. Inspect off-direction error as well as the remaining directional component. Keep an unchanged encode/decode control to separate packer drift from the edit. In native FP8, inspect the payload and scale siblings together; a loader that multiplies by an old scale after you already rounded a dequantized value to FP8 is not implementing either comparison. Check one small block against the actual kernel's interpretation before extrapolating to an entire shard.
+
+In our [Vision-Exp](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-Vision-Exp) conversion, one MXFP4 group of 32 became two NVFP4 groups of 16. Where a power-of-two shift made the scale representable in E4M3, we gave both halves the shifted scale and compensated with the inverse shift in the tensor multiplier. The same E2M1 bytes then represented the same tested weights. The activation scales came from a different calibration. In the text-only comparison the stock models agreed on 29/32 response labels, not 32/32. Those labels measure agreement, not accuracy; the comparison didn't isolate the source of disagreement or test image inputs. [Chapter 10](../../part-03-model-families/10-deepseek-v4-v41/README.md) separates that conversion from the runtime experiment.
+
+## When local equality fails to predict the trace
+
+**Reported negative trace, October 27, 2026.** On DeepSeek V4.1-1017 we followed stock, a baked FP8 edit and a runtime projection through the same 16-token input and one greedy output token. The vLLM run used H200s with tensor parallelism four. On one selected hidden coordinate the median per-layer coverage of the baked movement was 4.7%, against a reported median boot-to-boot noise floor of 0.5%. Seven of the 17 layers with substantial baked movement differed in sign. At one boundary, the measured component nearly vanished on entry, but the coordinate after mixing was unchanged.
+
+That sign disagreement rules out a simple positive rescaling of the baked movement on this trace. The per-layer activations aren't included, and the statistic is neither a full-vector distance nor a behavioral success rate. Input-dependent mixing and later writes could both explain a discrepancy. One coordinate on one prompt doesn't identify the cause at each layer or set a bound on other hooks.
+
+Moving a scalar or choosing more sites does not repair a mismatch in the state each operation can reach. Reuse of an earlier cache, a write after the tap, or a gate that consumes the unedited copies can change the result independently of the measured dose. As [Chapter 8](../08-dose-and-coverage/README.md) shows, a maximum over measured layer doses still describes only the sites and reference activations used to calculate it. A large dose can explain why a local value moved; it does not show that the next stage consumed that value.
+
+## A recovered direction is a compatibility claim
+
+An SVD of a matrix difference $\Delta W$ writes it as $U\Sigma V^\top$. The leading left-singular vector identifies an output-space axis; the corresponding right-singular vector describes which inputs drive that component. With singular values $\sigma_i$, $\sigma_1^2/\sum_i\sigma_i^2$ is the share of squared Frobenius norm explained by the best rank-one matrix approximation. It is not the share of activation movement explained on a request distribution. A runtime direction alone does not carry the right-side factor. Even a truly rank-one difference need not have the special input factor $d^\top W$ imposed by the isolated-writer identity. High energy earns a candidate to test, not a replacement checkpoint.
+
+**Which matrix did we subtract?** In the December DeAlign NVFP4 comparison, recovery covered 24 selected attention-output tensors. The median leading-component energy was `0.80175` (range `0.1488–0.8911`). The [stock configuration](https://huggingface.co/nvidia/DeepSeek-V4.1-Flash-1017-NVFP4/raw/3ae9c0d3fbbea5370bd06e679d22044db15883f1/config.json) excludes attention from the NVFP4 expert recipe. To check one writer, I located `layers.11.attn.wo_b` in each shard index, read the first eight bytes of the indicated shard for the header length, then read just that many header bytes. Both stock and baked headers describe an E4M3 `.weight` of shape `[5120, 8192]` and an E8M0 `.scale` of shape `[160, 256]`. Divide the corresponding dimensions: each scale covers `32 × 32` elements. The headers establish neither the scale values nor the layout of every other tensor.
+
+Recovery cast the stored `.weight` elements to FP32 and subtracted them **without applying the scales**. On block $b$, call those element arrays $p_0$ and $p_1$. The SVD saw $p_1-p_0$; the decoded operator changed by $s_{1,b}p_1-s_{0,b}p_0$. Even if both checkpoints used the same scale in each block, scales that vary across blocks could reweight the difference and change its singular vectors. The energy figure describes the stored elements, not a measured rank-one fit to the dequantized operator.
+
+![DeepSeek V4.1 fold projection and separate attention output writer, with the completed stream read before the next memory injection.](../../figures/04-deepseek-hyperconnections.svg)
+
+*Figure 9.1. Logical sites in the V4.1 two-site adapter. The fold changes accumulated state; the companion changes an attention write. This is not a picture of the October negative trace or proof of the separate 1214 evaluation path. See [Chapter 10's physical mapping](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-fold-and-its-companion).*
+
+**Follow row 12.** The [vLLM 0.35 adapter](https://github.com/msuiche/weightless/pull/45) materializes the fold at the next layer boundary, computes a projection from the unnormalized mean over four copies and sends the correction to every copy before the next read. It also wraps the attention output writer, which can deposit a component even when the incoming fold is clean. Recovery labeled the direction from `layers.11.attn.wo_b.weight` as row 12. The attention installer counts from one, so that row reaches physical attention block 11. The fold indexes by FFN producer, so the same row reaches the fold completing producer 12, normally on entry to block 13. The final producer instead needs a post-loop flush. These counters belong to this adapter, not a general rule for renumbering GLP files. DSpark's auxiliary read must see the changed state too. The adapter rejects an armed specialized decode path that bypasses those hook methods.
+
+**Where the first run stopped.** The folded values were BF16. We promoted their mean to FP32, but the registered direction and coefficient were still BF16. The dot product failed before we could compare outputs. The corrected fold computes the coefficient and correction in FP32, then converts the correction to the folded stream dtype before subtraction. The companion instead subtracts on FP32 operands and casts its return. A later failure came from converting CUDA scalars in the captured writer; moving those checks to installation kept the host reads outside graph capture. Even on CPU we had to check that loading the plugins selected the intended model class, not just that the engine could discover the plugin. None of those checks establishes output parity.
+
+**Reported matched fidelity.** The [serving comparison](https://github.com/msuiche/weightless/pull/45) used vLLM 0.35 on four B200s, temperature 1, top-p 1, reasoning off, no system prompt and no injected seed. We took ten public MMLU items from each of 57 subjects, sampled once per item per arm with a 128-token cap, and graded by answer letter. Stock NVFP4 and the baked checkpoint each scored `491/570`; the selected recovered arm scored `494/570`. Equal totals don't tell you whether the same items failed.
+
+| Baked versus recovered | Recovered correct | Recovered wrong |
+|---|---:|---:|
+| Baked correct | 472 | 19 |
+| Baked wrong | 22 | 57 |
+
+The paired exact McNemar test uses the 41 discordant correctness judgments, 19 versus 22. Its two-sided $p=0.7552$ means no detected accuracy difference here, not demonstrated equivalence. The letters agreed on 522/570 items: two wrong answers need not be the same wrong answer. Baked stopped cleanly on all 570; the recovered arm hit the length cap once, counted incorrect. On a separate 52-item panel with a 4,096-token cap both arms stopped cleanly but manual review found different caveat counts. I couldn't independently check a six-item executable coding claim without the full inputs and harness. These comparisons don't establish same-token or safety parity, or transfer to another checkpoint revision or decode path.
+
+## What to validate before calling two deployments equivalent
+
+A baked edit can preserve a single standard inference call if the modified weights are valid for the backend; it also creates another checkpoint identity, and merging into a quantized base can change the stored grid. A separately loaded LoRA preserves the base bytes and often keeps the correction in higher precision, but it uses the engine's adapter hooks, kernel paths and scheduling support. A runtime projection can preserve base weight residency and act on a live sum, but materializing that sum can change fusion, memory traffic and CUDA graph capture. The small artifact is not a latency measurement. Cache reuse requires the same effective computation: requests processed with different adapters or runtime hook settings must not share incompatible cached states. For a looped model, one baked weight affects every visit to that weight; a runtime instrument may target just one visit if the contract includes it.
+
+For a benign compatibility task, keep four judgments separate:
+
+1. **File conformance.** Confirm the base revision, tensor identities, aux scales and layout, plus the runtime artifact's mode, version, declared site and basis. A metadata-only relabel can preserve the tensor hash while changing what the reader is authorized to apply; verify the resolved contract, not just the payload hash.
+2. **Execution.** Ensure the intended adapter is registered and both the initial and terminal paths reach the named sites. Observe ordinary decode as well as a graph or fused path; require the unarmed runtime to be stock and an unsupported armed path to reject.
+3. **Numerical fidelity.** Fix inputs and compare a named writer, carried state, post-merge consumer and logits in sequence. Separate weight repacking error from differences in intermediate rounding, routing, cached state and auxiliary taps. A match at one breakpoint is local evidence.
+4. **Paired behavior.** Score matched responses for the benign task, independent quality controls and stopping. Keep per-item disagreements and observable failures; a close aggregate, a non-significant test or a successful loader does not establish equivalence. State the tolerated differences before deciding which deployment is acceptable.
+
+Return to the opening trace with those judgments in order. A changed writer and an unchanged carried horizontal coordinate put the first discrepancy at the merge. A changed temporary matrix and an unchanged reloaded matrix put the second at the storage boundary. Those are different fixes, and neither requires a guess about the model's intent.
+
+[Chapter 4: The direction as an object](../../part-01-foundations/04-direction-as-object/README.md) · [Chapter 8: Dose and coverage](../08-dose-and-coverage/README.md) · [Chapter 10: DeepSeek V4 and V4.1](../../part-03-model-families/10-deepseek-v4-v41/README.md) · [Contents](../../README.md)

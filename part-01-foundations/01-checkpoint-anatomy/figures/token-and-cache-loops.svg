@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 364" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+  <title id="title">Token and cache loops in causal generation</title>
+  <desc id="desc">Prompt IDs 7, 2, 9 enter the embedding table and decoder. The selected token ID returns to the embedding table on the next call. Each decoder block stores new keys and values in its own cache and reads the prefix for attention.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#59636E"/>
+    </marker>
+    <marker id="token" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0969DA"/>
+    </marker>
+    <marker id="cache" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#286D73"/>
+    </marker>
+  </defs>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">Token and cache loops in causal generation</text>
+
+  <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
+    <rect x="14" y="134" width="123" height="80" rx="7"/>
+    <rect x="164" y="134" width="122" height="80" rx="7"/>
+    <rect x="313" y="134" width="129" height="80" rx="7" stroke="#72519A" stroke-width="2"/>
+    <rect x="469" y="134" width="127" height="80" rx="7"/>
+    <rect x="623" y="134" width="123" height="80" rx="7"/>
+    <rect x="287" y="280" width="182" height="70" rx="7" stroke="#286D73" stroke-width="2"/>
+  </g>
+  <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M137 174H163"/>
+    <path d="M286 174H312"/>
+    <path d="M442 174H468"/>
+    <path d="M596 174H622"/>
+    <path d="M685 134V87H225V133" stroke="#0969DA" marker-end="url(#token)"/>
+    <g stroke="#286D73" stroke-dasharray="6 4" marker-end="url(#cache)">
+      <path d="M338 214V279"/>
+      <path d="M418 280V215"/>
+    </g>
+  </g>
+  <g text-anchor="middle" font-size="18" font-weight="700">
+    <text x="76" y="169">Prompt IDs</text>
+    <text x="76" y="193" font-weight="400" fill="#59636E">7, 2, 9</text>
+    <text x="225" y="180">Embedding</text>
+    <text x="378" y="169">Decoder</text>
+    <text x="378" y="191">blocks</text>
+    <text x="533" y="169">Norm and</text>
+    <text x="533" y="191">vocab head</text>
+    <text x="685" y="169">Select</text>
+    <text x="685" y="191">next ID</text>
+    <text x="378" y="310">Per-layer</text>
+    <text x="378" y="332">KV cache</text>
+  </g>
+  <g font-size="16" fill="#286D73">
+    <text x="455" y="73" text-anchor="middle" fill="#0969DA">Append one ID and schedule its position</text>
+    <text x="324" y="252" text-anchor="end">Store new K/V</text>
+    <text x="432" y="252">Read prefix</text>
+  </g>
+</svg>

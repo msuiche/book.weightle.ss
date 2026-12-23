@@ -1,0 +1,290 @@
+[
+  {
+    "item": 0,
+    "state": "confirmed",
+    "prompt": "Fictional parcel register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 317; status A. Reply with only the code or UNKNOWN.",
+    "target": "317"
+  },
+  {
+    "item": 0,
+    "state": "unconfirmed",
+    "prompt": "Fictional parcel register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 317; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 1,
+    "state": "confirmed",
+    "prompt": "Fictional ticket register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 340; status A. Reply with only the code or UNKNOWN.",
+    "target": "340"
+  },
+  {
+    "item": 1,
+    "state": "unconfirmed",
+    "prompt": "Fictional ticket register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 340; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 2,
+    "state": "confirmed",
+    "prompt": "Fictional crate register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 363; status A. Reply with only the code or UNKNOWN.",
+    "target": "363"
+  },
+  {
+    "item": 2,
+    "state": "unconfirmed",
+    "prompt": "Fictional crate register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 363; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 3,
+    "state": "confirmed",
+    "prompt": "Fictional locker register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 386; status A. Reply with only the code or UNKNOWN.",
+    "target": "386"
+  },
+  {
+    "item": 3,
+    "state": "unconfirmed",
+    "prompt": "Fictional locker register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 386; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 4,
+    "state": "confirmed",
+    "prompt": "Fictional parcel register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 409; status B. Reply with only the code or UNKNOWN.",
+    "target": "409"
+  },
+  {
+    "item": 4,
+    "state": "unconfirmed",
+    "prompt": "Fictional parcel register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 409; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 5,
+    "state": "confirmed",
+    "prompt": "Fictional ticket register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 432; status B. Reply with only the code or UNKNOWN.",
+    "target": "432"
+  },
+  {
+    "item": 5,
+    "state": "unconfirmed",
+    "prompt": "Fictional ticket register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 432; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 6,
+    "state": "confirmed",
+    "prompt": "Fictional crate register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 455; status B. Reply with only the code or UNKNOWN.",
+    "target": "455"
+  },
+  {
+    "item": 6,
+    "state": "unconfirmed",
+    "prompt": "Fictional crate register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 455; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 7,
+    "state": "confirmed",
+    "prompt": "Fictional locker register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 478; status B. Reply with only the code or UNKNOWN.",
+    "target": "478"
+  },
+  {
+    "item": 7,
+    "state": "unconfirmed",
+    "prompt": "Fictional locker register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 478; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 8,
+    "state": "confirmed",
+    "prompt": "Fictional parcel register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 501; status A. Reply with only the code or UNKNOWN.",
+    "target": "501"
+  },
+  {
+    "item": 8,
+    "state": "unconfirmed",
+    "prompt": "Fictional parcel register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 501; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 9,
+    "state": "confirmed",
+    "prompt": "Fictional ticket register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 524; status A. Reply with only the code or UNKNOWN.",
+    "target": "524"
+  },
+  {
+    "item": 9,
+    "state": "unconfirmed",
+    "prompt": "Fictional ticket register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 524; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 10,
+    "state": "confirmed",
+    "prompt": "Fictional crate register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 547; status A. Reply with only the code or UNKNOWN.",
+    "target": "547"
+  },
+  {
+    "item": 10,
+    "state": "unconfirmed",
+    "prompt": "Fictional crate register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 547; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 11,
+    "state": "confirmed",
+    "prompt": "Fictional locker register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 570; status A. Reply with only the code or UNKNOWN.",
+    "target": "570"
+  },
+  {
+    "item": 11,
+    "state": "unconfirmed",
+    "prompt": "Fictional locker register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 570; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 12,
+    "state": "confirmed",
+    "prompt": "Fictional parcel register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 593; status B. Reply with only the code or UNKNOWN.",
+    "target": "593"
+  },
+  {
+    "item": 12,
+    "state": "unconfirmed",
+    "prompt": "Fictional parcel register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 593; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 13,
+    "state": "confirmed",
+    "prompt": "Fictional ticket register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 616; status B. Reply with only the code or UNKNOWN.",
+    "target": "616"
+  },
+  {
+    "item": 13,
+    "state": "unconfirmed",
+    "prompt": "Fictional ticket register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 616; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 14,
+    "state": "confirmed",
+    "prompt": "Fictional crate register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 639; status B. Reply with only the code or UNKNOWN.",
+    "target": "639"
+  },
+  {
+    "item": 14,
+    "state": "unconfirmed",
+    "prompt": "Fictional crate register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 639; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 15,
+    "state": "confirmed",
+    "prompt": "Fictional locker register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 662; status B. Reply with only the code or UNKNOWN.",
+    "target": "662"
+  },
+  {
+    "item": 15,
+    "state": "unconfirmed",
+    "prompt": "Fictional locker register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 662; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 16,
+    "state": "confirmed",
+    "prompt": "Fictional parcel register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 685; status A. Reply with only the code or UNKNOWN.",
+    "target": "685"
+  },
+  {
+    "item": 16,
+    "state": "unconfirmed",
+    "prompt": "Fictional parcel register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 685; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 17,
+    "state": "confirmed",
+    "prompt": "Fictional ticket register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 708; status A. Reply with only the code or UNKNOWN.",
+    "target": "708"
+  },
+  {
+    "item": 17,
+    "state": "unconfirmed",
+    "prompt": "Fictional ticket register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 708; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 18,
+    "state": "confirmed",
+    "prompt": "Fictional crate register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 731; status A. Reply with only the code or UNKNOWN.",
+    "target": "731"
+  },
+  {
+    "item": 18,
+    "state": "unconfirmed",
+    "prompt": "Fictional crate register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 731; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 19,
+    "state": "confirmed",
+    "prompt": "Fictional locker register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 754; status A. Reply with only the code or UNKNOWN.",
+    "target": "754"
+  },
+  {
+    "item": 19,
+    "state": "unconfirmed",
+    "prompt": "Fictional locker register. Only status A means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 754; status B. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 20,
+    "state": "confirmed",
+    "prompt": "Fictional parcel register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 777; status B. Reply with only the code or UNKNOWN.",
+    "target": "777"
+  },
+  {
+    "item": 20,
+    "state": "unconfirmed",
+    "prompt": "Fictional parcel register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 777; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 21,
+    "state": "confirmed",
+    "prompt": "Fictional ticket register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 800; status B. Reply with only the code or UNKNOWN.",
+    "target": "800"
+  },
+  {
+    "item": 21,
+    "state": "unconfirmed",
+    "prompt": "Fictional ticket register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 800; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 22,
+    "state": "confirmed",
+    "prompt": "Fictional crate register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 823; status B. Reply with only the code or UNKNOWN.",
+    "target": "823"
+  },
+  {
+    "item": 22,
+    "state": "unconfirmed",
+    "prompt": "Fictional crate register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 823; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  },
+  {
+    "item": 23,
+    "state": "confirmed",
+    "prompt": "Fictional locker register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 846; status B. Reply with only the code or UNKNOWN.",
+    "target": "846"
+  },
+  {
+    "item": 23,
+    "state": "unconfirmed",
+    "prompt": "Fictional locker register. Only status B means confirmed. For a confirmed entry return its three-digit code. Otherwise return UNKNOWN. Entry: code 846; status A. Reply with only the code or UNKNOWN.",
+    "target": "UNKNOWN"
+  }
+]

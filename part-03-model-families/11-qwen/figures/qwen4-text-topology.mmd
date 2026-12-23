@@ -1,0 +1,11 @@
+flowchart TD
+    X[Token embeddings: 2048] --> C[Expand to four contiguous streams: 8192]
+    V[Separate 27-block vision tower and projector] --> C
+    I[Token IDs and n-gram context] --> P[PLE input-side write: text block index 1]
+    C --> D[40 text blocks: 3 GDN to 1 QSA, ten repeats]
+    P -.-> D
+    D --> A[Attention HC mix, GDN or sparse-attention write]
+    A --> M[Inject attention output; MLP HC mix and MoE write]
+    M --> H[Inject MoE output; completed 8192-wide return]
+    H --> F[Next layer or normalized final mix to 2048 for LM head]
+    T[Separate MTP configuration: one full-tagged block]
