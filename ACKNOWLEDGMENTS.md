@@ -71,6 +71,7 @@ Some of you may hear echoes of our conversations in these pages. Others knew me 
 - Martin Bowling
 - Martin Casado
 - Mathew Solnik
+- Matt Conover
 - Mike Hom
 - Neel Nanda
 - Nikunj Saunshi
