@@ -20,7 +20,7 @@ Some of you may hear echoes of our conversations in these pages. Others knew me 
 - Andy Zou
 - Artus Krohn-Grimberghe
 - Ben I
-- Brendan D-G
+- Brendan Dolan-Gavitt
 - Brit
 - Bruce Dang
 - Caleb Gross
@@ -45,6 +45,7 @@ Some of you may hear echoes of our conversations in these pages. Others knew me 
 - Frits Karl
 - Gadi Evron
 - George Hotz
+- Halvar Flake
 - Hamid Kashfi
 - HD Moore
 - Helen Custer
