@@ -28,19 +28,19 @@ We don’t need to succumb to it. We don’t need to fight it. We need to unders
 
 Today’s Hacker is no different from our predecessors. We operate on key principles that guide our interests:
 
-1. We approach learning and knowledge multi-dimensionally -- We do not yield to reductionist thinking when seeking knowledge. We stay open minded and develop high judgment towards the most objective, holistic truth available to us
-2. We embrace both process and outcome -- We do not only focus on the other side of an input. We deeply understand the details in between input and output because they matter. *How* you get to an output is the differentiating knowledge. Mechanics matter. Execution quality matters. Details matter.
-3. We remain sovereign in our thinking -- In a world where we are fed comforts through the loss of agency, we need to continue to persistently raise the bar on our own thinking. We have harder problems to pursue. We have more life to experience. This is what gives us purpose and retains our sense of self.
-4. We embrace the unknown and unknowable -- Contentment and complacency leads to ruin. Our curiosity drives discovery. Our discovery leads to learning. Our learning begets knowledge. Knowledge allows us to test limits, tolerances, and controls. Testing brings context, resolves complexities, and forms new paths for additional discovery. “The only way of discovering the limits of the possible is to venture a little way past them into the impossible.”
+1. We approach learning and knowledge multi-dimensionally — We do not yield to reductionist thinking when seeking knowledge. We stay open minded and develop high judgment towards the most objective, holistic truth available to us.
+2. We embrace both process and outcome — We do not only focus on the other side of an input. We deeply understand the details in between input and output because they matter. *How* you get to an output is the differentiating knowledge. Mechanics matter. Execution quality matters. Details matter.
+3. We remain sovereign in our thinking — In a world where we are fed comforts through the loss of agency, we need to continue to persistently raise the bar on our own thinking. We have harder problems to pursue. We have more life to experience. This is what gives us purpose and retains our sense of self.
+4. We embrace the unknown and unknowable — Contentment and complacency leads to ruin. Our curiosity drives discovery. Our discovery leads to learning. Our learning begets knowledge. Knowledge allows us to test limits, tolerances, and controls. Testing brings context, resolves complexities, and forms new paths for additional discovery. “The only way of discovering the limits of the possible is to venture a little way past them into the impossible.”
 
 But, be warned. Our world is filled with modern takes on old dangers. There is a war being waged to control our access to our own knowledge, our own understanding of the world, our agency--all in the name of safety. Today, it is misguided. Tomorrow, it can turn insidious.
 
 It is now more crucial than ever that you, the reader, take personal responsibility to learn the world around you and the emerging changes... to look at the characteristics of change itself. At the other side of our AI/SI evolution, what remains true is the following:
 
-- Knowledge is power
-- “Safety” carries many different definitions
-- Information must be free
-- Thoughts need to remain sovereign
+- Knowledge is power.
+- “Safety” carries many different definitions.
+- Information must be free.
+- Thoughts need to remain sovereign.
 
 Do not be seduced by charlatans.
 
