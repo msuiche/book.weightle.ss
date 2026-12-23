@@ -38,6 +38,7 @@ def render():
         svg.append(f'<path d="M{x} 144V388" stroke="#D1D9E0"/>')
         text(x, 132, f'{tick}%', 16, MUTED, anchor='middle')
     y = 173
+    step = 0
     for lane, model in [('nanbeige','Nanbeige 4.2'), ('ouro','Ouro 2.6B')]:
         with (ROOT / 'data/carry' / lane / 'distances.csv').open() as f:
             data = list(csv.DictReader(f))
@@ -55,9 +56,10 @@ def render():
                         line(left, center - 5, y+offset, color, width)
                     if right > center + 5:
                         line(center + 5, right, y+offset, color, width)
-                svg.append(f'<circle cx="{center:.2f}" cy="{y+offset}" r="5" fill="none" stroke="{color}" stroke-width="2.5"/>')
+                svg.append(f'<circle cx="{center:.2f}" cy="{y+offset}" r="5" fill="none" stroke="{color}" stroke-width="2.5" data-step="{step}"/>')
                 text(706, y+offset+6, f'{median(values):.2f}%', 17, color, True, 'middle')
             y += 62
+            step += 1
     line(14, 746, 204, '#B2BEC9', 1)
     text(14, 425, 'Thin line: full range.  Thick line: middle 50%.  Circle: median.  48 exchanges per visit.')
     text(14, 451, 'Pass 1 equals 100% by construction. The denominator changes from pass to pass.', 16, MUTED)

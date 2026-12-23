@@ -21,12 +21,12 @@
     </g>
     <use href="#boxes" y="98" stroke="#286D73"/><use href="#boxes" y="198" stroke="#59636E"/>
     <g stroke="#B1436A" fill="none" stroke-width="2">
-      <rect x="256" y="298" width="100" height="48" rx="8"/><rect x="370" y="298" width="100" height="48" rx="8"/>
-      <rect x="484" y="298" width="100" height="48" rx="8"/><rect x="661" y="298" width="100" height="48" rx="8"/>
+      <rect x="256" y="298" width="100" height="48" rx="8" data-step="0"/><rect x="370" y="298" width="100" height="48" rx="8" data-step="1"/>
+      <rect x="484" y="298" width="100" height="48" rx="8" data-step="2"/><rect x="661" y="298" width="100" height="48" rx="8" data-step="3"/>
     </g>
     <g stroke="#59636E" stroke-width="2" marker-end="url(#head)">
-      <path d="M306 195V151"/><path d="M420 195V151"/><path d="M534 195V151"/><path d="M711 195V151"/><path d="M825 195V151"/>
-      <path d="M306 249V293"/><path d="M420 249V293"/><path d="M534 249V293"/><path d="M711 249V293"/>
+      <path d="M306 195V151" data-step="0"/><path d="M420 195V151" data-step="1"/><path d="M534 195V151" data-step="2"/><path d="M711 195V151" data-step="3"/><path d="M825 195V151" data-step="4"/>
+      <path d="M306 249V293" data-step="0"/><path d="M420 249V293" data-step="1"/><path d="M534 249V293" data-step="2"/><path d="M711 249V293" data-step="3"/>
     </g>
     <g font-size="23" font-weight="700" text-anchor="middle">
       <g fill="#286D73"><text x="306" y="130">0</text><text x="420" y="130">1</text><text x="534" y="130">2</text><text x="622" y="130">…</text><text x="711" y="130">38</text><text x="825" y="130">39</text></g>

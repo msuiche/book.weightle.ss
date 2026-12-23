@@ -14,7 +14,13 @@
     <text x="412" y="161">Timing</text>
     <text x="590" y="161">Release contract</text>
   </g>
-  <path d="M14 176 H746 M14 250 H746 M14 324 H746 M14 398 H746 M14 472 H746" fill="none" stroke="#B2BEC9" stroke-width="1.5"/>
+  <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
+    <path d="M14 176 H746"/>
+    <path d="M14 250 H746" data-step="0"/>
+    <path d="M14 324 H746" data-step="1"/>
+    <path d="M14 398 H746" data-step="2"/>
+    <path d="M14 472 H746" data-step="3"/>
+  </g>
   <g>
     <text x="14" y="208" font-size="18" font-weight="700">NemoChonk</text>
     <text x="14" y="232" fill="#59636E">3 × 3,072 streams</text>

@@ -19,32 +19,32 @@
   <rect x="17" y="12" width="6" height="30" rx="2" fill="#0969DA"/>
   <text x="37" y="38" font-size="30" font-weight="700" fill="#1F2328">Which values reach the policy update?</text>
   <text class="rowtitle" x="32" y="89">1 · Supervised fine-tuning</text>
-  <rect class="box" x="32" y="107" width="262" height="68" rx="8"/>
+  <rect class="box" x="32" y="107" width="262" height="68" rx="8" data-step="0"/>
   <text class="boxtext" x="163" y="135">Prompt + demonstration</text><text class="small" x="163" y="157">Token IDs and label mask</text>
-  <rect class="box" x="329" y="107" width="264" height="68" rx="8"/>
+  <rect class="box" x="329" y="107" width="264" height="68" rx="8" data-step="1"/>
   <text class="boxtext" x="461" y="135">Next-token likelihood</text><text class="small" x="461" y="157">Masked tokens pay no loss</text>
-  <rect class="policy" x="630" y="107" width="268" height="68" rx="8"/>
+  <rect class="policy" x="630" y="107" width="268" height="68" rx="8" data-step="2"/>
   <text class="boxtext" x="764" y="135">Optimizer → checkpoint</text><text class="small" x="764" y="157">Adapter or full parameters</text>
-  <path class="link" d="M 294 141 H 326"/><path class="link" d="M 593 141 H 627"/>
+  <path class="link" d="M 294 141 H 326" data-step="0"/><path class="link" d="M 593 141 H 627" data-step="1"/>
   <text class="rowtitle" x="32" y="232">2 · Offline best-of-n preference fitting</text>
-  <rect class="box" x="32" y="247" width="262" height="70" rx="8"/>
+  <rect class="box" x="32" y="247" width="262" height="70" rx="8" data-step="3"/>
   <text class="boxtext" x="163" y="273">Sampler + judge</text><text class="small" x="163" y="296">Run before the optimizer</text>
-  <rect class="box" x="329" y="247" width="264" height="70" rx="8"/>
+  <rect class="box" x="329" y="247" width="264" height="70" rx="8" data-step="4"/>
   <text class="boxtext" x="461" y="273">Frozen response pairs</text><text class="small" x="461" y="296">Same prompt; winner / loser</text>
-  <rect class="policy" x="630" y="247" width="268" height="70" rx="8"/>
+  <rect class="policy" x="630" y="247" width="268" height="70" rx="8" data-step="5"/>
   <text class="boxtext" x="764" y="273">DPO loss → optimizer</text><text class="small" x="764" y="296">Policy and reference log odds</text>
-  <path class="link" d="M 294 282 H 326"/><path class="link" d="M 593 282 H 627"/>
+  <path class="link" d="M 294 282 H 326" data-step="3"/><path class="link" d="M 593 282 H 627" data-step="4"/>
   <text class="rowtitle" x="32" y="387">3 · Online policy optimization</text>
-  <rect class="box" x="32" y="402" width="262" height="64" rx="8"/>
+  <rect class="box" x="32" y="402" width="262" height="64" rx="8" data-step="6"/>
   <text class="boxtext" x="163" y="428">Rollout policy snapshot</text><text class="small" x="163" y="449">Generated IDs + old log probs</text>
-  <rect class="box" x="329" y="402" width="264" height="64" rx="8"/>
+  <rect class="box" x="329" y="402" width="264" height="64" rx="8" data-step="7"/>
   <text class="boxtext" x="461" y="428">Reward → advantage</text><text class="small" x="461" y="449">Critic or same-prompt group</text>
-  <rect class="policy" x="630" y="402" width="268" height="64" rx="8"/>
+  <rect class="policy" x="630" y="402" width="268" height="64" rx="8" data-step="8"/>
   <text class="boxtext" x="764" y="428">Policy loss → optimizer</text><text class="small" x="764" y="449">Old-policy ratio; reference KL</text>
-  <path class="link" d="M 294 435 H 326"/><path class="link" d="M 593 435 H 627"/>
-  <path class="link dash" d="M 764 467 V 502 H 603" style="marker-end:none"/><path class="link dash" d="M 319 502 H 163 V 470"/>
+  <path class="link" d="M 294 435 H 326" data-step="6"/><path class="link" d="M 593 435 H 627" data-step="7"/>
+  <path class="link dash" d="M 764 467 V 502 H 603" style="marker-end:none" data-step="8"/><path class="link dash" d="M 319 502 H 163 V 470" data-step="9"/>
   <text class="small" x="461" y="507">Publish a new rollout snapshot</text>
-  <rect class="heldout" x="24" y="544" width="892" height="87" rx="12"/>
+  <rect class="heldout" x="24" y="544" width="892" height="87" rx="12" data-step="10"/>
   <text class="rowtitle" x="42" y="575">Independent readout of saved checkpoints</text>
   <text class="note" x="42" y="605">Frozen prompts → serving engine → outcome, fidelity and safety gates. No training gradient.</text>
 </svg>

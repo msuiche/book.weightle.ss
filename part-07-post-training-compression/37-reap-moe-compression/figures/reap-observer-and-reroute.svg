@@ -19,25 +19,25 @@
   <rect x="17" y="12" width="6" height="29" rx="2" fill="#0969DA"/>
   <text x="36" y="38" font-size="29" font-weight="700" fill="#1F2328">Which router does the recorded score describe?</text>
   <text class="row" x="41" y="99">Calibration · original checkpoint</text>
-  <rect class="box" x="42" y="114" width="219" height="85" rx="8"/>
+  <rect class="box" x="42" y="114" width="219" height="85" rx="8" data-step="0"/>
   <text class="boxtext" x="151.5" y="141">Original MoE block</text><text class="small" x="151.5" y="164">E routed experts</text><text class="small" x="151.5" y="184">k per valid token</text>
-  <rect class="observer" x="301" y="114" width="290" height="85" rx="8"/>
+  <rect class="observer" x="301" y="114" width="290" height="85" rx="8" data-step="1"/>
   <text class="boxtext" x="446" y="141">Observer hook</text><text class="small" x="446" y="164">Logits [tokens, E] → IDs + gates</text><text class="small" x="446" y="184">Unweighted expert output norms</text>
-  <rect class="box" x="624" y="114" width="253" height="85" rx="8"/>
+  <rect class="box" x="624" y="114" width="253" height="85" rx="8" data-step="2"/>
   <text class="boxtext" x="750.5" y="141">Per-layer statistics</text><text class="small" x="750.5" y="164">Weighted sum / active count</text><text class="small" x="750.5" y="184">Keep both score and count</text>
-  <path class="link dash" d="M 261 153 H 297"/><path class="link" d="M 591 153 H 620"/>
-  <path class="link" d="M 750 199 V 248"/>
-  <rect class="retained" x="263" y="251" width="607" height="75" rx="8"/>
+  <path class="link dash" d="M 261 153 H 297" data-step="0"/><path class="link" d="M 591 153 H 620" data-step="1"/>
+  <path class="link" d="M 750 199 V 248" data-step="2"/>
+  <rect class="retained" x="263" y="251" width="607" height="75" rx="8" data-step="3"/>
   <text class="boxtext" x="566.5" y="280">Export · drop low-score experts, keep original IDs in manifest</text>
   <text class="small" x="566.5" y="305">Slice the expert table, matching router rows and metadata</text>
-  <path class="link" d="M 263 286 H 16 V 438 H 39"/>
+  <path class="link" d="M 263 286 H 16 V 438 H 39" data-step="3"/>
   <text class="row" x="41" y="387">Deployment · compressed checkpoint</text>
-  <rect class="retained" x="42" y="402" width="219" height="74" rx="8"/>
+  <rect class="retained" x="42" y="402" width="219" height="74" rx="8" data-step="4"/>
   <text class="boxtext" x="151.5" y="429">Retained router</text><text class="small" x="151.5" y="453">New top-k over survivors</text>
-  <rect class="box" x="301" y="402" width="290" height="74" rx="8"/>
+  <rect class="box" x="301" y="402" width="290" height="74" rx="8" data-step="5"/>
   <text class="boxtext" x="446" y="429">Dispatch and gather</text><text class="small" x="446" y="453">New expert IDs + applied gates</text>
-  <rect class="box" x="624" y="402" width="253" height="74" rx="8"/>
+  <rect class="box" x="624" y="402" width="253" height="74" rx="8" data-step="6"/>
   <text class="boxtext" x="750.5" y="429">Residual consumer</text><text class="small" x="750.5" y="453">Add new weighted sum</text>
-  <path class="link" d="M 261 439 H 297"/><path class="link" d="M 591 439 H 620"/>
+  <path class="link" d="M 261 439 H 297" data-step="4"/><path class="link" d="M 591 439 H 620" data-step="5"/>
   <text class="note" x="42" y="539">The export preserves surviving functions, not the original dispatch or later hidden-state trajectory.</text>
 </svg>

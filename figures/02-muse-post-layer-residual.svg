@@ -11,20 +11,20 @@
   <text x="14" y="59" fill="#59636E">meta-models/Muse-Glimmer-1.5-30B-NVFP4 · 52 decoder layers · hidden width 6,656</text>
 
   <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
-    <path d="M182 119 H201"/>
-    <path d="M370 119 H389"/>
-    <path d="M558 119 H577"/>
-    <path d="M286 156 V193" stroke-dasharray="6 4"/>
-    <path d="M662 156 V193"/>
-    <path d="M474 302 V334"/>
+    <path d="M182 119 H201" data-step="0"/>
+    <path d="M370 119 H389" data-step="1"/>
+    <path d="M558 119 H577" data-step="2"/>
+    <path d="M286 156 V193" stroke-dasharray="6 4" data-step="1"/>
+    <path d="M662 156 V193" data-step="3"/>
+    <path d="M474 302 V334" data-step="5"/>
   </g>
   <g fill="none" stroke="#0969DA" stroke-width="2">
-    <rect x="14" y="82" width="168" height="74" rx="7"/>
-    <rect x="202" y="82" width="168" height="74" rx="7" stroke="#286D73"/>
-    <rect x="390" y="82" width="168" height="74" rx="7"/>
-    <rect x="578" y="82" width="168" height="74" rx="7" stroke="#286D73"/>
-    <rect x="14" y="194" width="356" height="108" rx="7" stroke="#286D73"/>
-    <rect x="390" y="194" width="356" height="108" rx="7" stroke="#B1436A"/>
+    <rect x="14" y="82" width="168" height="74" rx="7" data-step="0"/>
+    <rect x="202" y="82" width="168" height="74" rx="7" stroke="#286D73" data-step="1"/>
+    <rect x="390" y="82" width="168" height="74" rx="7" data-step="2"/>
+    <rect x="578" y="82" width="168" height="74" rx="7" stroke="#286D73" data-step="3"/>
+    <rect x="14" y="194" width="356" height="108" rx="7" stroke="#286D73" data-step="2"/>
+    <rect x="390" y="194" width="356" height="108" rx="7" stroke="#B1436A" data-step="4"/>
   </g>
   <g text-anchor="middle">
     <g font-size="18" font-weight="700">

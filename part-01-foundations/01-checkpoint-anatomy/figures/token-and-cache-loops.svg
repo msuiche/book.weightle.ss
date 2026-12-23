@@ -16,22 +16,22 @@
   <text x="30" y="31" font-size="24" font-weight="700">Token and cache loops in causal generation</text>
 
   <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
-    <rect x="14" y="134" width="123" height="80" rx="7"/>
-    <rect x="164" y="134" width="122" height="80" rx="7"/>
-    <rect x="313" y="134" width="129" height="80" rx="7" stroke="#72519A" stroke-width="2"/>
-    <rect x="469" y="134" width="127" height="80" rx="7"/>
-    <rect x="623" y="134" width="123" height="80" rx="7"/>
-    <rect x="287" y="280" width="182" height="70" rx="7" stroke="#286D73" stroke-width="2"/>
+    <rect x="14" y="134" width="123" height="80" rx="7" data-step="0"/>
+    <rect x="164" y="134" width="122" height="80" rx="7" data-step="1"/>
+    <rect x="313" y="134" width="129" height="80" rx="7" stroke="#72519A" stroke-width="2" data-step="2"/>
+    <rect x="469" y="134" width="127" height="80" rx="7" data-step="5"/>
+    <rect x="623" y="134" width="123" height="80" rx="7" data-step="6"/>
+    <rect x="287" y="280" width="182" height="70" rx="7" stroke="#286D73" stroke-width="2" data-step="3"/>
   </g>
   <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
-    <path d="M137 174H163"/>
-    <path d="M286 174H312"/>
-    <path d="M442 174H468"/>
-    <path d="M596 174H622"/>
-    <path d="M685 134V87H225V133" stroke="#0969DA" marker-end="url(#token)"/>
+    <path d="M137 174H163" data-step="0"/>
+    <path d="M286 174H312" data-step="1"/>
+    <path d="M442 174H468" data-step="4"/>
+    <path d="M596 174H622" data-step="5"/>
+    <path d="M685 134V87H225V133" stroke="#0969DA" marker-end="url(#token)" data-step="6"/>
     <g stroke="#286D73" stroke-dasharray="6 4" marker-end="url(#cache)">
-      <path d="M338 214V279"/>
-      <path d="M418 280V215"/>
+      <path d="M338 214V279" data-step="2"/>
+      <path d="M418 280V215" data-step="3"/>
     </g>
   </g>
   <g text-anchor="middle" font-size="18" font-weight="700">

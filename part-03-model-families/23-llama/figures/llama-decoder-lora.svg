@@ -12,48 +12,48 @@
   <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
   <text x="22" y="23" class="heading">Llama 3.3 · one of 80 dense blocks</text>
   <text x="35" y="61" class="label">Input residual · 8,192</text>
-  <path class="skip" d="M65 69V207"/>
-  <path class="wire" d="M65 93H132"/>
-  <rect class="panel" x="132" y="77" width="240" height="32" rx="5"/>
+  <path class="skip" d="M65 69V207" data-step="0"/>
+  <path class="wire" d="M65 93H132" data-step="0"/>
+  <rect class="panel" x="132" y="77" width="240" height="32" rx="5" data-step="1"/>
   <text x="252" y="98" text-anchor="middle">Input RMSNorm</text>
-  <path class="wire" d="M252 109V124"/>
-  <rect class="attn" x="132" y="124" width="240" height="70" rx="5"/>
+  <path class="wire" d="M252 109V124" data-step="1"/>
+  <rect class="attn" x="132" y="124" width="240" height="70" rx="5" data-step="2"/>
   <text x="145" y="145" class="label">Grouped-query attention</text>
   <text x="145" y="164" class="sub">Q: 64 × 128 · K and V: 8 × 128</text>
   <text x="145" y="182" class="sub">RoPE on Q and K; o_proj writes 8,192</text>
-  <path class="wire" d="M372 143H399"/>
-  <path class="wire" d="M399 174H372"/>
-  <rect class="panel" x="399" y="124" width="147" height="70" rx="5"/>
+  <path class="wire" d="M372 143H399" data-step="2"/>
+  <path class="wire" d="M399 174H372" data-step="3"/>
+  <rect class="panel" x="399" y="124" width="147" height="70" rx="5" data-step="3"/>
   <text x="411" y="145" class="label">Request KV cache</text>
   <text x="411" y="164" class="sub">K rotated; V unrotated</text>
   <text x="411" y="182" class="sub">Full causal history</text>
-  <path class="wire" d="M252 194V220H78"/>
+  <path class="wire" d="M252 194V220H78" data-step="4"/>
   <circle cx="65" cy="220" r="13" fill="none" stroke="#286D73" stroke-width="2"/>
   <text x="65" y="225" text-anchor="middle" class="label">+</text>
-  <path class="skip" d="M65 233V335"/>
-  <path class="wire" d="M65 257H132"/>
-  <rect class="panel" x="132" y="241" width="240" height="32" rx="5"/>
+  <path class="skip" d="M65 233V335" data-step="5"/>
+  <path class="wire" d="M65 257H132" data-step="5"/>
+  <rect class="panel" x="132" y="241" width="240" height="32" rx="5" data-step="6"/>
   <text x="252" y="262" text-anchor="middle">Post-attention RMSNorm</text>
-  <path class="wire" d="M252 273V286"/>
-  <rect class="mlp" x="132" y="286" width="240" height="48" rx="5"/>
+  <path class="wire" d="M252 273V286" data-step="6"/>
+  <rect class="mlp" x="132" y="286" width="240" height="48" rx="5" data-step="7"/>
   <text x="145" y="306" class="label">Dense gated MLP · 28,672</text>
   <text x="145" y="324" class="sub">SiLU(gate) × up; down writes 8,192</text>
-  <path class="wire" d="M252 334V348H78"/>
+  <path class="wire" d="M252 334V348H78" data-step="7"/>
   <circle cx="65" cy="348" r="13" fill="none" stroke="#286D73" stroke-width="2"/>
   <text x="65" y="353" text-anchor="middle" class="label">+</text>
-  <path class="skip" d="M65 361V383"/>
+  <path class="skip" d="M65 361V383" data-step="7"/>
   <text x="35" y="403" class="label">Return completed residual · 8,192</text>
-  <rect class="adapter" x="399" y="233" width="147" height="148" rx="5"/>
+  <rect class="adapter" x="399" y="233" width="147" height="148" rx="5" data-step="7"/>
   <text x="472.5" y="254" text-anchor="middle" class="label">One LoRA linear</text>
   <text x="472.5" y="274" text-anchor="middle" class="sub">Projection input</text>
-  <path class="wire" d="M472 278V283H437V291"/>
-  <path class="wire" d="M472 278V283H508V291"/>
-  <rect class="panel" x="410" y="291" width="54" height="27" rx="4"/>
+  <path class="wire" d="M472 278V283H437V291" data-step="8"/>
+  <path class="wire" d="M472 278V283H508V291" data-step="8"/>
+  <rect class="panel" x="410" y="291" width="54" height="27" rx="4" data-step="8"/>
   <text x="437" y="310" text-anchor="middle">Base</text>
-  <rect class="adapter" x="477" y="291" width="62" height="27" rx="4"/>
+  <rect class="adapter" x="477" y="291" width="62" height="27" rx="4" data-step="8"/>
   <text x="508" y="310" text-anchor="middle">A → B</text>
-  <path class="wire" d="M437 318V338H460"/>
-  <path class="wire" d="M508 318V338H485"/>
+  <path class="wire" d="M437 318V338H460" data-step="9"/>
+  <path class="wire" d="M508 318V338H485" data-step="9"/>
   <circle cx="472.5" cy="338" r="12" fill="none" stroke="#B1436A" stroke-width="1.5"/>
   <text x="472.5" y="343" text-anchor="middle" class="label">+</text>
   <text x="472.5" y="369" text-anchor="middle" class="sub">Projection output</text>

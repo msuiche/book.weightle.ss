@@ -30,13 +30,13 @@
 <path d="M481.05 162H631.58" stroke="#0969DA" stroke-width="2"/>
 <path d="M435.57 162H471.05" stroke="#0969DA" stroke-width="7"/>
 <path d="M481.05 162H536.70" stroke="#0969DA" stroke-width="7"/>
-<circle cx="476.05" cy="162" r="5" fill="none" stroke="#0969DA" stroke-width="2.5"/>
+<circle cx="476.05" cy="162" r="5" fill="none" stroke="#0969DA" stroke-width="2.5" data-step="0"/>
 <text x="706" y="168" font-size="17" font-weight="bold" fill="#0969DA" text-anchor="middle">6.05%</text>
 <path d="M352.08 184H423.97" stroke="#B1436A" stroke-width="2"/>
 <path d="M433.97 184H570.94" stroke="#B1436A" stroke-width="2"/>
 <path d="M384.08 184H423.97" stroke="#B1436A" stroke-width="7"/>
 <path d="M433.97 184H490.53" stroke="#B1436A" stroke-width="7"/>
-<circle cx="428.97" cy="184" r="5" fill="none" stroke="#B1436A" stroke-width="2.5"/>
+<circle cx="428.97" cy="184" r="5" fill="none" stroke="#B1436A" stroke-width="2.5" data-step="0"/>
 <text x="706" y="190" font-size="17" font-weight="bold" fill="#B1436A" text-anchor="middle">4.93%</text>
 <text x="14" y="241" font-size="18" font-weight="bold" fill="#1F2328" text-anchor="start">Ouro 2.6B</text>
 <text x="166" y="241" font-size="18" font-weight="normal" fill="#1F2328" text-anchor="middle">95</text>
@@ -44,39 +44,39 @@
 <path d="M405.81 224H489.91" stroke="#0969DA" stroke-width="2"/>
 <path d="M380.23 224H395.81" stroke="#0969DA" stroke-width="7"/>
 <path d="M405.81 224H426.64" stroke="#0969DA" stroke-width="7"/>
-<circle cx="400.81" cy="224" r="5" fill="none" stroke="#0969DA" stroke-width="2.5"/>
+<circle cx="400.81" cy="224" r="5" fill="none" stroke="#0969DA" stroke-width="2.5" data-step="1"/>
 <text x="706" y="230" font-size="17" font-weight="bold" fill="#0969DA" text-anchor="middle">4.26%</text>
 <path d="M383.88 246H418.72" stroke="#B1436A" stroke-width="2"/>
 <path d="M428.72 246H494.56" stroke="#B1436A" stroke-width="2"/>
 <path d="M411.23 246H418.72" stroke="#B1436A" stroke-width="7"/>
 <path d="M428.72 246H452.22" stroke="#B1436A" stroke-width="7"/>
-<circle cx="423.72" cy="246" r="5" fill="none" stroke="#B1436A" stroke-width="2.5"/>
+<circle cx="423.72" cy="246" r="5" fill="none" stroke="#B1436A" stroke-width="2.5" data-step="1"/>
 <text x="706" y="252" font-size="17" font-weight="bold" fill="#B1436A" text-anchor="middle">4.80%</text>
 <text x="166" y="303" font-size="18" font-weight="normal" fill="#1F2328" text-anchor="middle">143</text>
 <path d="M359.36 286H376.28" stroke="#0969DA" stroke-width="2"/>
 <path d="M386.28 286H438.04" stroke="#0969DA" stroke-width="2"/>
 <path d="M370.85 286H376.28" stroke="#0969DA" stroke-width="7"/>
 <path d="M386.28 286H393.63" stroke="#0969DA" stroke-width="7"/>
-<circle cx="381.28" cy="286" r="5" fill="none" stroke="#0969DA" stroke-width="2.5"/>
+<circle cx="381.28" cy="286" r="5" fill="none" stroke="#0969DA" stroke-width="2.5" data-step="2"/>
 <text x="706" y="292" font-size="17" font-weight="bold" fill="#0969DA" text-anchor="middle">3.79%</text>
 <path d="M360.17 308H372.91" stroke="#B1436A" stroke-width="2"/>
 <path d="M382.91 308H441.06" stroke="#B1436A" stroke-width="2"/>
 <path d="M371.13 308H372.91" stroke="#B1436A" stroke-width="7"/>
 <path d="M382.91 308H389.67" stroke="#B1436A" stroke-width="7"/>
-<circle cx="377.91" cy="308" r="5" fill="none" stroke="#B1436A" stroke-width="2.5"/>
+<circle cx="377.91" cy="308" r="5" fill="none" stroke="#B1436A" stroke-width="2.5" data-step="2"/>
 <text x="706" y="314" font-size="17" font-weight="bold" fill="#B1436A" text-anchor="middle">3.71%</text>
 <text x="166" y="365" font-size="18" font-weight="normal" fill="#1F2328" text-anchor="middle">191</text>
 <path d="M383.37 348H411.56" stroke="#0969DA" stroke-width="2"/>
 <path d="M421.56 348H469.69" stroke="#0969DA" stroke-width="2"/>
 <path d="M401.55 348H411.56" stroke="#0969DA" stroke-width="7"/>
 <path d="M421.56 348H429.16" stroke="#0969DA" stroke-width="7"/>
-<circle cx="416.56" cy="348" r="5" fill="none" stroke="#0969DA" stroke-width="2.5"/>
+<circle cx="416.56" cy="348" r="5" fill="none" stroke="#0969DA" stroke-width="2.5" data-step="3"/>
 <text x="706" y="354" font-size="17" font-weight="bold" fill="#0969DA" text-anchor="middle">4.63%</text>
 <path d="M376.36 370H405.13" stroke="#B1436A" stroke-width="2"/>
 <path d="M415.13 370H465.83" stroke="#B1436A" stroke-width="2"/>
 <path d="M401.24 370H405.13" stroke="#B1436A" stroke-width="7"/>
 <path d="M415.13 370H431.54" stroke="#B1436A" stroke-width="7"/>
-<circle cx="410.13" cy="370" r="5" fill="none" stroke="#B1436A" stroke-width="2.5"/>
+<circle cx="410.13" cy="370" r="5" fill="none" stroke="#B1436A" stroke-width="2.5" data-step="3"/>
 <text x="706" y="376" font-size="17" font-weight="bold" fill="#B1436A" text-anchor="middle">4.48%</text>
 <path d="M14.00 204H746.00" stroke="#B2BEC9" stroke-width="1"/>
 <text x="14" y="425" font-size="16" font-weight="normal" fill="#1F2328" text-anchor="start">Thin line: full range.  Thick line: middle 50%.  Circle: median.  48 exchanges per visit.</text>

@@ -28,36 +28,36 @@
 <text x="520" y="124" font-size="16" fill="#59636E" text-anchor="middle" font-weight="normal">100</text>
 <text x="14" y="166" font-size="18" fill="#1F2328" text-anchor="start" font-weight="bold">Final</text>
 <text x="109" y="166" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">8</text>
-<path d="M320 153H184.11" stroke="#0969DA" stroke-width="8"/>
+<path d="M320 153H184.11" stroke="#0969DA" stroke-width="8" data-step="0"/>
 <text x="586" y="166" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">−67.94</text>
-<path d="M320 167H188.12" stroke="#B1436A" stroke-width="8"/>
+<path d="M320 167H188.12" stroke="#B1436A" stroke-width="8" data-step="0"/>
 <text x="695" y="166" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">−65.94</text>
 <text x="109" y="216" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">20</text>
-<path d="M320 203H348.33" stroke="#0969DA" stroke-width="8"/>
+<path d="M320 203H348.33" stroke="#0969DA" stroke-width="8" data-step="1"/>
 <text x="586" y="216" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">14.17</text>
-<path d="M320 217H346.24" stroke="#B1436A" stroke-width="8"/>
+<path d="M320 217H346.24" stroke="#B1436A" stroke-width="8" data-step="1"/>
 <text x="695" y="216" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">13.12</text>
 <text x="109" y="266" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">32</text>
-<path d="M320 253H392.00" stroke="#0969DA" stroke-width="8"/>
+<path d="M320 253H392.00" stroke="#0969DA" stroke-width="8" data-step="2"/>
 <text x="586" y="266" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">36.00</text>
-<path d="M320 267H396.30" stroke="#B1436A" stroke-width="8"/>
+<path d="M320 267H396.30" stroke="#B1436A" stroke-width="8" data-step="2"/>
 <text x="695" y="266" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">38.15</text>
 <path d="M14 291H746" stroke="#B2BEC9"/>
 <text x="14" y="328" font-size="18" fill="#1F2328" text-anchor="start" font-weight="bold">Mean</text>
 <text x="109" y="328" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">8</text>
-<path d="M320 315H498.45" stroke="#0969DA" stroke-width="8"/>
+<path d="M320 315H498.45" stroke="#0969DA" stroke-width="8" data-step="3"/>
 <text x="586" y="328" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">89.23</text>
-<path d="M320 329H500.06" stroke="#B1436A" stroke-width="8"/>
+<path d="M320 329H500.06" stroke="#B1436A" stroke-width="8" data-step="3"/>
 <text x="695" y="328" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">90.03</text>
 <text x="109" y="378" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">20</text>
-<path d="M320 365H499.62" stroke="#0969DA" stroke-width="8"/>
+<path d="M320 365H499.62" stroke="#0969DA" stroke-width="8" data-step="4"/>
 <text x="586" y="378" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">89.81</text>
-<path d="M320 379H499.62" stroke="#B1436A" stroke-width="8"/>
+<path d="M320 379H499.62" stroke="#B1436A" stroke-width="8" data-step="4"/>
 <text x="695" y="378" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">89.81</text>
 <text x="109" y="428" font-size="18" fill="#1F2328" text-anchor="middle" font-weight="normal">32</text>
-<path d="M320 415H481.08" stroke="#0969DA" stroke-width="8"/>
+<path d="M320 415H481.08" stroke="#0969DA" stroke-width="8" data-step="5"/>
 <text x="586" y="428" font-size="18" fill="#0969DA" text-anchor="middle" font-weight="bold">80.54</text>
-<path d="M320 429H481.08" stroke="#B1436A" stroke-width="8"/>
+<path d="M320 429H481.08" stroke="#B1436A" stroke-width="8" data-step="5"/>
 <text x="695" y="428" font-size="18" fill="#B1436A" text-anchor="middle" font-weight="bold">80.54</text>
 <text x="14" y="479" font-size="16" fill="#1F2328" text-anchor="start" font-weight="normal">Upper bar: same-axis gate.   Lower bar: separate read.   Zero: leave both rows unchanged.</text>
 <text x="14" y="505" font-size="16" fill="#59636E" text-anchor="start" font-weight="normal">Negative scores mean more error. The target is the paired none row, not a generated answer.</text>

@@ -14,11 +14,11 @@
   </style>
   <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
   <text x="22" y="23" class="heading">Gemma · where input modalities meet</text>
-  <rect class="box" x="17" y="42" width="531" height="39" rx="5"/>
+  <rect class="box" x="17" y="42" width="531" height="39" rx="5" data-step="0"/>
   <text x="282.5" y="67">All sizes: text token IDs → token embeddings</text>
-  <rect class="box" x="17" y="99" width="167" height="101" rx="5"/>
-  <rect class="box" x="199" y="99" width="167" height="101" rx="5"/>
-  <rect class="box" x="381" y="99" width="167" height="101" rx="5"/>
+  <rect class="box" x="17" y="99" width="167" height="101" rx="5" data-step="0"/>
+  <rect class="box" x="199" y="99" width="167" height="101" rx="5" data-step="0"/>
+  <rect class="box" x="381" y="99" width="167" height="101" rx="5" data-step="0"/>
   <text class="head" x="100.5" y="121">Gemma 3</text>
   <text class="sub" x="100.5" y="143">4B / 12B / 27B only</text>
   <text x="100.5" y="165">SigLIP vision tower</text>
@@ -32,20 +32,20 @@
   <text x="464.5" y="165">Image / audio embedders</text>
   <text class="sub" x="464.5" y="185">No separate encoder</text>
   <path class="bus" d="M100.5 200V215H464.5V200M282.5 200V215"/>
-  <path class="line" d="M282.5 215V229"/>
-  <path class="line" d="M548 61H555V254H548"/>
-  <rect class="box" x="17" y="230" width="531" height="50" rx="5"/>
+  <path class="line" d="M282.5 215V229" data-step="0"/>
+  <path class="line" d="M548 61H555V254H548" data-step="0"/>
+  <rect class="box" x="17" y="230" width="531" height="50" rx="5" data-step="1"/>
   <text x="282.5" y="250">Input rows: replace modality placeholders when present</text>
   <text class="sub" x="282.5" y="268">Text-only calls do not execute the modality branch</text>
-  <path class="line" d="M282.5 280V293"/>
-  <rect class="layer" x="17" y="294" width="531" height="74" rx="5"/>
+  <path class="line" d="M282.5 280V293" data-step="1"/>
+  <rect class="layer" x="17" y="294" width="531" height="74" rx="5" data-step="2"/>
   <text class="head" x="282.5" y="315">One language decoder</text>
   <text x="282.5" y="336">Attention skip + FFN skip (dense + routed on 26B-A4B)</text>
   <text class="sub" x="282.5" y="354">E2B / E4B: PLE skip; Gemma 4: layer scalar at return</text>
-  <path class="line" d="M282.5 368V382"/>
-  <rect x="17" y="383" width="531" height="32" rx="5" fill="none" stroke="#B1436A" stroke-width="2"/>
+  <path class="line" d="M282.5 368V382" data-step="2"/>
+  <rect x="17" y="383" width="531" height="32" rx="5" fill="none" stroke="#B1436A" stroke-width="2" data-step="3"/>
   <text x="282.5" y="404" font-weight="700">Hook: completed language layer output</text>
-  <path class="line" d="M282.5 415V428"/>
-  <rect class="box" x="17" y="429" width="531" height="32" rx="5"/>
+  <path class="line" d="M282.5 415V428" data-step="3"/>
+  <rect class="box" x="17" y="429" width="531" height="32" rx="5" data-step="4"/>
   <text x="282.5" y="450">Next block’s input norm (or final norm → LM head)</text>
 </svg>

@@ -47,7 +47,7 @@ def main():
         for arm, offset, color, column, _ in arms:
             value = float(row[arm])
             x, cy = scale(value), y + offset
-            svg.append(f'<path d="M{scale(0)} {cy}H{x:.2f}" stroke="{color}" stroke-width="8"/>')
+            svg.append(f'<path d="M{scale(0)} {cy}H{x:.2f}" stroke="{color}" stroke-width="8" data-step="{i}"/>')
             text(column, y + 6, f'{value:.2f}'.replace('-', '−'), 18, color, 'middle', 'bold')
     text(14, 479, 'Upper bar: same-axis gate.   Lower bar: separate read.   Zero: leave both rows unchanged.')
     text(14, 505, 'Negative scores mean more error. The target is the paired none row, not a generated answer.', 16, MUTED)

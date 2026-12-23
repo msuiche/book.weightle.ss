@@ -11,17 +11,17 @@
   <text x="14" y="59" fill="#59636E">mistralai/NemoChonk-Nano-95B-A7B-Preview · 40 decoder blocks · 3 × 3,072 residual streams</text>
 
   <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
-    <path d="M166 112 C189 112 185 143 217 143"/>
-    <path d="M166 184 H217"/>
-    <path d="M166 256 C189 256 185 225 217 225"/>
-    <path d="M454 184 H487"/>
+    <path d="M166 112 C189 112 185 143 217 143" data-step="0"/>
+    <path d="M166 184 H217" data-step="0"/>
+    <path d="M166 256 C189 256 185 225 217 225" data-step="0"/>
+    <path d="M454 184 H487" data-step="1"/>
   </g>
   <g fill="none" stroke-width="2" stroke="#286D73">
-    <rect x="14" y="82" width="152" height="60" rx="7"/>
-    <rect x="14" y="154" width="152" height="60" rx="7"/>
-    <rect x="14" y="226" width="152" height="60" rx="7"/>
-    <rect x="218" y="96" width="236" height="176" rx="7" stroke="#0969DA"/>
-    <rect x="488" y="96" width="258" height="176" rx="7" stroke="#B1436A"/>
+    <rect x="14" y="82" width="152" height="60" rx="7" data-step="0"/>
+    <rect x="14" y="154" width="152" height="60" rx="7" data-step="0"/>
+    <rect x="14" y="226" width="152" height="60" rx="7" data-step="0"/>
+    <rect x="218" y="96" width="236" height="176" rx="7" stroke="#0969DA" data-step="1"/>
+    <rect x="488" y="96" width="258" height="176" rx="7" stroke="#B1436A" data-step="2"/>
   </g>
   <g text-anchor="middle">
     <g font-size="18" font-weight="700" fill="#286D73">

@@ -16,29 +16,29 @@
   <g transform="translate(0 29)">
     <text class="head" x="144" y="30" text-anchor="middle">Qwen3.8-27B · vLLM</text>
     <text class="head" x="421" y="30" text-anchor="middle">Flash-Next · vLLM</text>
-    <rect class="card" x="16" y="43" width="256" height="54" rx="5"/>
-    <rect class="card" x="293" y="43" width="256" height="54" rx="5"/>
+    <rect class="card" x="16" y="43" width="256" height="54" rx="5" data-step="0"/>
+    <rect class="card" x="293" y="43" width="256" height="54" rx="5" data-step="0"/>
     <text font-weight="700" x="144" y="65" text-anchor="middle">Decoder returns (update, residual)</text>
     <text class="sub" x="144" y="84" text-anchor="middle">Each operand: 5,120 channels</text>
     <text font-weight="700" x="421" y="65" text-anchor="middle">Decoder returns three operands</text>
     <text class="sub" x="421" y="84" text-anchor="middle">State, MLP output, injection gates</text>
-    <path class="line" d="M144 97V114"/><path class="line" d="M421 97V114"/>
-    <rect class="hook" x="16" y="115" width="256" height="54" rx="5"/>
-    <rect class="hook" x="293" y="115" width="256" height="54" rx="5"/>
+    <path class="line" d="M144 97V114" data-step="0"/><path class="line" d="M421 97V114" data-step="0"/>
+    <rect class="hook" x="16" y="115" width="256" height="54" rx="5" data-step="1"/>
+    <rect class="hook" x="293" y="115" width="256" height="54" rx="5" data-step="1"/>
     <text font-weight="700" x="144" y="137" text-anchor="middle">Hook: reconstruct sum</text>
     <text class="sub" x="144" y="155" text-anchor="middle">One completed 5,120-wide row</text>
     <text font-weight="700" x="421" y="137" text-anchor="middle">Hook: complete gated combine</text>
     <text class="sub" x="421" y="155" text-anchor="middle">Four contiguous 2,560-wide groups</text>
-    <path class="line" d="M144 169V186"/><path class="line" d="M421 169V186"/>
-    <rect class="card" x="16" y="187" width="256" height="54" rx="5"/>
-    <rect class="card" x="293" y="187" width="256" height="54" rx="5"/>
+    <path class="line" d="M144 169V186" data-step="1"/><path class="line" d="M421 169V186" data-step="1"/>
+    <rect class="card" x="16" y="187" width="256" height="54" rx="5" data-step="2"/>
+    <rect class="card" x="293" y="187" width="256" height="54" rx="5" data-step="2"/>
     <text font-weight="700" x="144" y="209" text-anchor="middle">Return new sum minus residual</text>
     <text class="sub" x="144" y="227" text-anchor="middle">Preserve the original residual slot</text>
     <text font-weight="700" x="421" y="209" text-anchor="middle">Return completed wide row</text>
     <text class="sub" x="421" y="227" text-anchor="middle">Clear MLP output and injection</text>
-    <path class="line" d="M144 241V258"/><path class="line" d="M421 241V258"/>
-    <rect class="card" x="16" y="259" width="256" height="54" rx="5"/>
-    <rect class="card" x="293" y="259" width="256" height="54" rx="5"/>
+    <path class="line" d="M144 241V258" data-step="2"/><path class="line" d="M421 241V258" data-step="2"/>
+    <rect class="card" x="16" y="259" width="256" height="54" rx="5" data-step="3"/>
+    <rect class="card" x="293" y="259" width="256" height="54" rx="5" data-step="3"/>
     <text font-weight="700" x="144" y="281" text-anchor="middle">Next fused add and norm</text>
     <text class="sub" x="144" y="299" text-anchor="middle">Also the final stack norm</text>
     <text font-weight="700" x="421" y="281" text-anchor="middle">Next mix; no combine owed</text>

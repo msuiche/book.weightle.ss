@@ -11,17 +11,17 @@
   <text x="14" y="59" fill="#59636E">thinkingmachines/Inkling-2-Small · 48 decoder layers · 594B total / 17B active · width 4,608</text>
 
   <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
-    <path d="M214 112 C237 112 233 143 265 143"/>
-    <path d="M214 184 H265"/>
-    <path d="M214 256 C237 256 233 225 265 225"/>
-    <path d="M454 184 H487"/>
+    <path d="M214 112 C237 112 233 143 265 143" data-step="0"/>
+    <path d="M214 184 H265" data-step="0"/>
+    <path d="M214 256 C237 256 233 225 265 225" data-step="0"/>
+    <path d="M454 184 H487" data-step="1"/>
   </g>
   <g fill="none" stroke-width="2" stroke="#72519A">
-    <rect x="14" y="82" width="200" height="60" rx="7"/>
-    <rect x="14" y="154" width="200" height="60" rx="7"/>
-    <rect x="14" y="226" width="200" height="60" rx="7"/>
-    <rect x="266" y="96" width="188" height="176" rx="7" stroke="#0969DA"/>
-    <rect x="488" y="96" width="258" height="176" rx="7" stroke="#B1436A"/>
+    <rect x="14" y="82" width="200" height="60" rx="7" data-step="0"/>
+    <rect x="14" y="154" width="200" height="60" rx="7" data-step="0"/>
+    <rect x="14" y="226" width="200" height="60" rx="7" data-step="0"/>
+    <rect x="266" y="96" width="188" height="176" rx="7" stroke="#0969DA" data-step="1"/>
+    <rect x="488" y="96" width="258" height="176" rx="7" stroke="#B1436A" data-step="2"/>
   </g>
   <g text-anchor="middle">
     <g font-size="18" font-weight="700" fill="#72519A">

@@ -5,25 +5,25 @@
   <g font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
     <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
     <text x="22" y="23" font-size="18" font-weight="700" fill="#1F2328">Inkling Small: one deferred decoder write</text>
-    <rect x="20" y="48" width="525" height="52" rx="5" fill="none" stroke="#72519A" stroke-width="1.5"/>
+    <rect x="20" y="48" width="525" height="52" rx="5" fill="none" stroke="#72519A" stroke-width="1.5" data-step="0"/>
     <text x="33" y="70" font-size="14" font-weight="700">Layer i returns (base, pending)</text>
     <text x="33" y="89" font-size="13" fill="#59636E">Base already includes attention; pending holds MLP delta and short conv.</text>
     <g fill="none" stroke="#59636E" stroke-width="1.6" marker-end="url(#arrow)">
-      <path d="M148 100v31"/><path d="M416 100v31"/><path d="M148 206v65"/><path d="M416 206v12"/><path d="M416 259v12"/>
+      <path d="M148 100v31" data-step="0"/><path d="M416 100v31" data-step="0"/><path d="M148 206v65" data-step="1"/><path d="M416 206v12" data-step="1"/><path d="M416 259v12" data-step="2"/>
     </g>
-    <rect x="20" y="132" width="255" height="74" rx="5" fill="none" stroke="#286D73" stroke-width="1.5"/>
+    <rect x="20" y="132" width="255" height="74" rx="5" fill="none" stroke="#286D73" stroke-width="1.5" data-step="1"/>
     <text x="33" y="153" font-size="14" fill="#286D73" font-weight="700">Stock: fold in the next layer</text>
     <text x="33" y="174" font-size="13">Reduce → short conv → gather → add</text>
     <text x="33" y="193" font-size="13">Fuse with next attention RMSNorm.</text>
-    <rect x="290" y="132" width="255" height="74" rx="5" fill="none" stroke="#0969DA" stroke-width="1.5"/>
+    <rect x="290" y="132" width="255" height="74" rx="5" fill="none" stroke="#0969DA" stroke-width="1.5" data-step="1"/>
     <text x="303" y="153" font-size="14" fill="#0969DA" font-weight="700">Adapter: finish at the boundary</text>
     <text x="303" y="174" font-size="13">Reduce → short conv → gather → add</text>
     <text x="303" y="193" font-size="13">No RMSNorm here; clear pending.</text>
-    <rect x="290" y="219" width="255" height="40" rx="5" fill="none" stroke="#B1436A" stroke-width="1.5"/>
+    <rect x="290" y="219" width="255" height="40" rx="5" fill="none" stroke="#B1436A" stroke-width="1.5" data-step="2"/>
     <text x="303" y="244" font-size="13" font-weight="700" fill="#B1436A">Probe: completed row, width 4,096</text>
-    <rect x="20" y="272" width="255" height="38" rx="5" fill="none" stroke="#B2BEC9"/>
+    <rect x="20" y="272" width="255" height="38" rx="5" fill="none" stroke="#B2BEC9" data-step="3"/>
     <text x="33" y="296" font-size="13">Layer i + 1: normalized attention input</text>
-    <rect x="290" y="272" width="255" height="38" rx="5" fill="none" stroke="#B2BEC9"/>
+    <rect x="290" y="272" width="255" height="38" rx="5" fill="none" stroke="#B2BEC9" data-step="3"/>
     <text x="303" y="296" font-size="13">Layer i + 1: standalone attention norm</text>
   </g>
 </svg>
