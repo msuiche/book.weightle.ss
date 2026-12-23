@@ -16,7 +16,7 @@ History will look at today and debate whether this is the third most pivotal mom
 
 The first inflection point was the discovery of fire. Fire gave humans warmth, alternative methods of food preparation, and safety against the dangers of the world.
 
-The second inflection point was the invention of agriculture. From farming to irrigation, this provide humans the means of forming communities--one of the earliest foundations of civilization. 
+The second inflection point was the invention of agriculture. From farming to irrigation, this provided humans the means of forming communities--one of the earliest foundations of civilization. 
 
 Amongst all of the remarkable discoveries since, I argue that AI/SI is our third most pivotal inflection point. The unknown unknowns are beyond measure. The human condition is facing an existential challenge in and of itself. For many of us, we’re acutely aware of what’s happening. The sense of discovery, the deluge of possibilities... the intrinsic fear of the unknown. I cannot speak for the majority of human history but since the invention of the computer, there are those of us with an intense curiosity--the need to deeply understand the what, how, and why of things. We seek knowledge for the intellectual pursuit. We seek understanding in a world of misalignment. The *Hacker* has awakened to a new day of discovery.
 
