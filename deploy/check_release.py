@@ -23,7 +23,10 @@ def check(path):
         assert 'src="./reader.js"' in html and 'href="./read.html"' in html
         continuous = (root / 'read.html').read_text()
         assert '<script' not in continuous and continuous.count('<article id=') == 50
-        assert continuous.count('<img ') == 47
+        assert continuous.count('<img src="book/') == 47
+        for edition in (html, continuous):
+            assert 'href="https://github.com/msuiche/book.weightle.ss"' in edition
+            assert 'lib/github.svg' in edition
         for part in (root / 'book').glob('part-*/*/README.md'):
             title = part.read_text().splitlines()[0].removeprefix('# ')
             assert title in continuous, title
