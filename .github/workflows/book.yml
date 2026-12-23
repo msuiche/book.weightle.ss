@@ -20,7 +20,7 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" > "$RUNNER_TEMP/source.tar.gz"
           tar -xzf "$RUNNER_TEMP/source.tar.gz" --strip-components=1
-      - name: Check the manuscript and build private editions locally
+      - name: Check the manuscript and build both static editions
         run: |
           if ! command -v pandoc >/dev/null; then
             sudo apt-get update -qq
@@ -34,15 +34,15 @@ jobs:
           node --check interactive/reader.js
           node --check interactive/pages.js
           node --check interactive/markdown.js
-      - name: Package only the public cover
+      - name: Validate the publication boundary
         run: |
-          python3 -I deploy/package.py "$RUNNER_TEMP/cover.tar"
-          python3 -I deploy/check_cover.py "$RUNNER_TEMP/cover.tar"
+          python3 -I deploy/package.py "$RUNNER_TEMP/book.tar"
+          python3 -I deploy/check_release.py "$RUNNER_TEMP/book.tar"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          name: cover
-          path: ${{ runner.temp }}/cover.tar
+          name: book
+          path: ${{ runner.temp }}/book.tar
           if-no-files-found: error
           retention-days: 1
 
@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: cover
+          name: book
           digest-mismatch: error
       - name: Skip superseded releases
         id: revision
@@ -69,7 +69,7 @@ jobs:
         run: |
           latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           if [ "$latest" = "$GITHUB_SHA" ]; then echo 'current=true' >> "$GITHUB_OUTPUT"; fi
-      - name: Publish to the restricted cover receiver
+      - name: Publish to the restricted book receiver
         if: steps.revision.outputs.current == 'true'
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
@@ -86,23 +86,23 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > "$credentials/key"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$credentials/hosts"
           unset DEPLOY_KEY DEPLOY_KNOWN_HOSTS
-          digest=$(sha256sum cover.tar | cut -d' ' -f1)
+          digest=$(sha256sum book.tar | cut -d' ' -f1)
           if ! ssh -T -F /dev/null -i "$credentials/key" -p "$DEPLOY_PORT" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=20 \
             -o StrictHostKeyChecking=yes -o HostKeyAlias=target \
             -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile="$credentials/hosts" \
-            "$DEPLOY_USER@$DEPLOY_HOST" "publish $GITHUB_SHA $digest" <cover.tar >/dev/null 2>&1; then
+            "$DEPLOY_USER@$DEPLOY_HOST" "publish $GITHUB_SHA $digest" <book.tar >/dev/null 2>&1; then
             echo '::error::The restricted book publisher did not confirm deployment.'
             exit 1
           fi
-      - name: Verify the public cover and embargo
+      - name: Verify both editions and check that private files stay unavailable
         if: steps.revision.outputs.current == 'true'
         run: |
-          mkdir expected
-          tar -xf cover.tar -C expected index.html favicon.ico strata-front.webp
-          for file in index.html favicon.ico strata-front.webp; do
-            curl -fsS --max-time 20 "https://book.weightle.ss/${file#index.html}" | cmp - "expected/$file"
+          set -euo pipefail
+          for file in index.html read.html reader.js favicon.ico lib/strata-front.webp book/README.md book/ACKNOWLEDGMENTS.md book/FOREWORD.md; do
+            tar -xOf book.tar "$file" > expected
+            curl -fsS --max-time 20 "https://book.weightle.ss/${file#index.html}" | cmp - expected
           done
-          for path in read.html book/README.md book/FOREWORD.md Model-Internals.pdf reader.js interactive/index.html; do
+          for path in book/part-01-foundations/01-checkpoint-anatomy/notes.md book/RESEARCH.md book/TODOS.md Model-Internals.pdf interactive/index.html .git/config; do
             test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "https://book.weightle.ss/$path")" = 404
           done

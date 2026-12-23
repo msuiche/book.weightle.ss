@@ -515,7 +515,8 @@ dependencies require `npm ci && npm run vendor` inside `interactive/`.
 For a continuous HTML edition with no JavaScript, run
 `python3 -B tools/reading_html.py` after the static export. It uses Pandoc
 and writes `interactive/dist/read.html`. Keep `book/` and `lib/` beside it.
-Both full editions contain the manuscript. Neither is the cover-only site.
+[Read the interactive book](https://book.weightle.ss/) or open the
+[continuous HTML edition](https://book.weightle.ss/read.html).
 
 ## Building the book
 

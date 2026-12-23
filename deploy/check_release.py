@@ -19,14 +19,19 @@ def check(path):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         extract(data, root)
-        assert {p.name for p in root.iterdir()} == {'index.html', 'strata-front.webp', 'favicon.ico'}
-        html = (root / 'index.html').read_text().lower()
-        assert 'src="/strata-front.webp"' in html and '<script' not in html and '/book/' not in html
+        html = (root / 'index.html').read_text()
+        assert 'src="./reader.js"' in html and 'href="./read.html"' in html
+        continuous = (root / 'read.html').read_text()
+        assert '<script' not in continuous and continuous.count('<article id=') == 50
+        assert continuous.count('<img ') == 47
+        for part in (root / 'book').glob('part-*/*/README.md'):
+            title = part.read_text().splitlines()[0].removeprefix('# ')
+            assert title in continuous, title
 
-    # Even an archive with a valid digest and an otherwise complete cover must fail closed.
+    # A valid digest must not authorize a private research ledger.
     tampered = io.BytesIO(data)
     with tarfile.open(fileobj=tampered, mode='a') as tar:
-        item = tarfile.TarInfo('book/README.md')
+        item = tarfile.TarInfo('book/part-01-foundations/01-checkpoint-anatomy/notes.md')
         item.size = 5
         tar.addfile(item, io.BytesIO(b'draft'))
     with tempfile.TemporaryDirectory() as tmp:
@@ -34,7 +39,7 @@ def check(path):
             extract(tampered.getvalue(), Path(tmp))
         except ValueError:
             return
-        raise AssertionError('Receiver accepted a manuscript file')
+        raise AssertionError('Receiver accepted private research notes')
 
 
 if __name__ == '__main__':
