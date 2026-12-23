@@ -38,7 +38,7 @@
     <path class="arr" stroke-dasharray="5 4" d="M276 233V258H118V275" data-step="4"/>
     <path class="arr" d="M464 233V258H447V275" data-step="5"/>
     <rect class="box" x="17" y="277" width="201" height="68" rx="5" data-step="5"/>
-    <text class="b" x="117.5" y="302">DFlash2 side read</text><text class="sub" x="117.5" y="323">mean → 4,096 before hook</text>
+    <text class="b" x="117.5" y="302">DFlash-2 side read</text><text class="sub" x="117.5" y="323">mean → 4,096 before hook</text>
     <rect class="stream" x="345" y="277" width="203" height="68" rx="5" data-step="6"/>
     <text class="b" x="446.5" y="302">Restore four streams</text><text class="sub" x="446.5" y="323">next hc_pre, or final contract</text>
   </g>

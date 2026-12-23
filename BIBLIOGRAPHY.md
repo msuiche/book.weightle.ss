@@ -97,7 +97,7 @@ pairs measurements with the engine, comparison and controls that produced them.
   The manuscript also names the earlier Qwen series and distinct browser deployments.
 - Z.ai. [GLM-5.3 Flash model](https://huggingface.co/zai-org/GLM-5.3-Flash)
   and [DFlash code and paper links](https://github.com/z-lab/dflash).
-  The flagship, Flash and DFlash2 experiments have separate identities and
+  The flagship, Flash and DFlash-2 experiments have separate identities and
   source pins in [Chapter 12](part-03-model-families/12-glm-kimi/README.md).
 - Google. [Gemma model documentation](https://ai.google.dev/gemma/docs), with
   Transformers [Gemma 3 v5.16.1](https://github.com/huggingface/transformers/blob/v5.16.1/src/transformers/models/gemma3/modeling_gemma3.py)

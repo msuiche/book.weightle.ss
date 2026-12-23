@@ -19,7 +19,7 @@ The config inspection is two tests on each index: does `layer_types[i]` request 
 
 Text embeddings pass through a weightless RMSNorm. In the attention branch Q and K are normalized per head before any rotation; Q is also multiplied by 3.87, while the attention operator still uses its $1/\sqrt{128}$ scale. A separate sigmoid gate computed from the normalized attention input multiplies the per-channel attention result before the output projection. The logits path separately multiplies by `output_multiplier` (about 0.1961161) and applies a tanh softcap at 20. The cap is on the output logits, not the attention scores.
 
-Prefill constructs K and V for prompt tokens; decode adds K and V for new tokens and reuses the relevant histories. For uncompressed BF16 at TP1, one layer logically needs $2\times2\times128\times2=1{,}024$ bytes per retained token: K and V, two KV heads, 128 features and two bytes per feature. With ideal local eviction at 2,048 tokens, the 39 local layers would retain about 78 MiB per long request; the 13 full layers would still grow with sequence length. This arithmetic does not count allocator pages, batching or workspaces and is not a memory measurement. This is a mixed-precision ModelOpt checkpoint, not a promise that every linear or its cache uses four-bit operands. The pinned `quantized_layers` names individual linears and declares mixed NVFP4 and W4A16 NVFP4; `kv_cache_quant_algo` is `null`. Do not take the vendor's NVFP4 global-cache description for its own optimized runtime as evidence that the archived vLLM run used it. The 1.5 pin also adds vision i/j position encoding and a video compression ratio of four. Those paths were not exercised by the text evaluations here.
+Prefill constructs K and V for prompt tokens; decode adds K and V for new tokens and reuses the relevant histories. To find their precision, check the serving configuration (§22.5). The pinned ModelOpt `quantized_layers` names individual linears and declares mixed NVFP4 and W4A16 NVFP4; `kv_cache_quant_algo` is `null`. The vendor's NVFP4 global-cache description for its own optimized runtime does not establish which cache the archived H100 run used. The 1.5 pin also adds vision i/j position encoding and a video compression ratio of four. Those paths were not exercised by the text evaluations here.
 
 ## 22.2 Inspect the two skip additions and the saved MLP base
 
@@ -63,18 +63,17 @@ Keep two **stock** rows separate as well. The [public results](https://weightle.
 
 ## 22.4 A second reader on one RTX 5090
 
-Now put a consumer on the auxiliary tap. In
-[Herlon Aguiar’s deployment](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/),
-DFlash-2 could propose 15 tokens at a time. The target model checked
-the proposals. In the [patched layer loop](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/image/patch_muse_glp.py#L95-L110),
-follow the first return value from the decoder. The patch projects it
-in FP32, casts it back and then offers it to the auxiliary tap. The next
-layer and the drafter can both see the change. Move the tap up just a
-few lines, above the subtraction, and the next layer still gets the
-edited row while the drafter gets the original.
+In [Aguiar’s study](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+from [Chapter 9](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md),
+DFlash-2 reads the auxiliary tap. Follow the first return value in the
+[patched layer loop](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/image/patch_muse_glp.py#L95-L110).
+With GLP v3 enabled, the patch performs scaled orthogonal projection
+subtraction in FP32. At α=0.9 it subtracts 90% of the component along a
+unit axis. It casts the result back **before** the tap. Move the tap above
+the subtraction and the next layer still gets the edited row while the
+drafter gets the original.
 
-Aguiar compared steering disabled with the packaged v3 projection at
-α=0.9. Our H100 capture had no drafter. His [acceptance counts](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign)
+Our H100 capture had no drafter. Aguiar’s [acceptance counts](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign)
 tell us what happened with that second reader present. They cannot tell
 us what the rejected v4 candidate would have done.
 
@@ -99,5 +98,69 @@ trials would hide the fact that 16 of them shared a stop condition.
 The immediate warm replay scored 47 and 45. It reused the same questions
 and almost the entire prefix. Count that as a cache experiment, not
 three more independent prompts.
+
+## 22.5 Fitting a million tokens on a consumer GPU
+
+Which layers still need token 0 when the next token arrives? Only the
+13 full layers keep reading it after the window passes. The other 39
+can release old KV blocks as they go. That distinction matters twice:
+it determines how much history survives and how much work each new
+query has to do.
+
+![At the context limit the 13 full layers retain NVFP4 keys and values with scales for the whole sequence. The 39 local layers need only the latest 2,048 positions in BF16. DFlash-2 has its own BF16 cache.](figures/muse-memory.svg)
+
+*Figure 22.2. Logical KV layout in the ZeroHopsAI RTX 5090 recipe, redrawn from its cache settings. Follow token 0 across the two target rows. To check eviction, compare live blocks by layer type before and after the window fills, with prefix reuse off. The pool can stay allocated as blocks change hands.*
+
+**Count values, then scales.** At TP1 each target layer stores
+$2\times2\times128=512$ values per retained token: K and V, **two KV
+heads**, 128 features. Using the 32 query heads here would overstate
+the cost sixteenfold.
+
+- **Full layers in BF16, for comparison.** At 1,024 bytes per token per
+  layer, $13\times1{,}048{,}576\times1{,}024$ bytes is **13 GiB**.
+- **Full layers in the recipe.** NVFP4 packs those values into 256 bytes
+  and adds a one-byte scale per 16 values. That makes 288 bytes, not
+  256. At the same length the full layers need **3,744 MiB (3.66 GiB)**,
+  including 416 MiB of scales.
+- **Window layers.** With ideal eviction, BF16 costs
+  $39\times2{,}048\times1{,}024$ bytes, or **78 MiB**. DFlash-2 keeps
+  its own BF16 KV, outside both target counts.
+
+Those are payload estimates for one sequence. The pinned recipe reports
+**17.43 GB** for the target checkpoint and **1.87 GB** for the drafter
+on disk. After graph capture and warmup the engine committed **8.08 GiB**
+to the KV pool (33,104 blocks of 256 KiB). The recipe’s reference run
+peaked at **30,792 / 32,607 MiB** of device memory. Don’t add these
+numbers. GB is decimal; GiB and MiB are binary. File sizes don’t measure
+resident tensors, the pool holds the KV payload, and the peak already
+includes allocations such as weights, cache and workspaces.
+
+The recipe defaults to four scheduler slots. Aguiar’s quality workload
+used up to 32 concurrent requests. The figures above describe the
+recipe, not memory samples from his two GLP arms. Nor did his recall
+prompts fill all 1,048,576 positions: they ranged from 999,912 to
+1,000,164 tokens at the largest setting. Leave room for the reply.
+
+**What still takes minutes?** Each full layer scores a growing prefix
+for every query. Doubling a long prompt roughly doubles its global KV
+payload but quadruples the number of causal query–key pairs. In the
+recipe’s cold prefill measurements, dense projections dominated at 32K;
+above roughly 100K, the 13 full layers dominated.
+
+Stock FlashInfer FA2 unpacks global KV to BF16. The recipe’s default
+SM120 kernel (`NVFP4_NATIVE_PREFILL=2`) instead approximates each query
+with an NVFP4 term and a second NVFP4 term for its rounding error.
+It multiplies both against the same packed keys and combines the scores
+before softmax. **Two passes** means two products per tile, not two
+trips through the model. For the weighted sum of values it uses FP8
+inputs, FP16 partial sums and FP32 outer accumulation.
+
+To isolate the kernel, keep NVFP4 storage and 4,032-token chunks fixed,
+switch only the prefill mode from `0` to `2`, and require zero cached
+prompt tokens. In the recipe’s separate lookup test, cold time to first
+token fell from 3.28 to 3.03 seconds at 32,768 tokens and from 630.2 to
+357.1 seconds at 1,047,936. Check the returned codes too. Both modes
+recovered all three in that test; that does not establish identical logits
+or reproduce the 48-code comparison in §22.4.
 
 [NemoChonk's two readers](../21-nemochonk/README.md) · [Residual writes and saved bases](../../part-01-foundations/02-residual-stream-and-writers/README.md)

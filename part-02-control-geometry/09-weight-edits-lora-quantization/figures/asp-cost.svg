@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" width="760" height="310" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#1F2328">
+  <title id="title">What does one rank-one edit cost?</title>
+  <desc id="desc">For a Muse residual row x equal to u plus 10d, the scaled dot product is 9. Subtracting 9d from the original row leaves u plus d. At width 6,656 each half of this calculation takes 13,312 FLOPs. Across 48 layers the directions occupy 1.21875 MiB in FP32 and the ideal arithmetic costs 1,277,952 FLOPs per evaluated token.</desc>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="bold">What does one rank-one edit cost?</text>
+  <text x="30" y="59" font-size="16" fill="#59636E">One Muse row of width 6,656. The unit direction d is perpendicular to u.</text>
+  <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="14" y="123" width="196" height="96" rx="8" stroke="#286D73" data-step="0"/>
+    <path d="M210 171 H253" stroke="#286D73" data-step="0"/>
+    <path d="M246 165 L254 171 L246 177" stroke="#286D73"/>
+    <rect x="260" y="123" width="232" height="96" rx="8" stroke="#72519A" data-step="1"/>
+    <path d="M112 123 V106 Q112 98 120 98 H636 Q644 98 644 106 V118" stroke="#286D73" data-step="2"/>
+    <path d="M638 111 L644 119 L650 111" stroke="#286D73"/>
+    <path d="M492 171 H535" stroke="#72519A" data-step="2"/>
+    <path d="M528 165 L536 171 L528 177" stroke="#72519A"/>
+    <rect x="542" y="123" width="204" height="96" rx="8" stroke="#1A7F37" data-step="3"/>
+    <path d="M14 233 V241 H210 V233" stroke="#286D73" data-step="4"/>
+    <path d="M260 233 V241 H746 V233" stroke="#1F2328" data-step="4"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="378" y="90" font-size="16" fill="#286D73">Keep x for the subtraction</text>
+    <g font-size="18" font-weight="bold">
+      <text x="112" y="150" fill="#286D73">Post-layer row</text>
+      <text x="376" y="150" fill="#72519A">Dot and scale</text>
+      <text x="644" y="150" fill="#1A7F37">Subtract</text>
+    </g>
+    <text x="112" y="177">x = u + 10d</text>
+    <text x="376" y="177">0.9 × (d · x) = 9</text>
+    <text x="644" y="177">x − 9d = u + d</text>
+    <g font-size="16" fill="#59636E">
+      <text x="112" y="204">d: 26 KiB in FP32</text>
+      <text x="376" y="204">13,312 FLOPs</text>
+      <text x="644" y="204">13,312 FLOPs</text>
+    </g>
+    <text x="112" y="265">48 directions</text>
+    <text x="503" y="265">48 active layers per evaluated token</text>
+    <g font-size="18" font-weight="bold">
+      <text x="112" y="292" fill="#286D73">1.21875 MiB</text>
+      <text x="503" y="292">48 × 26,624 = 1,277,952 FLOPs</text>
+    </g>
+  </g>
+</svg>

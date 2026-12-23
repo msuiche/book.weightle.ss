@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="title desc">
+  <title id="title">Which Muse rows get a strength of 0.9?</title>
+  <desc id="desc">Two requests share a prefix. A sets zero and gets the cache salt doc|glp:0. B inherits 0.9 and gets doc|glp:0.9. The scheduler assigns A two query rows and B three. The runner writes 0, 0, 0.9, 0.9, 0.9 into one buffer. Only the first tensor of the decoder pair is edited, before auxiliary taps and the next layer or final norm.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#59636E"/>
+    </marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#1F2328" font-size="18">
+    <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+    <text x="30" y="31" font-size="24" font-weight="700">Which Muse rows get a strength of 0.9?</text>
+    <text x="14" y="59" font-size="16" fill="#59636E">Same prompt, same caller salt. The runner reads each request’s strength, not its cache tag.</text>
+
+    <g font-size="17" font-weight="700">
+      <text x="14" y="100">Request</text>
+      <text x="14" y="139">KV cache salt</text>
+      <text x="14" y="196">Scheduler</text>
+      <text x="14" y="263">Row strength</text>
+      <text x="14" y="330">Decoder</text>
+      <text x="14" y="397">Consumers</text>
+    </g>
+    <g fill="none" stroke-width="2">
+      <rect x="156" y="78" width="230" height="76" rx="8" stroke="#286D73" data-step="0"/>
+      <rect x="396" y="78" width="350" height="76" rx="8" stroke="#72519A" data-step="0"/>
+      <path d="M156 115H386M396 115H746" stroke="#8C959F" stroke-width="1"/>
+      <path d="M173 147H369" stroke="#8C959F" data-step="1"/>
+      <path d="M413 147H729" stroke="#8C959F" data-step="1"/>
+      <rect x="156" y="171" width="230" height="38" rx="7" stroke="#286D73" data-step="2"/>
+      <rect x="396" y="171" width="350" height="38" rx="7" stroke="#72519A" data-step="2"/>
+      <rect x="156" y="237" width="230" height="40" rx="7" stroke="#286D73" data-step="3"/>
+      <rect x="396" y="237" width="350" height="40" rx="7" stroke="#72519A" data-step="3"/>
+      <path d="M271 237V277M511 237V277M631 237V277" stroke="#8C959F" stroke-width="1.5"/>
+      <rect x="156" y="305" width="590" height="38" rx="7" stroke="#0969DA" data-step="4"/>
+      <rect x="156" y="371" width="230" height="38" rx="7" stroke="#1A7F37" data-step="5"/>
+      <rect x="396" y="371" width="350" height="38" rx="7" stroke="#1A7F37" data-step="5"/>
+    </g>
+    <g fill="none" stroke="#59636E" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M271 210V234"/><path d="M571 210V234"/>
+      <path d="M271 278V302"/><path d="M571 278V302"/>
+      <path d="M451 344V356H271V368"/><path d="M451 356H571V368"/>
+    </g>
+    <g text-anchor="middle">
+      <g font-weight="700">
+        <text x="271" y="102" fill="#286D73">A · explicit zero</text>
+        <text x="571" y="102" fill="#72519A">B · default 0.9</text>
+      </g>
+      <text x="271" y="138">doc|glp:0</text>
+      <text x="571" y="138">doc|glp:0.9</text>
+      <text x="271" y="196">A · query rows 0–1</text>
+      <text x="571" y="196">B · query rows 2–4</text>
+      <g font-weight="700">
+        <g fill="#286D73"><text x="213" y="263">0</text><text x="329" y="263">0</text></g>
+        <g fill="#72519A"><text x="453" y="263">0.9</text><text x="571" y="263">0.9</text><text x="689" y="263">0.9</text></g>
+      </g>
+      <text x="451" y="330">Layer returns (h, r). Subtract the scaled projection from h only.</text>
+      <g fill="#1A7F37" font-weight="700" font-size="17">
+        <text x="271" y="396">Auxiliary tap, if selected</text>
+        <text x="571" y="396">Next layer or final norm</text>
+      </g>
+    </g>
+  </g>
+</svg>

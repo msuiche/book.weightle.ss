@@ -144,43 +144,73 @@ A custom SGLang build can bind `glp_alpha_rows` and `glp_any_steered` from `Forw
 
 ### Two requests for the same Muse prefix
 
-Give two people the same document. One asks for the ordinary model;
-the other selects a GLP strength of 0.9. Their prompt token IDs match.
-Once the first edited layer has returned, a later attention layer can
-compute different keys and values for the same positions. The scheduler
-must settle which cached prefix belongs to whom **before** it skips a
-single row of prefill.
+Two requests start with the same document and the same caller salt,
+`doc`. A sets `"vllm_xargs": {"glp_alpha": 0.0}`. B omits the field.
+With the [pinned vector](https://huggingface.co/msuiche/Muse-Glimmer-1.5-30B-NVFP4-msuiche-steered-GLP/blob/c72348103e287d70f35e64d849e06422a8857d64/README.md)
+loaded and no server override, B gets 0.9. The first edit comes **after**
+layer 4. It cannot change the keys and values layer 4 just wrote, but it
+can change the input from which layer 5 makes its own. A prefix hit
+could skip precisely the computation that should distinguish A from B.
 
-In the [Muse integration](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/image/muse_glp.py#L448-L539)
-used by [Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/),
-trace the strength twice. With the vector loaded, the caller can set
-`glp_alpha` in `vllm_xargs`. Omit it and the server supplies its default.
-Set it to zero and the projection contributes zero even if the default
-is nonzero.
+**Check what the worker loaded.** This is a [Muse-specific vLLM patch](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/image/patch_muse_glp.py),
+not the generic plugin above. The release uses GLP v3, one direction
+of width 6,656 per layer on layers 4–51. The [reader](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/image/muse_glp.py#L190-L386)
+requires a GGUF v3 container with F32 tensors, the expected base model
+and revision, and `project` at `residual_stream_post_layer`. It accepts
+GLP v1 at rank one; v2–v4 allow rank one or two and per-direction
+scales. It checks orthogonality for rank two. GLP v3 must omit
+`glp.stream_convention`; v4 must say `single`. Even for v4 the reader
+rejects oblique probes, clamps, per-layer scales and layer biases.
 
-1. **At lookup**, the input processor appends a tag to the caller’s cache
-   salt. With the same vector resident, `glp:0` and `glp:0.9` put the
-   two requests in separate namespaces within the prefix cache.
-2. **At execution**, the runner expands each strength over the rows the
-   scheduler assigned to that request. With row boundaries `[0,2,5]`,
-   the device must see `[0,0,0.9,0.9,0.9]`. If the scheduler swaps the
-   requests, their strengths must move with them.
+**Follow the strength twice.** The [request helpers](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/image/muse_glp.py#L448-L539)
+resolve a finite `glp_alpha` or its alias `steering_scale` before falling
+back to the server setting, then the file default. Conflicting aliases
+fail. **Before prefix lookup**, the input processor extends the caller’s
+salt to `doc|glp:0` for A and `doc|glp:0.9` for B. The runner independently
+resolves the strength from the sampling parameters, stores it by request
+ID and removes it when the request leaves. It never parses the salt.
 
-A salt distinguishes only what it encodes. This revision prints the
-strength to six significant digits. A runtime that accepts finer
-distinctions must either use the same rounded value for execution or
-preserve the full effective value in the key. If a cache survives a
-vector replacement, the identity of the vector must change with it.
+![A and B use distinct KV salts. The scheduler assigns two rows to A at zero and three to B at 0.9. The decoder edits only the first returned tensor before the auxiliary tap and the next layer or final norm.](figures/muse-request.svg)
 
-**Check the transition.** Record fresh results at each strength. Warm
-the cache at zero, then send the same prefix at 0.9. Reverse the order.
-Compare each result with its own fresh reference and inspect the cache
-hits. Finally put the two requests in the same batch. The first test
-catches stale prefixes; the second catches misplaced rows. The
-[RTX 5090 timings](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming)
-compared steering disabled with steering enabled. They did not time a
-switch between requests or establish that a loaded zero-strength path
-costs the same as disabling the adapter.
+*Figure 34.1. Illustrative batch traced through [Aguiar’s Muse integration](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/tree/c97bc016e53fffdc1550801ce43fba045e2eff18). The salts separate cached histories; the row strengths control fresh work. Schedule B first with the same row counts. Row 0 should now read 0.9, while the salts stay with their requests.*
+
+For the illustrated step, `req_ids = [A, B]` and
+`query_start_loc_np = [0, 2, 5]`. Those offsets count query rows in
+**this call**, not positions in the original document. A owns `[0, 2)`,
+B owns `[2, 5)`. Before a forward or CUDA graph replay the runner writes
+`[0, 0, 0.9, 0.9, 0.9]` into `_glp_token_alpha` **in place**, zeroing
+any padding in this batch. The model owns three non-persistent FP32
+buffers: that row array, the direction stack `_glp_steer` and the scales
+`_glp_dir_scales`. Replay keeps the captured addresses. Replacing the
+array in Python can leave the graph reading the previous batch’s strengths.
+
+**Stop at row 2 of layer 4.** The [decoder](https://github.com/vllm-project/vllm/blob/bbeefbde4d0914d96e92674cce4458e0bcce4b22/vllm/model_executor/models/muse_glimmer.py#L1176-L1270)
+returns `(hidden_states, residual)`. Call them $(h,r)$. The second
+tensor is the input to the feed-forward block’s skip connection.
+The first already includes that skip. Adding $r$ again would count it
+twice. For B, scaled orthogonal projection subtraction at $\alpha = 0.9$
+gives $h' = h - 0.9(h \cdot d)d$. This subtracts 90% of the component
+along the unit axis $d$. The patch computes in FP32, casts back to the
+activation dtype and leaves $r$ alone. Any selected DFlash-2 auxiliary
+tap sees the new $h'$ before the next layer reads it. After layer 51,
+follow $h'$ to the final norm instead.
+
+**Separate three checks.** First warm the cache at zero, request 0.9,
+then reverse the order. Inspect hits and compare each continuation with
+its own cold reference. The tag uses six significant digits; two finer
+strengths can share a tag yet differ in the FP32 buffer. Preserve the
+effective value in the key or round consistently, and invalidate old
+entries if the vector or layer selection changes. Next, swap the packed
+order as in Figure 34.1 and inspect the first consumer on replay.
+
+Finally compare A with a fresh worker started with steering disabled.
+At zero the loaded graph still computes the projection and scales its
+contribution to zero for ordinary finite inputs. Disabled, the worker
+allocates no steering buffers, adds no GLP salt and rejects a nonzero
+override. [Aguiar’s timings](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+in [Chapter 9](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming)
+compare disabled with enabled at 0.9. They establish neither the cost
+of loaded zero nor correct mixed-strength serving.
 
 ### Two names on one Spark deployment
 
@@ -414,7 +444,7 @@ the client actually fetched rather than the version of the web page.
 
 ![Four different consumer edges: a learned read, a completed residual, a normalized MLP input, and a fold with a companion writer.](../../figures/05-hook-site-comparison.svg)
 
-*Figure 34.1. Follow each arrow to the first instruction that consumes the changed row. [Chapter 7](../../part-02-control-geometry/07-hook-sites/README.md) uses those consumers to distinguish edits with identical projection arithmetic.*
+*Figure 34.2. Follow each arrow to the first instruction that consumes the changed row. [Chapter 7](../../part-02-control-geometry/07-hook-sites/README.md) uses those consumers to distinguish edits with identical projection arithmetic.*
 
 | Adapter | Value the runtime changes | Use this observation to distinguish the path |
 |---|---|---|
@@ -434,7 +464,7 @@ The numerical operation is the one in the paper trace above.
 
 ![A captured reader keeps its link to allocation A after the host switches to allocation B.](figures/34-replay.svg)
 
-*Figure 34.2. Two live allocations can have the same shape and still
+*Figure 34.3. Two live allocations can have the same shape and still
 provide different values. The arrow records which allocation the
 operation reads; it does not track the variable's current name.*
 

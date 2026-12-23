@@ -439,12 +439,19 @@ def covers(folder, sku, stock, pages, template):
     c.save()
     # A single opaque, lossless sRGB image per cover PDF. No live layers or guides.
     profile = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes()
+    ppi = 360
+    pixels_per_point = ppi / 72
     with pymupdf.open(stream=buf.getvalue(),filetype='pdf') as doc:
-        pm = doc[0].get_pixmap(dpi=360,alpha=False)
+        pm = doc[0].get_pixmap(dpi=ppi,alpha=False)
         art = Image.frombytes('RGB',(pm.width,pm.height),pm.samples)
     for name,x,y,width,height in [('Cover',0,0,w,h),('Front',front,edge,panel,h-2*edge),
                                   ('Back',edge,edge,panel,h-2*edge)]:
-        image = art if name=='Cover' else art.crop(tuple(round(v*5) for v in (x,y,x+width,y+height)))
+        image = art
+        if name != 'Cover':
+            # A fractional spine can put the trim at a half pixel. Round the
+            # origin once so the two edges cannot change the panel size.
+            left, top, cols, rows = (round(v * pixels_per_point) for v in (x, y, width, height))
+            image = art.crop((left, top, left + cols, top + rows))
         pdf = pikepdf.Pdf.new()
         page = pdf.add_blank_page(page_size=(width,height))
         icc = pdf.make_stream(profile, N=3)
@@ -467,7 +474,7 @@ def covers(folder, sku, stock, pages, template):
     params = dict(content_as_of=AS_OF.isoformat(),lulu_sku=sku,print_settings=stock,
                   pages=pages,interior_trim_inches=[8.5,11],interior_bleed_inches=0,
                   cover_pdf_points=[w,h],cover_inches=[round(w/72,4),h/72],
-                  spine_inches=round(spine/72,3),cover_ppi=360,
+                  spine_inches=round(spine/72,3),cover_ppi=ppi,
                   lulu_upload=['Interior.pdf','Cover.pdf'],panel_proofs_only=['Front.pdf','Back.pdf'],
                   template=url,
                   reserved_pages=dict(acknowledgments=[3,4],foreword=[5,6]),

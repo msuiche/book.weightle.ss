@@ -168,17 +168,47 @@ The paired exact McNemar test uses the 41 discordant correctness judgments, 19 v
 ## The runtime cost of activation-space programming
 
 How much time do I buy by doing the arithmetic once, when I save the
-weights? First I need to know what I pay to do it at run time. In a
-rank-one projection the engine reads a row, takes a dot product and
-subtracts a scaled direction. At width 6,656 one FP32 direction takes 26 KiB.
-The engine still has to do the work on every affected row, including
-the tokens it examines and later rejects during speculative decoding.
+weights? First I need to know what I pay to do it at run time.
 
 [Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
 ran Muse Glimmer 1.5 30B NVFP4 on a single 32 GB RTX 5090. He kept the
 weights and the DFlash-2 drafter in place and compared steering disabled
-with a GLP v3 orthogonal projection at strength 0.9 on layers 4–51.
-Each stream generated exactly 1,024 tokens. Here are his
+with GLP v3 **scaled orthogonal projection subtraction** at $\alpha=0.9$
+on layers 4–51. For a post-layer residual row $x$ and a unit direction
+$d$, compute $c=0.9(d^\top x)$, then return $x-cd$. This subtracts 90%
+of the component along $d$. A coordinate of 10 becomes 1, not zero.
+
+**Count one row.** We never need the $H\times H$ matrix $P$. At
+$H=6{,}656$, one FP32 direction takes $6{,}656\times4=26{,}624$ bytes,
+or 26 KiB. One per layer for 48 layers gives **1.21875 MiB** of direction
+payload, excluding file metadata. Now count a multiply and an add or
+subtract as one FLOP each, even when fused. The dot takes $H$ multiplies
+and $H-1$ adds. Scaling by $\alpha$ takes one more multiply. Forming and
+subtracting $cd$ takes another $2H$ operations. That's $4H$ per layer,
+or **1,277,952 FLOPs (about 1.28 million) per evaluated token** across
+the 48 layers in this ideal rank-one calculation.
+
+![A row with coordinate 10 along the unit direction loses 9. The dot and scale and the subtraction each cost 13,312 FLOPs at width 6,656.](figures/asp-cost.svg)
+
+*Figure 9.2. My calculation using the dimensions of Aguiar's Muse setup. The left bracket counts stored directions; the right counts work repeated for each row. As a control, put zero in place of 0.9. The output should equal the input even if the engine still runs both operations.*
+
+**Follow the dispatch.** The Muse loader pads the FP32 direction stack
+to `[52, 2, 6656]`: two slots for every layer, with zeros in unused
+slots. That's 2,704 KiB for the stack alone. The runner fills a strength
+buffer by token before each forward pass or CUDA graph replay. With
+steering loaded, the layer loop issues two matrix products at **every**
+layer, even where the directions are zero. It casts the row to FP32,
+computes the coefficients and correction, subtracts and casts back.
+
+Those calls don't tell you how many GPU kernels ran. Fusion can keep
+intermediates on chip; separate kernels can add launches and write a
+temporary row to memory just to read it back. A small decode batch has
+few rows over which to spread dispatch costs. And if the target evaluates
+a draft token and then rejects it, the work still counts even though
+the token never reaches the user.
+
+**Read the clock.** In Aguiar's fixed-length comparison each stream
+generated exactly 1,024 tokens. Here are his
 [pooled rates](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/results.json)
 in generated tokens per second, with the change relative to disabled.
 
@@ -198,18 +228,41 @@ prompts each for prose, code and reasoning, keeping both runs of each
 prompt together. The first interval spans zero. None of the intervals
 measures variation across cards.
 
-A small file bought the option of changing the computation without
-replacing the checkpoint. In these four comparisons the estimated
-throughput cost stayed in single digits. How much of that time would
-baking the edit recover? The test had no baked arm. Fixing the length
-still lets the two runs generate different text and accept different
-numbers of [draft tokens](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign).
-We have a price for running this configuration, not a timing of the
-projection kernel or an estimate for a v4 oblique reader.
+Fixing the length still lets the two runs generate different text and
+accept different numbers of [draft tokens](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign).
+To isolate the cost of keeping the projection path active, replay the
+same token rows and batch shapes with steering disabled and with the
+vector loaded at zero strength. Aguiar didn't time that control. The
+table prices the whole configuration, not a projection kernel or a
+GLP v4 oblique reader.
+
+**Would baking recover that time?** There was no baked arm, and we
+can't assume an equivalent one. Muse adds the normalized feedforward
+update to the carried state **before** the hook reads the row. Even if
+we could project that update exactly, we'd still have $r+Pw$ instead
+of $P(r+w)$. The missing correction to $r$ is the discrepancy at the
+opening breakpoint.
 
 ## What to validate before calling two deployments equivalent
 
-A baked edit can preserve a single standard inference call if the modified weights are valid for the backend; it also creates another checkpoint identity, and merging into a quantized base can change the stored grid. A separately loaded LoRA preserves the base bytes and often keeps the correction in higher precision, but it uses the engine's adapter hooks, kernel paths and scheduling support. A runtime projection can preserve base weight residency and act on a live sum, but materializing that sum can change fusion, memory traffic and CUDA graph capture. The small artifact is not a latency measurement. Cache reuse requires the same effective computation: requests processed with different adapters or runtime hook settings must not share incompatible cached states. For a looped model, one baked weight affects every visit to that weight; a runtime instrument may target just one visit if the contract includes it.
+Suppose two clients want different behavior from one server. What must
+you keep on disk, what runs again and which saved prefix can you reuse?
+
+| Method | What persists; extra work | Request choice and rollback | Prefix cache must match |
+|---|---|---|---|
+| Saved WSP edit | Edited weights; no extra op for a same-shape edit | Route to a checkpoint; restore original | Weight revision |
+| Merged LoRA | Merged weights; no side branch | Route to a merge; reload base | Merged revision |
+| Separate LoRA | Base plus factors; compute and add $B(Az)$ | Select or detach adapter if supported | Adapter revision and scale |
+| ASP | Base plus rule and directions; edit live rows | Set strength or disable hook if supported | Rule, sites, directions and strength |
+| Prompting | No weight change; added tokens cost prefill and cache space | Change or omit text per request | Identical token prefix up to the edit |
+
+Read the last column in addition to the usual base model, token and
+position checks. For example, the Muse recipe includes the request's
+effective strength in the prefix cache key to separate 0 from 0.9 on
+one loaded model. Switching back doesn't repair a prefix computed under
+the other setting. Recompute from the first affected state. For a looped
+model, a saved edit affects every visit to that weight; a runtime rule
+can target just one visit if the engine exposes it.
 
 For a benign compatibility task, keep four judgments separate:
 

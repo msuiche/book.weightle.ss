@@ -171,6 +171,33 @@ wall clock, tokens per step and per-position acceptance as separate metrics.
 Separate client token counts from the device counters and distinguish
 per-stream latency from aggregate batch throughput.
 
+### What did the rejected tokens cost?
+
+Suppose the drafter proposes 15 tokens. The target scores the block
+in one pass. Its first four choices agree with the draft; the fifth
+differs. In greedy decoding the user gets five tokens: four accepted
+proposals and the target’s replacement. The draft counter records
+**4/15**, not 5/15. The ten guesses after the mismatch were all
+conditioned on a prefix the user will never see.
+
+Put a timer around the entire round, from the first draft operation
+through verification and cache cleanup. Suppose it reads 12 ms.
+At 3 ms per token the target alone would have taken 15 ms to produce
+those five tokens. Now move the mismatch to the first position. If
+the block still costs 12 ms, the same machinery spends 12 ms to deliver
+one token the target alone could have supplied in 3 ms. These are
+illustrative times. The crossover depends on the work the engine can
+share across positions.
+
+Look at the first rejected position in the target cache. Any keys and
+values computed from the rejected token belong to the wrong history.
+The engine can shorten the valid prefix and reuse the storage; the
+time spent computing those rows is already gone. That includes any
+[activation edits](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming)
+the verifier ran on them. To measure that cost, count rows entering the
+hook as well as tokens leaving the sampler. A counter on the output
+stream alone misses the discarded work.
+
 ### A trace that appeared to find a slow kernel
 
 In the September 4 [DeepSeek V4-Flash-0731](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731/blob/7872f01b1d1fe23eabc4c98b48bffcef5a386062/config.json)
@@ -220,7 +247,7 @@ uses that update, and that the drafter's request history follows accepted
 positions. A stale request slot after compaction can be a correctness failure,
 unlike an inaccurate but isolated proposal that the verifier rejects.
 
-The August 30 comparison used a **GLM-5.3-Flash NVFP4 target and a DFlash2
+The August 30 comparison used a **GLM-5.3-Flash NVFP4 target and a DFlash-2
 drafter**, not DSpark. Both ran on four H100s with tensor parallelism 4
 and a patched vLLM `0.1.dev20051+g487ecf187`. I don't have exact revisions
 for the two checkpoints. The auxiliary rows were captured before the
@@ -256,7 +283,7 @@ a different capture branch or isolate the role of the drafter's training.
 ![Structured and prose acceptance on the same zero-to-100 percent scale, with exact accepted and proposed token counts for stock taps and two retapped conditions.](figures/aux-tap-acceptance.svg)
 
 *Figure 27.2. What happened when the last auxiliary tap moved? In the
-August 30 GLM-5.3-Flash DFlash2 sweep the two shifted arms share four
+August 30 GLM-5.3-Flash DFlash-2 sweep the two shifted arms share four
 taps, with only the last visit
 at 42 versus 44; the stock taps are a separate control. Each panel uses
 ten prompts per condition and measures accepted per proposed draft token.
@@ -264,12 +291,10 @@ No repeated estimates for each arm are available. [Recorded counts](data/aux-tap
 
 ### When the workload changes the sign
 
-Can you turn an acceptance gain into a loss without generating another
-token? At temperature 1, [Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
-measured a rise from 27.02% to 27.38% when he enabled steering. His
-December 21, 2026 experiment paired Muse Glimmer 1.5 30B NVFP4 with
-DFlash-2 proposing 15 tokens on one RTX 5090. He compared steering off
-with GLPv3 normal projection at $\alpha=0.9$.
+Remove one workload from the counters. Can an apparent gain become a
+loss? At temperature 1, [Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+saw DFlash-2 acceptance rise from 27.02% to 27.38% with GLP v3 enabled
+on [Muse Glimmer](../../part-03-model-families/22-muse-glimmer/README.md#224-a-second-reader-on-one-rtx-5090).
 
 Look at what gets a vote. For each arm, the **pooled acceptance rate**
 is a ratio of sums, $R=\sum_i A_i/\sum_i D_i$, where $A_i$ and $D_i$

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 298" role="img" aria-labelledby="title desc">
 <title id="title">Why did requests/min fall more than tokens/s?</title>
-<desc id="desc">GLPv3 off → on · 32 slots · 15,396 requests per arm · 18 workloads · T = 0 and 1 interleaved. Generated tokens/s: 1,830.10 to 1,790.31 (−2.17%). Generated tokens/reply: 1,396.37 to 1,466.21 (+5.00%). Requests/min: 78.64 to 73.26 (−6.83%).</desc>
+<desc id="desc">GLP v3 off → on · 32 slots · 15,396 requests per arm · 18 workloads · T = 0 and 1 interleaved. Generated tokens/s: 1,830.10 to 1,790.31 (−2.17%). Generated tokens/reply: 1,396.37 to 1,466.21 (+5.00%). Requests/min: 78.64 to 73.26 (−6.83%).</desc>
 <g font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
 <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
 <text x="30" y="31" font-size="24" font-weight="700">Why did requests/min fall more than tokens/s?</text>
-<text x="14" y="59" font-size="16" fill="#59636E">GLPv3 off → on · 32 slots · 15,396 requests per arm · 18 workloads · T = 0 and 1 interleaved</text>
+<text x="14" y="59" font-size="16" fill="#59636E">GLP v3 off → on · 32 slots · 15,396 requests per arm · 18 workloads · T = 0 and 1 interleaved</text>
 <path d="M254 255v7" stroke="#59636E"/>
 <text x="254" y="282" text-anchor="middle" font-size="16" fill="#59636E">−8%</text>
 <path d="M370 255v7" stroke="#59636E"/>

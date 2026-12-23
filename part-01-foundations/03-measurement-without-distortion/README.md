@@ -102,33 +102,42 @@ the rows used to score a reader separate from the rows it acts on.
 
 ### Which tokens did the clock count?
 
-Suppose the engine takes four seconds to generate an answer and five
-seconds after a change. Before opening a profiler, count the tokens.
-A model that writes a longer answer can take more time even if every
-decode step runs just as fast.
+Suppose you send a request at 0 ms and receive four tokens at 140, 150,
+160 and 200 ms. Your **latency** to the last token is 200 ms, even if
+the end-of-stream marker arrives later. Your **time to first token**
+(TTFT) is 140 ms, including transport, queueing and prefill. On the
+server, measure **queue time** from enqueue to admission. A server TTFT
+measured from admission excludes that wait.
 
-[Herlon Aguiar’s Muse Glimmer experiment](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
-gives us three clocks on one RTX 5090. For the first two he forced each
-stream to generate 1,024 tokens on a server configured for four slots.
+The **inter-token latencies** are 10, 10 and 40 ms. The mean is 20 ms:
+three gaps, not four. If the client receives several tokens in one burst,
+its timestamps tell you when the burst arrived, not when the GPU produced
+each token.
 
-- **One reader.** Start the clock when the first token arrives. Stop it
-  at the last. Divide **1,023** by the elapsed seconds. The prompt has
-  already been processed when this clock starts.
-- **Four readers.** Start all four requests together. Count **4,096**
-  generated tokens over the whole batch, including prefill and the wait
-  for the last stream to finish. A fast stream cannot start a new request
-  while this batch drains.
-- **A queue.** On a separate 32-slot configuration, refill slots as
-  answers finish. Let each answer run to a stop or its limit. Divide
-  total completions by the sum of the timed blocks. Keep the generated
-  token count as well. Here the model gets a say in the amount of work.
+**Throughput** counts work over a shared interval. Two such requests
+running together deliver eight tokens in 200 ms, or **40 tokens/s**.
+Neither reader got an answer in 100 ms.
 
-You can reproduce the [first two rates](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming)
-by adding the token counts and dividing by the sum of the corresponding
-intervals. Averaging individual rates gives a short, fast run as much
-weight as a long, slow one. [Chapter 31](../../part-05-failure-analysis/31-when-serving-changes-result/README.md#where-the-missing-requests-went)
-follows the third clock. Subtracting any two of these measurements
-would make a poor timer for a GPU instruction.
+![C1 times only the tokens after the first. C4 starts four streams together and waits for the last finish. C32 puts new requests into freed slots.](figures/three-clocks.svg)
+
+*Figure 3.1. Three timing windows from [Aguiar’s study](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/),
+drawn schematically. For a decode comparison, fix the prompt and output
+length and use the same first-to-last-token window on both runs.*
+
+- **C1.** Use one of four slots and force 1,024 output tokens. Divide
+  **1,023** by the seconds from the first token to the last.
+- **C4.** Force the same length on all four slots. Divide **4,096** by
+  the synchronized batch time, including prefill and the drain after
+  the first stream finishes.
+- **C32.** Switch to a 32-slot engine and refill slots as requests finish.
+  Answers run to a stop or their limit. Divide completed requests or
+  generated tokens by total block time. Longer answers can lower requests
+  per minute even at unchanged tokens per second.
+
+[Chapter 9](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming)
+pools C1 and C4 runs separately: sum the counted tokens and divide by
+the sum of the corresponding intervals. [Chapter 31](../../part-05-failure-analysis/31-when-serving-changes-result/README.md#where-the-missing-requests-went)
+follows the queue.
 
 ## A valid dump with the wrong last token
 
@@ -247,7 +256,7 @@ still change memory traffic and graph selection.
 
 ![Two unfused kernels transfer the intermediate through device memory; a fused kernel keeps the equivalent sum on-chip until it writes the normalized row.](figures/fused-add-norm-traffic.svg)
 
-*Figure 3.1. Minimum logical traffic for add followed by norm when only the
+*Figure 3.2. Minimum logical traffic for add followed by norm when only the
 normalized row is returned. This is a constructed accounting example, not
 measured HBM traffic. A separate residual output or fused write-back
 changes the ledger.*
