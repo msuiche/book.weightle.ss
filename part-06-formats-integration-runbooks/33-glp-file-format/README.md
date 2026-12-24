@@ -157,6 +157,14 @@ Even that checklist leaves an architecture question. At `hc_fold_pre_engram` the
 
 ## Same payload, different cached prefix
 
+**Check two real headers.** Open the [published file inventory](data/glp-inventory.json)
+and compare entries `6a` and `6b`. Both describe the same Vision-Exp
+directions. Compare `declared_hook`, then `file_sha256`, then
+`computed_content_sha256`. Which identifier would let you detect a
+change of hook? [Appendix D](../../appendices/d-artifact-result-catalog/README.md#d2-published-files)
+explains where the identifiers came from. The inventory is also in the
+reading PDF’s examples archive under `33-glp-file-format/data/`.
+
 `glp.content_sha256` is the digest of the exact tensor payload bytes: directions by numeric `(layer,row)` order, then probes in the same order. It does not include descriptor order, padding or the surrounding metadata. Without probes, the pre-v4 byte sequence is unchanged. If the optional `glp.probe_sha256` is present, verify it over just the probe group; an orphan digest with no probes is invalid. A whole-file SHA-256 against a trusted manifest identifies a packaged file; a content digest identifies these payload bytes. Re-export with a different `glp.created` and the file digest can change while the content digest stays the same. Change a **bias** without replacing any vector bytes and the content digest also stays the same, but the computation changes. Neither digest, by itself, authorizes use.
 
 Suppose request A prefills a prompt under one bias and request B prefills the identical tokens under another. If a later attention projection consumes different hidden rows, its keys and values can differ at the same positions. A prefix cache keyed only by tokens and direction digest can hand B A's reusable state. B's decode hook can be correct and still inherit the wrong prefill. The unit of identity is the **request's resolved prefix computation**, not a path, a tensor hash, an API label or just the requested scalar.

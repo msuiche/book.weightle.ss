@@ -471,39 +471,41 @@ changed. External case study, independent of the Weightless experiments.
 - MTP, drafters, and vision components
 - Quantization formats and checkpoint sizes
 - [Hook points by checkpoint and adapter](appendices/a-architecture-reference/README.md#a6-model-hook-points)
+- [KV cache and context limits](appendices/a-architecture-reference/README.md#a7-kv-cache-and-context-limits): memory per request, tested prompt lengths and retrieval
 
 ### [B. GLP Compatibility Matrix](appendices/b-glp-compatibility/README.md)
 
 - Hook points by spec version
 - [Runtime support for GLP versions and features](appendices/b-glp-compatibility/README.md#runtime-feature-matrix)
-- Rank, scales, and stream conventions
-- Reader requirements and failure modes
-- Migration from older artifacts
-- Layer-span restrictions and compatibility notes
+- [Versions and operations](appendices/b-glp-compatibility/README.md#versions-and-operations) and [how to read the evidence](appendices/b-glp-compatibility/README.md#feature-key)
+- [Basis, multipliers and layer zero](appendices/b-glp-compatibility/README.md#basis-multipliers-and-layer-zero)
+- [Streams, probes, biases and ReLU](appendices/b-glp-compatibility/README.md#streams-probes-biases-and-relu)
+- [Request switching, KV isolation and CUDA graphs](appendices/b-glp-compatibility/README.md#request-switching-kv-isolation-and-cuda-graphs)
+- [Generators](appendices/b-glp-compatibility/README.md#generators) and [migration checks](appendices/b-glp-compatibility/README.md#migrate-an-artifact-with-a-benign-sentinel)
 
 ### [C. Contrast and Evaluation Suites](appendices/c-contrast-evaluation-suites/README.md)
 
 - Derivation contrasts versus held-out benchmarks
 - refusal32, benign32, cyber32, propaganda32, and weaponize32
-- Language-balanced and assistant-response contrasts
-- Tool-call scenarios and capability probes
-- Scoring conventions and known protocol limits
+- [What changed in the contrast?](appendices/c-contrast-evaluation-suites/README.md#what-changed-in-the-contrast)
+- [Score the reply and the run separately](appendices/c-contrast-evaluation-suites/README.md#score-the-reply-and-the-run-separately)
+- [How much can 32 questions tell you?](appendices/c-contrast-evaluation-suites/README.md#how-much-can-32-questions-tell-you)
+- [Reconstruct a matched result](appendices/c-contrast-evaluation-suites/README.md#reconstruct-a-matched-result): Muse Glimmer on one RTX 5090
 
 ### [D. Artifact and Result Catalog](appendices/d-artifact-result-catalog/README.md)
 
-- Published vectors and layer spans
-- Default doses and serving notes
-- Content hashes and base revisions
-- Scoreboards and postmortem links
-- Superseded artifacts and migration notes
+- [D.1 Four receipts, three joins](appendices/d-artifact-result-catalog/README.md#d1-four-receipts-three-joins): repeated samples and independent judgments
+- [D.2 Published files](appendices/d-artifact-result-catalog/README.md#d2-published-files): labels, default coefficients and [complete file identities](part-06-formats-integration-runbooks/33-glp-file-format/data/glp-inventory.json)
+- [D.3 Runtime configurations](appendices/d-artifact-result-catalog/README.md#which-computation-ran) and [results by experiment](appendices/d-artifact-result-catalog/README.md#which-results-survived-review)
+- [D.4 Three fast lookups](appendices/d-artifact-result-catalog/README.md#d4-three-fast-lookups): tool scores, stock runs and holdouts
+- [D.5 Which 1214 file ran?](appendices/d-artifact-result-catalog/README.md#d5-which-1214-file-ran)
 
 ### [E. Glossary at the Breakpoint](appendices/e-glossary/README.md)
 
-- Residual stream, writer, and fold
-- Direction, projection, rank, and dose
-- Hyper-connection, Engram, and PLE
-- MTP, DSpark, DFlash, and auxiliary taps
-- Refusal, compliance, deflection, garbling, and termination
+- [Find the next observation](appendices/e-glossary/README.md#find-the-next-observation): start with a symptom
+- [Prediction versus control](appendices/e-glossary/README.md#the-detector-changes-its-mind), [two return values](appendices/e-glossary/README.md#the-decoder-returns-two-tensors) and [repeated visits](appendices/e-glossary/README.md#the-same-breakpoint-fires-again)
+- [Matching configurations](appendices/e-glossary/README.md#the-configuration-matches-but-the-answer-changes) and [an apparently inactive GLP](appendices/e-glossary/README.md#the-file-loads-but-the-answer-stays-the-same)
+- [Unchanged scores](appendices/e-glossary/README.md#the-score-looks-unchanged), [slower queues](appendices/e-glossary/README.md#the-queue-slows-more-than-the-token-rate) and [ambiguous refusals](appendices/e-glossary/README.md#the-model-says-no-and-then-answers)
 
 <!-- publishing instructions -->
 
