@@ -181,8 +181,8 @@ Python and the packages. Keep its environment and cache for the offline
 runs. The model itself never needs the network.
 
 ```sh
-LAB=part-02-control-geometry/07-hook-sites/code/decoder_hooks.py
-uv run --python 3.12.13 "$LAB" --inspect
+DECODER_LAB=part-02-control-geometry/07-hook-sites/code/decoder_hooks.py
+uv run --python 3.12.13 "$DECODER_LAB" --inspect
 ```
 
 **Find the reader.** The program walks `model.named_modules()`. Look for
@@ -230,7 +230,7 @@ instead of sampling. Which row should I change to touch that ID on
 both paths?
 
 ```sh
-uv run --offline --python 3.12.13 "$LAB"
+uv run --offline --python 3.12.13 "$DECODER_LAB"
 ```
 
 | Call | IDs supplied | Prior positions in cache | Hidden shape | Row for position 3 |
@@ -275,8 +275,8 @@ Predict which one fails before the reader runs and which passes the
 shape check. Look for the stock restoration message even on failure.
 
 ```sh
-uv run --offline --python 3.12.13 "$LAB" --extra-output
-uv run --offline --python 3.12.13 "$LAB" --wrong-consumer
+uv run --offline --python 3.12.13 "$DECODER_LAB" --extra-output
+uv run --offline --python 3.12.13 "$DECODER_LAB" --wrong-consumer
 ```
 
 ## Reject a contract the reader cannot execute

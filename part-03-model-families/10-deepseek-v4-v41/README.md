@@ -178,13 +178,17 @@ write. The [1214 configuration](https://huggingface.co/deepseek-ai/DeepSeek-V4.1
 couldn’t settle it. A width of 5,120 fits either the write or the
 completed mean. What would you inspect next?
 
-The original file declared spec 3 and `hc_fold_pre_engram` for both
+The original file declared GLP v3 and `hc_fold_pre_engram` for both
 hook and derivation. The archived patch could change the stack after
-the fold, before Engram, and at the terminal flush. It had no `_o_proj`
-companion. So the header and code disagreed with the account, but
-agreed with each other. Could I now put the tool score beside that
-file? No. Inspection stopped at the descriptors, and the tool worker
-loaded a separate stack with no digest in the scores.
+the fold, before Engram, and at the terminal flush. The header and
+the patch agreed on the fold boundary. Both contradicted the account
+I started with. But the patch lacked the companion attention writer
+(`_o_proj`) that [the v3 contract in Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#which-operation-consumes-direction3)
+requires.
+
+Could I put the tool score beside that file? No. I stopped at the
+descriptors, and the tool worker loaded a separate stack. The scores
+contained no digest that could tie that stack to the file.
 
 [Appendix D.5](../../appendices/d-artifact-result-catalog/README.md#d5-which-1214-file-ran)
 tracks the five files. Two results matter here. With thinking on, the

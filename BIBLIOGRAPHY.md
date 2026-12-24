@@ -3,6 +3,19 @@
 A model card describes a checkpoint. [Appendix D](appendices/d-artifact-result-catalog/README.md)
 pairs measurements with the engine, comparison and controls that produced them.
 
+## Quotations in Dark Jensen’s foreword
+
+- Frank Herbert. [*Dune*](https://www.isfdb.org/cgi-bin/pl.cgi?87955).
+  Chilton Books, 1965. The epigraph to
+  the open letter comes from Paul Atreides’s account of the First Law
+  of Mentat in his conversation with the Reverend Mother.
+- Arthur C. Clarke. *Profiles of the Future: An Inquiry into the Limits
+  of the Possible*. 1962, chapter 2, “Hazards of Prophecy: The Failure
+  of Imagination.” The quotation closing the fourth principle became
+  known as [Clarke’s Second Law](https://quoteinvestigator.com/2022/06/25/limits/).
+  The 1973 revision also includes [Clarke’s Third Law](https://sf-encyclopedia.com/entry/clarkes_laws),
+  quoted earlier in the foreword on technology and magic.
+
 ## Systems and reverse engineering
 
 - Pavel Yosifovich, Mark E. Russinovich, Alex Ionescu, and David A. Solomon.
