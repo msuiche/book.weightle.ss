@@ -201,9 +201,10 @@ probability to those tokens.
 execution. Coverage includes the actual visited layers, branches, consumers
 and token positions, not only the first and last layer in a filename.
 
-**Probe.** An instrument or statistical readout that observes information.
-A probe may predict a label without lying on the computation that causes a
-particular outcome. Disambiguate a capture probe from a fitted read vector.
+**Probe.** An instrument that records a value, or a readout fitted to
+predict a label from recorded values. A model need never use the same
+readout. [Chapter 4](part-01-foundations/04-direction-as-object/README.md#make-the-detector-and-the-model-disagree)
+changes a detector’s prediction without changing the model’s next token.
 
 **Direction, projection and rank.** A direction is an axis in a named
 activation space. Orthogonal projection onto its complement subtracts the
@@ -221,7 +222,7 @@ can separate the same labels and still yield different axes.
 
 **Gate and displacement.** A gate decides whether a row should change.
 The displacement is the vector actually added to that row, which can
-depend on a different score. In [the Mini comparison](part-03-model-families/15-looped-transformers/README.md#when-a-better-measurement-changes-nothing),
+depend on a different score. In [the Mini comparison](part-03-model-families/15-looped-transformers/README.md#when-better-detection-fails-to-improve-the-outcome),
 the two gates sometimes selected different rows but used the same
 arithmetic on any row they both selected.
 
@@ -262,6 +263,23 @@ cannot certify the same displacement across checkpoints.
 labels or another justified baseline. A holdout is not used to estimate,
 select, or tune the reported procedure. Hold related items together when
 splitting them.
+
+**Cohen’s d.** A difference between group means expressed in units of
+within-group standard deviation. With means of 5 and 3 and a pooled
+standard deviation of 4, the standardized gap is 0.5. A test may report
+its absolute value, losing the direction of the difference.
+
+**AUROC.** Area under the receiver operating characteristic curve.
+For a detector where larger scores predict the positive class, it is the
+chance that a randomly chosen positive example outscores a randomly
+chosen negative, counting ties as half. A value of 0.99 does not mean
+that a particular decision threshold gets 99% of the examples right.
+
+**Statistical significance.** A result meets a prespecified cutoff for
+how unusual the chosen statistic would be under a particular null model.
+A p-value is the probability, assuming that model, of a result at least
+as extreme in the specified test. It gives neither the size of an
+effect nor the probability that the hypothesis is true.
 
 **No-op.** A configuration predicted to preserve outputs or execution. State
 which (logits, token IDs, finish reasons, runtime cost) was tested. Algebra,

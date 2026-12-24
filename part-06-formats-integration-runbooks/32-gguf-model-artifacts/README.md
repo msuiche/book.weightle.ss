@@ -1,6 +1,15 @@
 # 32. GGUF and Model-Artifact Formats
 
-A tensor inspector prints an offset of zero and a width of two. The first four bytes at offset zero spell `GGUF`. Where would you put a breakpoint to catch the first weight read? Before opening the parser, predict which field determines the address and which field determines how many bytes the reader may consume. Now change the tensor type from F16 to a four-bit encoding. Which part of the calculation changes? The same question comes back when a `.safetensors` shard opens successfully but the inference engine cannot find a matrix called `weight`.
+A tensor inspector reports a single row of two F16 values at offset
+zero. You open the file at byte zero and find four bytes spelling
+`GGUF`. The byte count is right. Where are the weights?
+
+The inspector measured from the start of the tensor data. You measured
+from the start of the file. Set a breakpoint where the loader adds
+the tensor’s relative offset to the start of the data section. Then
+watch the length check. Change the type tag
+to `Q4_0` without changing the shape and the reader should reject
+the row before it reads a single weight. Why?
 
 There are three contracts to track: the container finds a byte span; a storage encoding assigns those bytes numerical meaning; a model loader binds the resulting object to an operation. A backend can then repack it again. Keep those boundaries separate in the debugger. Otherwise a correct address can lead to a wrong matrix, or a correct matrix to a wrong kernel.
 
@@ -32,6 +41,13 @@ Exactly `tensor_count` descriptors follow. Each has a length-prefixed name, `uin
 $$B=p+((A-(p\bmod A))\bmod A),\qquad s_i=B+o_i.$$
 
 $B$ is the file offset of the tensor-data base; $s_i$ is the absolute start of the tensor. GGML puts its fastest-moving extent first (`ne[0]`). For a packed type let $q$ be the number of logical values per block and $b$ its stored byte size. For rank $r\ge1$ with extents $n_0,\ldots,n_{r-1}$, require $n_0\bmod q=0$ and compute the payload length as $(n_0/q)b\prod_{j=1}^{r-1}n_j$. Check divisibility by **row**, not total element count: two rows of width 16 do not make a valid 32-value block row. The ordinary scalar case is $q=1$. Padding is not part of the tensor value. Validate both sums in `[s_i, s_i + length)` against the file size before viewing or mapping bytes.
+
+Return to the two weights. With F16 the row starts at $B+0$ and takes
+four bytes. `Q4_0` packs **32 values together** with one shared scale.
+A width of two fails the divisibility check. There is no one-byte
+`Q4_0` payload for that row. If the row had 32 values, F16 would need
+64 bytes and `Q4_0` would need 18: 16 bytes of codes and two of scale.
+Changing the type tag cannot convert the payload.
 
 ![GGUF directory ends at p; the first payload starts at aligned base B and a later payload begins at B plus its relative offset](figures/32-gguf-offsets.svg)
 

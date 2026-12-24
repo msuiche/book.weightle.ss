@@ -47,18 +47,23 @@ may use byte offsets. A **view** can change indexing without copying
 storage. Record the units, the storage offset and the shape before matching
 a flat memory dump to a tensor row.
 
-**Experiment: Same shape, different row.** Before running the [layout probe](code/tensor_layout.py),
-predict the second row of each `[2,2]` view. Both start at storage element
-one. Advance one row using stride `(2,1)` in the first case and `(1,2)` in
-the second; then advance one column using the second component of each
-stride.
+**Experiment: Same shape, different row.** A memory dump contains five
+consecutive FP32 values: `[-99, 10, 20, 30, 40]`. The first is padding.
+Two `[2,2]` views both start at storage index 1, the value `10`. Their
+strides are `(2,1)` and `(1,2)` in elements, ordered as row, column.
+
+Before running the [layout probe](code/tensor_layout.py), predict the
+two numbers in the second row of each view. Add the row stride to the
+starting index to find the first number. Add the column stride to that
+index to find the second.
 
 ```sh
 python3 -I part-01-foundations/01-checkpoint-anatomy/code/tensor_layout.py
 ```
 
-The first view reads `[30, 40]` and the transposed view reads `[20, 40]`.
-Their first elements are `10`, at byte offset four. If a dump shows
+The first view reads indices 3 and 4, giving `[30, 40]`. The transposed
+view reads indices 2 and 4, giving `[20, 40]`. Both begin four bytes
+into the buffer. If a dump shows
 padding first or gives both rows as `[30, 40]`, check whether the reader
 discarded the offset or assumed contiguous row-major storage. This CPU
 experiment supplies the layout; it cannot establish the layout of a live
@@ -220,7 +225,20 @@ isn't a reliable timestamp for when its token entered the scheduler.
 attention head. An embedding contributes one scalar to Q, one to K and one
 to V. The attention-weighted value writes to channel zero; the skip path
 carries the original row. The head reads that result after an RMS
-normalization with a fixed unit gain. No model downloads are needed:
+normalization with a fixed unit gain. Here are the four embedding rows
+the script uses. The first three IDs are the prompt, in order.
+
+| Token ID | Q | K | V | Unused channel |
+|---|---:|---:|---:|---:|
+| 7 | 0 | 0 | 1 | 0 |
+| 2 | 0 | 1 | 2 | 0 |
+| 9 | 0 | 2 | 3 | 0 |
+| 6 | 1 | 1 | 0 | 0 |
+
+For a normalized row `(a, b, c, d)`, the output head assigns scores
+`(a, c, −a, b)` to IDs `(2, 6, 7, 9)` respectively. The lowest ID wins
+a tie. Normalization here divides all four entries by the same positive
+number, so you can predict the winner before doing that division.
 
 ```sh
 python3 -I part-01-foundations/01-checkpoint-anatomy/code/trace_token.py

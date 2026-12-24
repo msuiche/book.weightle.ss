@@ -2,9 +2,9 @@
 
 There are 65 probe files for 64 prompts. Every file has the expected width.
 Do you drop the last file, or the first? Neither action follows from the
-count. Find the process incarnation, sequence of forwards and request ID
-that owns each file. An extra warmup at the start can silently shift an
-entire panel if you merely truncate its index.
+count. Which worker wrote each file, on which forward pass, and for
+which request? If the first file belongs to a warmup, pairing the first
+64 files with the 64 prompts shifts every result by one.
 
 ## Match the dump to independent request metadata
 
@@ -12,12 +12,13 @@ A file number is usually a producer counter. A request number comes from a
 scheduler or test client. Neither counter implies the other, especially if a
 warmup runs before the server is ready, a request generates several chunks, a decode
 step reuses a stable device buffer or a worker resumes after preemption.
-A manifest needs the request ID, rendered-ID hash, prompt length, phase,
-engine incarnation, expected observation count and actual filenames or
-buffer slots. Within a request, store the token position and visit. Bind
-at the producer if possible. A post hoc zip is a reconciliation method
-only if the collection independently proves stable ordering and checks
-identity and count; identical lengths are not identity. In distributed
+Record the request ID, hash of the rendered token IDs, prompt length,
+phase, unique worker boot ID, expected observation count and actual
+filenames or buffer slots in a manifest. Within a request, store the token
+position and visit. Have the writer record the association if possible.
+Pairing two lists by position after the run is safe only if independent
+records establish the order, identities and counts. Two prompts can have
+the same length. In distributed
 capture, also require declared ownership or a correct reduction over
 ranks. A tensor with the right dimensions on the wrong rank can be a
 different partial result.
@@ -58,13 +59,14 @@ populations, by arm and by relevant stratification. If the only valid
 matched slices are short prompts, state that scope and repeat on a balanced
 set before using the result for a broader claim.
 
-**Paper exercise.** Two real requests A and B both have four token rows.
-A stale file from A and a fresh file from B are both numbered 8
-in different process directories. A parser that compares only `n_tokens=4`
-accepts both. Combine boot nonce, request ID, producer and expected
-phase, then predict which capture belongs to the current run. If neither
-record contains the necessary identity, mark both unjoinable. An explicit
-missing value carries more information than a confident mislabel.
+**Paper exercise.** The scheduler expects four prefill rows from layer 3
+for request B on worker boot 12. Two process directories each contain a
+file numbered 8 with `n_tokens=4`. Both writers recorded layer 3 and
+prefill. One header says `boot=11, request=A`; the other says
+`boot=12, request=B`. Which file belongs to the run? Only the second
+matches the scheduler's record. Now remove the boot and request IDs from
+both records. With only the file number, phase, layer and length, neither
+file can be assigned to B. Record a missing observation.
 
 ## When the writer overwrites the evidence
 

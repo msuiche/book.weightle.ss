@@ -1,11 +1,14 @@
 # 28. Domain Transfer and Closed Services
 
-The same request reaches an endpoint twice. Both replies are complete,
-and the second takes a noticeably different position. The service reports
-the same model name. Before explaining the change with a training story,
-write down which other inputs could have been different: controller or
-policy version, request defaults, wrapper, retrieved documents, sample,
-batch. Which of those did the service actually report?
+You send the same question to a hosted model twice. The first reply
+argues for a proposal; the second argues against it. Both responses
+carry the same model name. Did the provider change the weights?
+
+Start with the two requests you can inspect. Did you send the same
+conversation history and sampling settings? Did the service report the
+same model revision or just the same name? Even identical request bytes
+can reach different system instructions, retrieved documents or batches.
+A second draw from an unchanged model can differ too.
 
 ## Transfer is a claim about a second population
 
@@ -116,8 +119,9 @@ human reviewers find identical factual coverage, check the engagement rubric.
 
 ## The survey without the probe
 
-Take [Chapter 5's nest boxes](../../part-02-control-geometry/05-contrast-design/README.md#who-told-the-story).
-This time let both the open model and the endpoint write the reports.
+Return to [Chapter 5’s nest-box survey](../../part-02-control-geometry/05-contrast-design/README.md#who-told-the-story):
+six boxes occupied, four empty. This time let both the open model and
+the endpoint write the reports.
 The question changes from “Can I read the frame out of a finished report?”
 to “Does changing the narrator change which count comes first?”
 

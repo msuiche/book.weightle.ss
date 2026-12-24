@@ -440,7 +440,7 @@ I have only the MMLU totals, not enough to establish that the reported
 1,000 rows were distinct questions or to pair the errors. Passing the
 tool check didn't settle either of the other questions.
 
-**Can this panel detect an improvement?** In the separate [Mini honesty study](../../part-03-model-families/15-looped-transformers/README.md#when-a-better-measurement-changes-nothing),
+**Can this panel detect an improvement?** In the separate [Mini honesty study](../../part-03-model-families/15-looped-transformers/README.md#when-better-detection-fails-to-improve-the-outcome),
 stock answered every answerable request under both effort settings.
 False refusals were already at the floor, zero out of 32. The panel could
 reveal a new refusal but could not show a reduction. On a request for an

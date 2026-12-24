@@ -103,7 +103,7 @@ Some of you may hear echoes of our conversations in these pages. Others knew me 
 - Tomasz Kobalczyk
 - Tony Meehan
 - Twinkle
-- tysn.dev
+- Tyler Jerman
 - Vince Ovando
 - Vlad de Turckheim
 - Volodymyr Styran

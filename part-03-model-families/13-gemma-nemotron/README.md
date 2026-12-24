@@ -2,9 +2,9 @@
 
 ## Nine checkpoints, several ways in
 
-Both 12B checkpoints below have 48 text blocks, a width of 3,840 and a MLP intermediate width of 15,360. Both put the text decoder at `model.language_model.layers` relative to the top Transformers object. One has a 27-block vision transformer; the other has no vision transformer at all. A breakpoint in `layers[0]` cannot tell you which input path ran. Start at the vocabulary head, follow its input to the last language block, then walk back to the code that builds the block-zero token rows.
+Gemma 3 12B and Gemma 4 12B both have 48 text blocks, a width of 3,840 and an MLP intermediate width of 15,360. Both put the text decoder at `model.language_model.layers` relative to the top Transformers object. Gemma 3 12B has a 27-block vision transformer; Gemma 4 12B projects image patches directly. A breakpoint in `layers[0]` cannot tell you which input path ran. Start at the vocabulary head, follow its input to the last language block, then walk back to the code that builds the block-zero token rows.
 
-These are nine **instruction-tuned checkpoints**, not nine hook designs. Each name links to its configuration: the October 11 study used Unsloth mirrors for Gemma 3 and Google's releases for Gemma 4. I did not independently compare the mirrored weights with Google's gated originals. The last column gives the zero-based text layer IDs retained by the study. `Local/global KV` counts KV heads before replication to query heads; the dash means the same count applies to both. `S:G` is the repeating schedule (sliding:global), truncated where appropriate.
+These are nine **instruction-tuned checkpoints**, not nine hook designs. Each name links to its configuration: the October 11 study used Unsloth mirrors for Gemma 3 and Google's releases for Gemma 4. I did not independently compare the mirrored weights with Google's gated originals. The last column lists the zero-based text layer IDs whose directions the study retained. `Local/global KV` counts key/value heads before replication to query heads; a dash means the local count also applies to global attention. `S:G` is the repeating schedule (sliding:global), truncated where appropriate.
 
 | Checkpoint | Multimodal input path | Text blocks × width | Query heads; local/global KV | S:G; local window | Retained IDs |
 |---|---|---:|---|---|---|

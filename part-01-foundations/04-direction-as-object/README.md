@@ -1,16 +1,68 @@
 # 4. The Direction as an Object
 
-A layout engine keeps three numbers per line: a preview badge score, an indent score and an ink setting. In your capture, every indented line has a positive badge score and every flush-left line has a negative one. A test that reads only the badge gets every label right. You zero the badge coordinate at the breakpoint. Predict what the preview will report, and what the printed line will do. There are two consumers; changing one does not necessarily change the other.
+Suppose you stop a language model at layer 20 as it processes the
+last token of a prompt. You save the activation row at that breakpoint,
+let the model finish and record whether it refused to answer. After a
+few hundred questions you build a detector. On every new question in
+your test set, it correctly predicts whether the model will refuse
+before the model writes a word.
 
-The example is synthetic. The debugging problem is the same one we meet after [identifying a residual writer](../02-residual-stream-and-writers/README.md): what exactly did we read, and which later operation is going to see the replacement? A saved direction is only interpretable once those questions have answers.
+Have you found what makes the model refuse?
+
+If I find a flag in a Windows application that tells me a document is
+open, I can clear it in the debugger. The application may still have
+a handle to the file. I want to know who reads that flag and what the
+program does next.
+
+In a model I can ask the same question about a **direction**. It gives
+me a way to read one number out of thousands of activations. I can
+also change the live activations along that direction, resume execution
+and watch what happens to the answer. The distinction matters even in
+a model with only two possible next tokens.
+
+**Try it at the output head.** In this example the last hidden row
+contains three numbers, $(x,y,z)$. My detector predicts `yes` when
+$x>0$ and `no` otherwise. The model gives `yes` a score of $z+y$ and
+`no` a score of $z-y$. The higher score wins. Start with `(2, 2, 4)`.
+Both predict `yes`: my detector sees 2 and the model’s scores are 6
+and 2. Now change only the first number to −2. My detector switches to
+`no`. The model still gives `yes` a four-point lead. You can see why
+just by looking at which numbers the two calculations read.
+
+I chose those three coordinates so we could inspect the entire
+calculation. In a real decoder we have to discover which combinations
+of numbers matter. How would we find one in a set of saved rows?
 
 ## What kind of vector is this?
 
-A **vector** is an ordered list of coordinates in a specified space. Here, $h=(3,4,0)$ is one layout row in badge, indent, ink order. The length, or Euclidean **norm**, is $\sqrt{3^2+4^2+0^2}=5$. A direction specifies the way to move; a **unit** direction has length one. The badge direction is $d=(1,0,0)$. The **dot product** multiplies corresponding entries and sums them: $h\cdot d=3\cdot1+4\cdot0+0\cdot0=3$. With a unit direction this gives the signed amount along that direction. The vector component itself is $(h\cdot d)d=(3,0,0)$. With $-d$ the score becomes $-3$, but the component vector stays $(3,0,0)$.
+A **vector** is an ordered list of coordinates. Take a second hidden
+row, $h=(3,4,0)$. Its length, or Euclidean **norm**, is
+$\sqrt{3^2+4^2+0^2}=5$. A **unit vector** has length one. The one
+pointing along the first coordinate is $d=(1,0,0)$.
 
-**Cosine similarity** divides the dot product by both lengths: $\cos(h,d)=(h\cdot d)/(\lVert h\rVert_2\lVert d\rVert_2)$. It measures alignment rather than amount: $1$ for the same orientation, $0$ for a right angle and $-1$ for the opposite orientation. The cosine of $(3,4,0)$ with $d$ is $3/5$; doubling the row to $(6,8,0)$ doubles the badge score but leaves the cosine at $3/5$. The row $(3,0,0)$ has the same badge score as the original but a cosine of $1$. For a zero vector the dot product still exists, but cosine and the unit direction do not. None of these numbers is a probability. They are readings in the coordinate system where the row and the direction were defined.
+Our detector can read $x$ with a **dot product**. Multiply the
+corresponding entries and add them:
+$h\cdot d=3\cdot1+4\cdot0+0\cdot0=3$. For a unit direction the result
+is the signed amount along that direction. Multiply the number by $d$
+to recover the component vector $(h\cdot d)d=(3,0,0)$. Reverse the
+direction and the score becomes $-3$, but the component vector stays
+$(3,0,0)$. Subtract it from the live row and the next operation sees
+`(0, 4, 0)`.
 
-In a model, the space might be a residual stream at a named hook, the input embedding space, or the much larger space of all checkpoint weights. Even within one residual stream, a channel need not have a single human-readable label like *badge*. Before treating a file of numbers as a control, ask what produced the numbers, what will consume them and what observation can establish that they did their job.
+**Cosine similarity** divides the dot product by both lengths:
+$\cos(h,d)=(h\cdot d)/(\lVert h\rVert_2\lVert d\rVert_2)$.
+It measures alignment: $1$ for the same orientation, $0$ for a right
+angle and $-1$ for the opposite orientation. Doubling the row to
+`(6, 8, 0)` doubles the detector score but leaves the cosine at $3/5$.
+The row `(3, 0, 0)` has the original score of 3 but a cosine of 1.
+A zero vector has a dot product with every direction, but no defined
+cosine or unit direction. Neither the score nor the cosine is a probability.
+
+The coordinates might refer to a [residual stream](../02-residual-stream-and-writers/README.md)
+at a named layer, the input embedding space, or the much larger space of
+all checkpoint weights. A useful detector can combine many channels.
+Before treating a file of numbers as a control, identify what produced
+them and where the engine will use them.
 
 | Object | Producer and consumer | What establishes its use |
 |---|---|---|
@@ -42,7 +94,26 @@ $$
 
 If $v=0$, the estimator gives no line. If $v$ is small, normalizing it can make noise look like a perfectly respectable unit vector. Preserve the unnormalized gap and record how the rows were selected. A last-nonpad-token vector and an average across content tokens can differ even for the same prompt. So can two read sites with the same width. In a matched design with one vector from each condition for each document, averaging the within-document differences equals the difference of the two means. Pairing still matters: it tells you which differences belong together and which documents must stay together when holding examples out.
 
-**Illustrative capture.** The indented group contains `(2, 2, 3)` and `(2, 2, 5)`; the flush-left group contains `(-2, -2, 3)` and `(-2, -2, 5)`. The means are `(2, 2, 4)` and `(-2, -2, 4)`, so $v=(4,4,0)$ and $d=(1,1,0)/\sqrt{2}$. The positive and negative rows score $2\sqrt2$ and $-2\sqrt2$. The estimator correctly follows two perfectly correlated coordinates. It does not know which one the renderer reads. Pair the same text across both layouts and keep entire documents out of the fit; then cross layout and badge independently. That last control asks a different question from taking another random sample in which the two always move together.
+**Fit a direction to four answers.** Suppose we saved the following
+rows just before the two-token head ran. Group them by the token the
+model actually chose.
+
+| Next token | First row | Second row | Mean |
+|---|---|---|---|
+| `yes` | `(2, 2, 3)` | `(2, 2, 5)` | `(2, 2, 4)` |
+| `no` | `(−2, −2, 3)` | `(−2, −2, 5)` | `(−2, −2, 4)` |
+
+Subtract the second mean from the first. The difference is $v=(4,4,0)$,
+so the unit direction is $d=(1,1,0)/\sqrt{2}$. Its scores are
+$2\sqrt{2}$ for `yes` and $-2\sqrt{2}$ for `no`. Reading $x$ alone
+would also get all four answers right. So would reading $y$ alone.
+
+Look at the actual weights of the output head. The rows for `yes` and
+`no` are `(0, 1, 1)` and `(0, −1, 1)`. Subtracting those rows gives
+`(0, 2, 0)`: only $y$ affects the difference between the logits. The
+fitted direction picked up $x$ because $x$ and $y$ always moved together
+in the capture. A hundred more rows with that same property would leave
+us with the same problem.
 
 There are two kinds of pooling to document. First choose how tokens form one example row. Then choose whether to keep separate structures at each producer or pool across producers. Per-layer directions $d_\ell$ can follow changing geometry, but their estimates can also wander as the signal weakens. One pooled direction shares an axis across the named sites; pooling raw contrasts lets large-magnitude layers contribute more, whereas averaging unit estimates gives comparable weight to weak and strong layers unless you gate them first. Neither reduction is warranted just because the widths match. If one layer's raw gap is `(4, 0)` and another's is `(0, 4)`, neither site has the diagonal gap a pooled fit would report. Check the pooled direction on each site's held-out rows and keep its pooling rule in the provenance. A physical layer used several times can have different activations on each visit: layer identity does not encode visit identity by itself.
 
@@ -97,24 +168,57 @@ Test sparse coverage separately. The [WASM layer-zero reader review](https://git
 
 Check loader and apply support separately. Legacy additive control-vector files have no `glp.mode`; the spec interprets absence as add, and a reader must never fall back to add on an unknown mode. An additive-only legacy implementation can parse the same names and ignore the project metadata. The [checked Rust reader](https://github.com/msuiche/weightless/blob/e6631e3c1fe5cccbb294fb0d43947ad54534f145/weightless-glp-rs/src/lib.rs) validates projective v1–v3 files for its supported hooks and rejects v4. The [Python SDK](https://github.com/msuiche/weightless/blob/4d3ff2216c83cd5fb1aece33a50ed742fcb1417c/sdk/python/weightless-glp/README.md) can tell you that producer 38 in a 40-layer fold maps to the start of layer 39. It doesn't install the fold or the paired writer. A narrower rank-one reader can reject `direction.0` yet accept a higher version number without implementing its semantics. Check `hook_point`, width and stream convention, rank and strengths, and `derived_at` when it differs from the apply site. Then test the operation on the actual consumer.
 
-## Read a badge; change a margin
+## Make the detector and the model disagree
 
-![A passive probe reads a copy of the row. Only a replacement in the live row reaches the separate badge and page consumers.](figures/04-render-probe.svg)
+Return to `(2, 2, 4)`. This row did not appear among the four examples
+we fitted. Put a breakpoint just before the output head. Take another
+row, `(−2, −2, 4)`, from a run that answered `no`. Copy the first
+coordinate from that donor into the live row. Then start again and
+copy only the second coordinate.
 
-*Figure 4.2. Synthetic layout fixture. The badge branches from coordinate one; the page reads the indent and ink coordinates. The test tap can measure a copy or substitute a row for both consumers.*
+![The detector reads x. The two token scores depend on y and z. Replacing x flips the detector alone; replacing y flips the model’s choice alone.](figures/04-probe-vs-output.svg)
 
-In this toy, the preview says “indented” if the first coordinate is positive. The printed line gets a four-space margin if the second coordinate is positive. Neither consumer uses the other's output; the print path also forwards the ink setting. For a fixed held-out line with row `(2, 2, 4)`, make the following predictions before looking at the consumers. A patch replaces one component with a value from a paired flush-left row, while holding text and the other components fixed.
+*Figure 4.2. Two interventions at the same breakpoint in an illustrative
+decoder. Each starts from the original row. The detector observes a copy;
+the output head reads the live row.*
 
-| Operation on the live row | Row at split | Preview | Printed indent | Ink |
-|---|---|---|---:|---:|
-| Passive probe, or zero strength | `(2, 2, 4)` | indented | 4 | 4 |
-| Remove fitted diagonal | `(0, 0, 4)` | flush | 0 | 4 |
-| Remove badge component only | `(0, 2, 4)` | flush | 4 | 4 |
-| Patch badge from paired flush row | `(-2, 2, 4)` | flush | 4 | 4 |
-| Patch indent from paired flush row | `(2, -2, 4)` | indented | 0 | 4 |
+| Change | Live row | Detector | Logits: yes, no | Model |
+|---|---|---|---|---|
+| None | `(2, 2, 4)` | yes | 6, 2 | yes |
+| Copy $x$ | `(−2, 2, 4)` | no | 6, 2 | yes |
+| Copy $y$ | `(2, −2, 4)` | yes | 2, 6 | no |
+| Remove the fitted direction | `(0, 0, 4)` | no | 4, 4 | tie |
 
-The diagonal intervention has a causal effect on the displayed margin **in this fixture**, but it alters both features. The badge is decodable and manipulable without mediating the margin. The paired indent patch crosses the renderer's threshold with the badge and ink fixed; the reverse patch from an indented donor restores the margin. The zero-strength path checks the instrument; the unchanged ink and text are independent controls. As a distribution check, a held-out crossed row `(2, -2, 4)` has a score of zero along the fitted diagonal, so that projection alone changes nothing even though the badge and the page disagree. If an edit only changes the score computed by the same probe that defines it, there is no evidence yet about the page.
+The last row is the trap. Subtracting the component along the fitted
+direction removes `(2, 2, 0)`. The model loses its preference for
+`yes`. If we had run only that test, we might have credited both
+coordinates. The two single-coordinate replacements tell us which
+one mattered. A tie leaves the choice to the decoder’s tie rule.
 
-[Run the fixture](code/render_probe.py) with `python3 part-01-foundations/04-direction-as-object/code/render_probe.py` from the book root. It uses exact rational arithmetic for the projection and no model downloads. The real analogue is to collect held-out paired activations, measure without editing, then replace a matched activation at a verified site and read an **independent** downstream outcome. A probe score tests decodability; an ablation tests dependence under a specified edit; a paired patch tests whether inserting a donor value transfers some downstream effect. An activation from another run can be off-distribution or bypass a dependency, and unedited paths can compensate. Even a clean patched effect does not establish a unique mediator across sites, tokens or checkpoints.
+**Try the reverse.** Restore $y$ after the second patch. The four-point
+lead should return. Next try removing the fitted component from
+`(2, −2, 4)`. Its dot product with the fitted direction is zero,
+so nothing moves even though the detector and the model disagree.
+
+[Run the two-token head](code/probe_vs_output.py) from the book root:
+
+```sh
+python3 -I part-01-foundations/04-direction-as-object/code/probe_vs_output.py
+```
+
+At layer 20 the next instruction is rarely an output head. Other
+layers can amplify the change, cancel it or recover the same information
+from a different path. To investigate the refusal detector, keep new
+questions out of the fit. Record a baseline answer, change the live
+row and follow it into the next block. Check the answer independently
+of the detector. If its score fell, did the model answer the question,
+change the subject or stop early?
+
+A **probe** tests what we can read. An **ablation** tests what changes
+when we remove something. A **patch** tests what transfers when we
+substitute a value from another run. Even a successful patch can
+create a state the model rarely visits on its own. [Chapter 5](../../part-02-control-geometry/05-contrast-design/README.md)
+shows how the choice of examples can make a detector look convincing
+for the wrong reason.
 
 [Chapter 2: Residual writers](../02-residual-stream-and-writers/README.md) · [Chapter 7: Hook sites](../../part-02-control-geometry/07-hook-sites/README.md) · [Chapter 9: Weight edits](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md) · [Contents](../../README.md)

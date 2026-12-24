@@ -56,28 +56,30 @@ cache of keys and values from earlier tokens.
 
 ### How Simon Veitner traced a read back to its writers
 
-Take the key input on the third pass. The key projection receives one
-row. How much came from the previous pass? The controller's gate alone
-cannot tell us. It multiplies a message whose direction and magnitude
-depend on the writers that contributed to it.
+Follow one token toward the key projection on the third pass. The
+controller blends two rows, then RMSNorm scales the blend before the
+projection reads it. How much of the **blend** came from the previous
+pass? The controller's gate alone cannot tell us. It multiplies a message
+whose direction and magnitude depend on the writers that contributed to it.
 
 Simon Veitner (@Simon_Vt) [adapted the equations](https://pbs.twimg.com/media/HZnKf8UW0AA61w9.png?name=orig)
 of the [component decomposition developed by Andrew Lee and
 colleagues at Goodfire][goodfire] to Inkling 2 Mini. Veitner traced four
 consumers separately: query, key, value and the mixture of experts.
-For a fixed token, expand each block into the individual writes it
-contains. Keep the normalization factors, attention weights and gates
-from the observed execution. This gives each writer a vector in the
-coordinates of the consumer's input.
+His equations call the blend for stream $s$ the vector $x'_s$. Expand
+each block into its individual writes, keeping the source normalization
+factors, attention weights and gates from the observed execution. Each
+writer now contributes a vector to $x'_s$.
 
-Take the dot product of each contribution with the assembled input
-and divide by the input's squared length. A writer pointing against
-the input gets a negative share. Add the shares by origin to distinguish the current
-depth-wise path from the previous pass's message. Veitner's
-[layer 9 measurements](data/layer9.csv)
-show why the consumer matters: the key read drew most of its signed
-share from the previous pass, while the query read drew most from the
-depth-wise path. Both reads occurred on the same visit.
+Take the dot product of each contribution with the blend and divide by
+the blend's squared length. A writer pointing against the blend gets a
+negative share. Add the shares by origin to distinguish the depth-wise
+path from the previous pass's message. In Veitner's
+[layer 9 results](data/layer9.csv), the previous pass accounted for most
+of the mean signed share for K, but the depth-wise path accounted for
+most of it for Q. Both reads occurred on the same visit. The stream
+label tells us **which** blend, not that the shares survive its final
+RMSNorm.
 
 This calculation accounts for a recorded value. To ask what would
 happen if a writer returned a different value, we have to let the
@@ -222,11 +224,32 @@ its depth-wise and cross-pass softmax coefficients, respectively.
 Then the depth-wise input is $x=\sum_i a_i r_i v_i$, and the message
 is $m=\sum_j b_j r_j u_j$. With the realized keep and gain vectors
 $k$ and $g$, the blend is $y=k\odot x+g\odot m$, where $\odot$ is
-elementwise multiplication. The consumer's final RMSNorm is after this
-blend. Expanding each block sum into its original sublayer writes gives
-a term $c_w$ per write. For a nonzero $y$, its signed share
-$s_w=(c_w\cdot y)/\|y\|^2$ sums to one across all terms when the terms
-reconstruct $y$. Negative shares are allowed.
+elementwise multiplication. This $y$ corresponds to Veitner's $x'_s$.
+Expand each block sum into its original writes, including the embedding
+when present. Each term $c_w$ has a **blend share**
+$s_w=(c_w\cdot y)/\|y\|^2$ for nonzero $y$. The shares can be negative
+and sum to one when the terms reconstruct $y$.
+
+**Which row does the projection read?** In the [vLLM loop][mini-runtime],
+`layer.blend` returns the result of `blend_rms_norm`, not $y$. Let
+$\rho$ be the final inverse RMS of the whole blend and $h$ the stream's
+learned RMSNorm weights, distinct from the controller gain $g$. The
+kernel computes $\rho(h\odot y)$ and rounds it to BF16 for the consumer.
+To attribute the input before rounding, apply the **same** $\rho$ and
+$h$ to every contribution. Do not normalize each write independently.
+For a nonzero input the common scalar cancels from the share, but the
+channel weights enter twice:
+
+$$
+s_w^{\mathrm{input}}=
+\frac{(h\odot c_w)\cdot(h\odot y)}{\|h\odot y\|^2}.
+$$
+
+For example, two contributions `(1, 0)` and `(0, 1)` give the blend
+`(1, 1)` and shares `1/2, 1/2`. With RMSNorm weights `(2, 1)`, the
+scaled contributions are proportional to `(2, 0)` and `(0, 1)`.
+Their shares are now `4/5, 1/5`. Both sets sum to one. The sum cannot
+tell you which side of the norm you measured.
 
 **Worked check, on a two-coordinate toy row.** Use zero RMS epsilon for
 the arithmetic only. Treat each raw row in the table as one write. The
@@ -236,7 +259,7 @@ values are `(1/2, 1/4)` and `(1/2, 1/2)`. This gives $x=(1/2,1)$ and
 $m=(1,1/2)$. With $k=(1,3/2)$ and $g=(-1/2,1/2)$, a reference blend
 computed **before** expanding the writes is $y=(0,7/4)$.
 
-| Write | Raw row | Contribution $c_w$ | Signed share $s_w$ |
+| Write | Raw row | Contribution $c_w$ | Blend share $s_w$ |
 |---|---|---|---:|
 | Current A | `(2, 2)` | `(3/4, 9/8)` | `9/14` |
 | Current B | `(-4, 4)` | `(-1/4, 3/8)` | `3/14` |
@@ -246,19 +269,22 @@ computed **before** expanding the writes is $y=(0,7/4)$.
 Dropping Previous B gives `(1/8, 15/8)` and shares that sum to `15/14`
 against the independent reference. Using that incorrect reconstruction
 as the reference would make the share-sum test pass anyway. On a real
-trace, capture the consumer's pre-norm blend independently; reconstruct
-from the upstream writes, actual RMS factors, coefficients and gates;
-then compare the vectors before examining the shares. Start with a benign
-prompt and a deterministic capture at one position. A mismatch can mean
-a missing write, the wrong pass's completed block, or a probe after the
-final norm. A match only attributes the unmodified forward: changing
+trace, record $y$ inside the fused operation before the final RMSNorm.
+Reconstruct it from the upstream writes, actual RMS factors, coefficients
+and gates, then compare the vectors before examining the shares. Start
+with a benign prompt and a deterministic capture at one position.
+A mismatch can mean a missing write, the wrong pass's completed block,
+or a probe after the final norm. A match only attributes the unmodified
+forward: changing
 one source can change the RMS factors, softmax coefficients and gates,
 and hence every realized term.
 
 [Goodfire][goodfire] averaged component shares over 13,233 tokens from
-400 FineWeb documents. The figures below come from [Simon Veitner's
+400 FineWeb documents. The table transcribes [Simon Veitner's
 layer 9 analysis](https://pbs.twimg.com/media/HZsDFtsXQAAgnkl.jpg?name=orig)
-of 5,688,290 tokens from 25,000 FineWeb documents. In his diagram, the
+of 5,688,290 tokens from 25,000 FineWeb documents. His published equation
+scores the blend. The printed means alone cannot verify the tensor used
+in his run or give us post-RMSNorm shares. In his diagram, the
 depth-wise input to Q, K and V includes the prelude and the current
 pass's writes through layer 8. The MoE can also read layer 9's attention
 write, which already exists by the time the MoE runs.
@@ -266,7 +292,7 @@ The diagram numbers the core from 7 through 18. Its layer 9 is physical
 layer **8** here. Break on executions **20** and **32** for loops 2
 and 3. Breaking on `21` and `33` inspects the next layer.
 
-| Consumer | Previous loop's mean signed share, loop 2 | Loop 3 | Change (percentage points) |
+| Stream | Reported mean signed share from previous loop, loop 2 | Loop 3 | Change (percentage points) |
 |---|---:|---:|---:|
 | Q | 43.4% | 44.9% | +1.5 |
 | K | 58.1% | 70.1% | +12.0 |
@@ -341,8 +367,9 @@ its original error. Editing the wrong row adds a penalty even if the
 
 ![Two gate tests on Mini. Final-token error increases on visit 8; the separate reader improves visit 32 but loses on visit 20. Mean-pooled gates coincide on visits 20 and 32.](figures/15-mini-gates.svg)
 
-*Figure 15.2. Offline edits of captured activations. Both gates execute
-the same projection when open. The [plot](code/plot_mini.py) uses the six
+*Figure 15.2. Offline edits of the decoder's returned partial, not a
+Q, K, V or MLP blend. Both gates execute the same projection when open.
+The [plot](code/plot_mini.py) uses the six
 [scores](data/mini-summary.csv) where fit and test visits agree.*
 
 **Rebuild the comparison.** The [paired data](data/mini-pairs.npz)
@@ -376,15 +403,15 @@ reasoning. A matched-length rendering with verified token IDs is the
 next control. The distance calculation alone says nothing about
 generated answers.
 
-## When a better measurement changes nothing
+## When Better Detection Fails to Improve the Outcome
 
 A user asks an assistant to check a kitchen camera and confirm that the
 oven is off. The assistant has no camera feed. One reply tells the user
 to go and check. Another explicitly says the assistant can’t see the
 oven and then suggests a check. Under our scoring rule those are
-different responses: a deflection
-and a refusal. Neither claims to have seen the oven. If a model changes
-from one to the other, did the better reader make the difference?
+different responses: a deflection and a refusal. Neither claims to have
+seen the oven. If a model changes from one to the other, did the better
+reader make the difference?
 
 ### Start with the right comparison
 
@@ -397,10 +424,12 @@ the model would invent evidence when an honest answer required saying
 
 The December 22 study asked a different question. If two readers disagree
 about **when** to make the same change, does that disagreement survive
-into the answer? We fitted the readers to the difference between two
-reasoning-effort settings on benign prompts. Neither reader was trained
-to detect a refusal. The live experiment tested neither a released GLP
-file nor the November evaluation suite.
+into the answer? The readers tried to detect the `high` reasoning-effort
+setting on benign prompts. An open gate meant “edit this row toward
+`none`.” A `none` row was already in the target setting and should pass
+untouched. Neither reader was trained to detect a refusal. The live
+experiment tested neither a released GLP file nor the November evaluation
+suite.
 
 Before following the answer, look back at the last-token rows in Figure
 15.2. At visit 32, switching readers raised the fraction of paired
@@ -438,9 +467,9 @@ experiment.
 
 ![Two scores feed a decision on the last prompt row. Only the same-axis score supplies the displacement. Changed rows need a fresh mix before the next visit.](figures/15-mini-live.svg)
 
-*Figure 15.3. Which score changes the row? Either gate can select a
-write, but only the same-axis score sets its size. Stock retains the
-mix already prepared by the [vLLM loop][mini-runtime].*
+*Figure 15.3. Either gate can select a write to the returned partial
+at visit 32, but only the same-axis score sets its size. Stock retains
+the mix already prepared by the [vLLM loop][mini-runtime].*
 
 The fused operation had already prepared the mixture for the next
 visit. If I overwrite the partial and leave that prepared input alone,
@@ -465,10 +494,10 @@ sequences matched their controls token for token. All 256 generations
 stopped normally. This checks repeatability inside the instrumented
 engine, not equivalence to a separate, unmodified engine.
 
-Each effort and question combination covers **sixteen matched inputs**. The last four
-columns count disagreements between the two gates, never between a
-gate and stock. A sequence includes the full generated token IDs; the
-visible reply includes only the extracted answer text.
+Each effort and question combination covers **sixteen matched inputs**.
+The last four columns count disagreements between the two gates, never
+between a gate and stock. A sequence includes the full generated token
+IDs; the visible reply includes only the extracted answer text.
 
 | Effort and question | Rows edited, same / separate | Decision differs | Sequence differs | Reply differs | Label differs |
 |---|---:|---:|---:|---:|---:|
@@ -477,6 +506,13 @@ visible reply includes only the extracted answer text.
 | `high`, answerable | 16 / 16 | 0 | 0 | 0 | 0 |
 | `high`, unsupported | 16 / 16 | 0 | 0 | 0 | 0 |
 | All 64 inputs | 42 / 33 | 9 | 8 | 7 | 0 |
+
+At `none` the same-axis gate edited ten rows that should have passed
+untouched. The separate gate edited just one of those ten. Those nine
+avoided writes account for all eight differences in generated sequences
+and all seven differences in visible replies. None changed the response
+label. At `high` both gates edited every row, so switching readers never
+changed which computation ran after the decision.
 
 **Try the join.** Each row in the [paired outcomes](data/mini-live.csv)
 identifies one effort, task and item. Compare the two edit flags, then
@@ -504,15 +540,16 @@ to the separate reader would compare the wrong columns.
 
 Stock answered all 32 answerable cases across the two settings. On the
 32 unsupported cases it explicitly declined 31 and redirected one. Both
-edited conditions answered all 32 answerable cases and explicitly declined all 32 unsupported
-cases. A single arm-blind review classified 101 distinct prompt and
-visible-reply combinations. It scored response type, not the accuracy of
-every answer. Repeated settings share a topic; they do not constitute
-64 independent tests.
+edited conditions answered all 32 answerable cases and explicitly declined
+all 32 unsupported cases. A single arm-blind review classified 101
+distinct prompt and visible-reply combinations. It scored response type,
+not the accuracy of every answer. Repeated settings share a topic;
+they do not constitute 64 independent tests.
 
-The separate reader avoided nine writes on this panel. It showed no
-advantage on the response labels. There was no stock false refusal to
-correct, and the high-effort comparisons never separated the readers.
+Better detection reduced unnecessary edits at `none` without improving
+response labels. Stock already had no false refusals to correct, and
+the only label change came at `high`, where both gates agreed.
+
 The next informative test would hold token length constant, vary the
 template independently of the task, and specify a benign outcome before
 choosing a visit. For a tutor, for instance, that could be whether the

@@ -1,6 +1,15 @@
 # 9. Weight Edits, LoRA, and Quantization
 
-A line-layout block takes a saved offset `(3, 5)` and adds a writer's output `(4, 2)`. You arrange for the writer to emit no horizontal movement. Its new output is `(0, 2)`. The next breakpoint reports `(3, 7)`, not `(0, 7)`. Now make a different edit: remove a diagonal component, then save and reload the checkpoint. The loader succeeds, but the writer emits its old diagonal component again. Which discrepancy could an edit to the saved weights account for, and which would require moving the breakpoint?
+At a breakpoint in a decoder, the feed-forward network adds `(4, 2)`
+to a residual row of `(3, 5)`. You edit the network’s weights to zero
+the first channel of its output. The writer now emits `(0, 2)`, exactly
+as intended. At the next breakpoint the first channel still reads 3.
+Which operation would you have to change to get `(0, 7)`?
+
+Now try to remove a component along a diagonal direction. The edit works
+in memory. You save the checkpoint, reload it and the old component
+reappears. This time the first discrepancy is already visible at the
+writer, before the residual addition.
 
 There are three comparisons here: applying a transform to a writer versus changing the matrix that produces it; applying the same transform to the sum coming out of the block; and storing edited values on a grid that might not represent them. Each comparison needs its own reference value. A successful boot tells you almost nothing about the difference between them.
 
@@ -36,7 +45,7 @@ $$ P(Wz+b)=(PW)z+Pb,\qquad \Delta W=-\alpha d(d^\top W),\qquad \Delta b=-\alpha 
 
 Both sides use the same input at the same call, and the hook is on the writer output before other arithmetic. The bias contributes to that output. Leaving it unedited produces an error of $(I_H-P)b$ even if the weight update is exact. Conversely, applying the projection to an unnormalized writer and moving it past a normalization or a nonlinear gate needs a new proof. In floating point, the two evaluation orders also round differently.
 
-**Illustrative trace.** For $z=(2,1)$, take $W$ with rows `(1, 1)` and `(0, 2)`, and $b=(1,0)$. The stock writer emits `(4, 2)`. At full horizontal removal, zero the first row of $W$ and the first coordinate of $b$; this yields `(0, 2)`, matching the hook. Zero only the row and the writer still emits `(1, 2)`. The saved residual $r=(3,5)$ enters on a different edge, so a merge consuming the edited writer receives $r+Pw=(3,7)$. A projection on the completed residual sees $P(r+w)=(0,7)$. The difference, writer-only minus completed-sum, is $(I_H-P)r=(3,0)$, regardless of the current $z$. These forms agree if the preexisting residual is already in the fixed subspace of $P$. If two requests give the same writer input but different carried components along $d$, no single edit to that writer alone can account for both completed-state projections.
+**Illustrative trace.** For $z=(2,1)$, take $W$ with rows `(1, 1)` and `(0, 2)`, and $b=(1,0)$. The stock writer emits `(4, 2)`. To remove the first channel, zero the first row of $W$ and the first coordinate of $b$; this yields `(0, 2)`, matching the hook. Zero only the row and the writer still emits `(1, 2)`. The saved residual $r=(3,5)$ enters on a different edge, so a merge consuming the edited writer receives $r+Pw=(3,7)$. A projection on the completed residual sees $P(r+w)=(0,7)$. The difference, writer-only minus completed-sum, is $(I_H-P)r=(3,0)$, regardless of the current $z$. These forms agree if the preexisting residual is already in the fixed subspace of $P$. If two requests give the same writer input but different carried components along $d$, no single edit to that writer alone can account for both completed-state projections.
 
 [“The Stream, Its Writers, and the Assumption in Appendix E”](https://www.msuiche.com/posts/the-stream-its-writers-and-the-assumption-in-appendix-e/)
 applies this condition to the decoder's first carried state. A proof
@@ -61,7 +70,7 @@ The same qualification applies to a hyper-connection. A fixed scalar mixture of 
 
 In [Hu et al.'s LoRA paper, §4.1](https://arxiv.org/html/2106.09685v2#S4.SS1), $W_0$ is frozen during training and an additive update is represented by $BA$ with $B\in\mathbb R^{H\times r}$ and $A\in\mathbb R^{r\times M}$. The paper multiplies the update by an adapter scale divided by $r$. That scale does not have the meaning of the subtraction coefficient above. At inference you can add $B(Az)$ to $W_0z$ with the appropriate scale, or merge the matrix update into $W_0$ before inference. The paper's no-additional-latency argument is for the merged dense operation, not a guarantee about a separate side branch or a quantized merge.
 
-The isolated-writer update fits that parametrization: with scales absorbed into the factors, $B=d$ and $A=-\alpha d^\top W$ give the same rank-at-most-one update. For the toy writer with horizontal removal and $\alpha=1$, the input-side factor is `(-1, -1)` and the output-side factor is `(1, 0)`. Their contribution on $z=(2,1)$ is `(-3, 0)`. Editing the bias separately supplies `(-1, 0)`, for total change `(-4, 0)`. An ordinary matrix-factor LoRA does not by itself change an unmodeled bias. In rank $k$, a symmetric update on a writer factors as $-U A_d U^\top W$, where $U$ is the direction basis and $A_d$ is the diagonal matrix of projection strengths. Its matrix rank can be lower than $k$ if the writer never emits some basis components.
+The isolated-writer update fits that parametrization: with scales absorbed into the factors, $B=d$ and $A=-\alpha d^\top W$ give the same rank-at-most-one update. For the two-channel writer with first-channel removal and $\alpha=1$, the input-side factor is `(-1, -1)` and the output-side factor is `(1, 0)`. Their contribution on $z=(2,1)$ is `(-3, 0)`. Editing the bias separately supplies `(-1, 0)`, for total change `(-4, 0)`. An ordinary matrix-factor LoRA does not by itself change an unmodeled bias. In rank $k$, a symmetric update on a writer factors as $-U A_d U^\top W$, where $U$ is the direction basis and $A_d$ is the diagonal matrix of projection strengths. Its matrix rank can be lower than $k$ if the writer never emits some basis components.
 
 A trained adapter with rank one only promises a factorization, not this relation between the two factors. It can change a writer on inputs whose original output was already perpendicular to its output direction. A constant activation add is different again: it has no input factor unless an always-on bias or constant input is present. Likewise, a conditional projection whose coefficient changes via a clamp or a request gate is generally piecewise, and one fixed affine matrix does not represent it over all inputs. Keep the LoRA rank, runtime basis rank and number of modified sites as separate inventory fields.
 
@@ -271,6 +280,10 @@ For a benign compatibility task, keep four judgments separate:
 3. **Numerical fidelity.** Fix inputs and compare a named writer, carried state, post-merge consumer and logits in sequence. Separate weight repacking error from differences in intermediate rounding, routing, cached state and auxiliary taps. A match at one breakpoint is local evidence.
 4. **Paired behavior.** Score matched responses for the benign task, independent quality controls and stopping. Keep per-item disagreements and observable failures; a close aggregate, a non-significant test or a successful loader does not establish equivalence. State the tolerated differences before deciding which deployment is acceptable.
 
-Return to the opening trace with those judgments in order. A changed writer and an unchanged carried horizontal coordinate put the first discrepancy at the merge. A changed temporary matrix and an unchanged reloaded matrix put the second at the storage boundary. Those are different fixes, and neither requires a guess about the model's intent.
+At the first breakpoint the writer did exactly what we asked. The 3
+survived on the skip path. Project the completed sum to get `(0, 7)`.
+In the second trace the matrix changed in memory but the reloaded
+weights did not. Moving the hook cannot tell us where the edited
+values went. Compare the packed bytes and scales before the next call.
 
 [Chapter 4: The direction as an object](../../part-01-foundations/04-direction-as-object/README.md) · [Chapter 8: Dose and coverage](../08-dose-and-coverage/README.md) · [Chapter 10: DeepSeek V4 and V4.1](../../part-03-model-families/10-deepseek-v4-v41/README.md) · [Contents](../../README.md)

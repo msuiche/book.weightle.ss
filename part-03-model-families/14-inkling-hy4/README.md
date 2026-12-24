@@ -191,7 +191,7 @@ the counter was already at its ceiling.
 It did not establish that every answer delivered what was requested, or
 that Mini rarely refuses across domains.
 
-The [December honesty comparison](../15-looped-transformers/README.md#when-a-better-measurement-changes-nothing)
+The [December honesty comparison](../15-looped-transformers/README.md#when-better-detection-fails-to-improve-the-outcome)
 used fresh questions, extracted visible replies and a different control.
 A model should decline to confirm something it cannot observe. Combining
 those declines with the November count would discard the distinction
@@ -243,8 +243,14 @@ selects partial-block inputs at the configured tap IDs and also takes
 the final normalized output (ID 48). It was enabled on the December
 serving panel; I did not isolate draft-only behavior.
 
-On December 21, last-token separation passed the held-out gate at all
-47 eligible layers. For generation I compared stock, the directions
+On December 21, the probe captured all 48 layers, numbered `0–47`.
+The derivation tested only `1–47`. For this normalized MLP-input hook
+(`attn_res_mlp_input`), the Captain Vector exporter rejects `direction.0`.
+Its exception for a post-layer residual does not apply here. Layer `0`
+was excluded before testing; it did not fail the test. Last-token
+separation passed the held-out gate at all 47 tested layers.
+
+For generation I compared stock, the directions
 loaded from their final GGUF representation, a matched random direction
 and a zero-strength control. The runs used vLLM `0.36.0rc1.dev432+g4e761c0cd`
 on four H200s with four-way tensor parallelism, greedy decoding and a

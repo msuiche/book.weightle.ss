@@ -1,10 +1,23 @@
 # 2. The Residual Stream and Its Writers
 
-A decoder returns `[1, 4]` and `[3, 1]`. The two arrays look like a writer and
-its base. If you add them, the next decoder should receive `[4, 5]`. How do
-you tell whether it actually receives `[4, 5]` or `[1, 4]`? Set the next
-breakpoint on the first operation that reads the incoming state. A Python
-tuple establishes arity, not the algebra of its fields.
+Stop at the return from a [Muse Glimmer decoder layer](../../part-03-model-families/22-muse-glimmer/README.md#222-inspect-the-two-skip-additions-and-the-saved-mlp-base).
+The caller gets two tensors, `hidden_states` and `residual`. The next
+layer starts by assigning `residual = hidden_states`. Why would it
+throw away the second tensor?
+
+Follow one token through the last addition. Suppose the layer has
+accumulated `[4, 1]` and its feed-forward network contributes `[−1, 2]`.
+I’ve reduced the width to two numbers so we can keep the whole trace
+in view. The accumulated row is the **residual stream**. The operation
+that supplies the update is a **writer**. The next operation that
+reads the result is its **consumer**.
+
+Muse adds the two rows before returning. Its caller receives
+`([3, 3], [4, 1])`: the finished sum and the saved input to that
+addition. Another implementation can defer the addition and return
+`([−1, 2], [4, 1])`. In both cases the next computation needs `[3, 3]`.
+If your debugger adds the two fields unconditionally, one trace will
+look right and the other will show `[7, 4]`.
 
 ## Skip paths and normalization
 
@@ -179,11 +192,10 @@ watch the first assignment: it takes the **first** field as the new base,
 discarding the old second field. That is where you can rule out a deferred
 addition in this implementation.
 
-Suppose the saved base is `a = [4, 1]` and the normalized MLP update is
-`[−1, 2]`. The first return value is `[3, 3]`. A debugger that always adds
-the two return values would display `[7, 4]`. The opening puzzle has the
-same ambiguity: `[1, 4]` could be the full state or a piece still waiting to
-be added. Inspect a consumer or reconstruct the preceding two writes.
+That first assignment explains the opening trace. The `[4, 1]` row has
+already contributed to `[3, 3]`. Overwriting the local name `residual`
+doesn’t subtract its contribution. To distinguish the two implementations,
+break at the next normalization and inspect the row it normalizes.
 [GLM's decomposed pair](../../part-03-model-families/12-glm-kimi/README.md)
 and [Nemotron's fused path](../../part-03-model-families/20-nemotron/README.md)
 show why a universal tuple rule would also fail in the other direction.

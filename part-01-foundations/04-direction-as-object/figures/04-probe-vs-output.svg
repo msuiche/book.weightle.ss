@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 338" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#1F2328">
+  <title id="title">Which number changes the next token?</title>
+  <desc id="desc">For row (2, 2, 4), a probe on x and the model both predict yes. Patching x to minus two flips the probe only. Patching y instead flips the model only. The common z term cancels in the logit difference.</desc>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">Which number changes the next token?</text>
+  <text x="14" y="59" font-size="16" fill="#59636E">Start each run from (2, 2, 4). The detector observes the row before the output head runs.</text>
+  <defs>
+    <marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#59636E"/></marker>
+  </defs>
+  <g fill="none" stroke-width="1.8">
+    <rect x="14" y="131" width="174" height="85" rx="6" stroke="#0969DA" data-step="0"/>
+    <path d="M72 131V216M130 131V216M14 172H188" stroke="#B2BEC9"/>
+    <path d="M43 131V107H288" stroke="#59636E" stroke-dasharray="6 4" marker-end="url(#tip)" data-step="1"/>
+    <path d="M101 216V247H288M159 216V247" stroke="#59636E" marker-end="url(#tip)" data-step="2"/>
+    <rect x="290" y="77" width="217" height="68" rx="6" stroke="#72519A" data-step="1"/>
+    <rect x="290" y="205" width="217" height="88" rx="6" stroke="#286D73" data-step="2"/>
+    <path d="M507 111H550" stroke="#59636E" stroke-dasharray="6 4" marker-end="url(#tip)" data-step="1"/>
+    <path d="M507 249H550" stroke="#59636E" marker-end="url(#tip)" data-step="2"/>
+    <rect x="553" y="77" width="193" height="68" rx="6" stroke="#72519A" data-step="3"/>
+    <rect x="553" y="215" width="193" height="68" rx="6" stroke="#286D73" data-step="4"/>
+  </g>
+  <g text-anchor="middle">
+    <g font-weight="700"><text x="43" y="158">x</text><text x="101" y="158">y</text><text x="159" y="158">z</text></g>
+    <text x="43" y="200">2</text><text x="101" y="200">2</text><text x="159" y="200">4</text>
+    <text x="219" y="98" font-size="16" fill="#59636E">Copy x</text>
+    <text x="220" y="237" font-size="16" fill="#59636E">Read y, z</text>
+    <text x="398" y="103" fill="#72519A" font-weight="700">Detector</text>
+    <text x="398" y="128">x &gt; 0 predicts yes</text>
+    <text x="398" y="231" fill="#286D73" font-weight="700">Output head</text>
+    <text x="398" y="256">yes: z + y = 6</text>
+    <text x="398" y="279">no: z − y = 2</text>
+    <text x="649" y="103" font-weight="700">Set only x to −2</text>
+    <text x="649" y="128">Probe flips to no</text>
+    <text x="649" y="241" font-weight="700">Set only y to −2</text>
+    <text x="649" y="266">Model flips to no</text>
+  </g>
+  <text x="14" y="324" font-size="16" fill="#59636E">The lead of yes over no is (z + y) − (z − y) = 2y. Changing z moves both scores equally.</text>
+</svg>

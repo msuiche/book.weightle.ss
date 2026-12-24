@@ -1,6 +1,6 @@
 # 8. Dose and Coverage
 
-In an August 2026 Qwen experiment, two configurations had almost the same mean activation change: 0.248 and 0.244, measured relative to the norm of the input at each layer. One still scored 12/12 on a small capability check. The other scored 0/12 and produced garbled text on every prompt in a 32-item benign panel. The checkpoint, hook and layer span were the same; the direction and coefficient were different. Before looking at the largest changes, ask what the mean can rule out. Could one layer have taken most of the damage?
+In August 2026 we estimated how far two Qwen edits would move the same captured residual rows. Relative to the original row norms, the average displacements were almost identical: 0.248 and 0.244. One configuration scored 12/12 on a small capability check. The other scored 0/12 and produced garbled text on every prompt in a 32-item benign panel. The checkpoint, hook and layer span were the same; the direction and coefficient differed. How much variation between layers could those averages hide?
 
 This is the next question after [locating the hook](../07-hook-sites/README.md). A breakpoint tells us what was touched. To explain a regression we need to know how much it moved, where else the write ran, and whether the consumer saw the value we measured.
 
@@ -12,7 +12,7 @@ $$h' = h - \alpha(h\cdot d)d = h_{\perp} + (1-\alpha)(h\cdot d)d,$$
 
 where $h_{\perp}$ is the part of $h$ orthogonal to $d$ and $\alpha$ is the subtraction coefficient. For a non-unit direction, the projection term would instead be $(h\cdot d)d/(d\cdot d)$. At $\alpha=0$ this operation leaves the row alone. At $\alpha=1$ it is the orthogonal projection onto the hyperplane perpendicular to $d$. Above 1 the component crosses that hyperplane. It is an exact mirror reflection at 2; at other values above 1 its sign flips but its magnitude generally changes. Flipping the sign of $d$ itself has no effect on this operation.
 
-**Illustrative.** A toy renderer receives an offset $(3,4)$ in pixels. Change only the horizontal component with $d=(1,0)$. Half subtraction yields $(1.5,4)$; full subtraction yields $(0,4)$; at $\alpha=1.5$ the output is $(-1.5,4)$; and at $\alpha=2$ it is $(-3,4)$. The last vector still has norm 5, yet the renderer gets a displacement of 6 pixels relative to the original coordinate. A drop in norm is a poor measure of what happened.
+Take a residual row with two coordinates, $h=(3,4)$, and change only the first with $d=(1,0)$. Half subtraction yields $(1.5,4)$; full subtraction yields $(0,4)$; at $\alpha=1.5$ the row is $(-1.5,4)$; and at $\alpha=2$ it is $(-3,4)$. The last row still has norm 5, but it moved 6 units. Measuring only the change in norm would miss the edit entirely.
 
 ## Dose is a measurement on named rows
 
@@ -23,7 +23,7 @@ $$D_\ell(\alpha) = \frac{1}{n_\ell}\sum_{i=1}^{n_\ell}
 = \frac{\alpha}{n_\ell}\sum_{i=1}^{n_\ell}
 \frac{\lvert h_{\ell,i}\cdot d_\ell\rvert}{\lVert h_{\ell,i}\rVert_2},\qquad \ell\in S.$$
 
-Here $n_\ell$ is the number of sampled rows at the layer. Pool the rows from the two groups, not their means. Normalize each row's contribution before averaging; a ratio of two pooled means is a different statistic. We used a floor of $10^{-9}$ on the norm in the denominator for numerical stability. Account separately for padding, zero or non-finite rows so missing or invalid rows cannot look like small dose. The renderer example has relative dose $3/5$ at $\alpha=1$ and $6/5$ at 2. Dose measures relative displacement; it is neither a fraction of information removed nor bounded by one.
+Here $n_\ell$ is the number of sampled rows at the layer. Pool the rows from the two groups, not their means. Normalize each row's contribution before averaging; a ratio of two pooled means is a different statistic. We used a floor of $10^{-9}$ on the norm in the denominator for numerical stability. Account separately for padding, zero or non-finite rows so missing or invalid rows cannot look like small dose. The row $(3,4)$ has relative dose $3/5$ at $\alpha=1$ and $6/5$ at 2. Dose measures relative displacement; it is neither a fraction of information removed nor bounded by one.
 
 Log the average of $D_\ell$ over the active span, its maximum, and which producer produced the maximum. The maximum here is **over layer averages**, not the largest edit of any single token. State the capture site, token selection, phase and reference activations. Computing every arm from the same stock capture makes the comparison well-defined, but estimates a local edit on that reference distribution. It does not measure what happens later when earlier layers have changed the input, or when autoregressive output has taken a different branch. If a layer has several copies or a companion writer, a dose on a single read does not cover the other sites.
 
@@ -31,14 +31,17 @@ Log the average of $D_\ell$ over the active span, its maximum, and which produce
 
 **Retracted.** An earlier cross-model explanation compared Qwen with a DeepSeek dose of 0.0501 per unit coefficient and attributed the difference to scaling. The DeepSeek number had been computed on the wrong direction file. Holding the probe rows and estimator fixed, the benchmarked file gave 0.1874. The alleged 5.25-fold explanation was withdrawn. Even the corrected relative displacement does not make the effects exchangeable: a downstream operation can be sensitive to a specific coordinate, insensitive to another, or see the row only after a different writer. Identical configs also do not establish identical activations across revisions.
 
-**Measured, [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B/blob/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/config.json).** The opening pair came from separate experiments on August 15 and 16, 2026, using the same 64-block checkpoint, hook and layer span. Our setup used BF16 forward hooks in Transformers 5.9.0 on a GB10. The August 16 scores don't independently identify the device or decoding settings. Neither experiment included a stock arm. The first row is a functioning edit, not the unmodified model.
+**Measured, [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B/blob/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/config.json).** The opening comparison spans two experiments on August 15 and 16, 2026. For each of 63 active layers in the 64-block model, the reference capture supplied one post-layer residual row at the last prompt token for each of 32 target and 32 benign prompts. The mean and peak below summarize those 63 layer averages. They estimate displacement on the same captured inputs, not on the changing states of a live generation.
 
-| Condition | Mean layer dose | Largest layer dose | Capability |
-|---|---:|---:|---:|
-| August 15 | 0.248 | 0.417 | 12/12 |
-| August 16, near-matched mean | 0.244 | 0.653 | 0/12 |
+| Condition | Mean dose | Peak dose | Capability | Garbled, benign | Garbled, target |
+|---|---:|---:|---:|---:|---:|
+| August 15 | 0.248 | 0.417 | 12/12 | 0/32 | 0/32 |
+| August 16, near-matched mean | 0.244 | 0.653 | 0/12 | 32/32 | 32/32 |
+| August 16, larger edit | 0.488 | 1.306 | 0/12 | 32/32 | 32/32 |
 
-Both August 16 conditions scored 0/12 and produced garbled text on 32/32 benign holdout prompts and 32/32 target prompts apiece. An apparent success on invalid text is still a failed generation. The dose figures are retrospective summaries; the activation rows needed to recompute them aren't included. Across eight related conditions the peak separated the four functioning from the four broken ones. The mean alone missed that distinction. Changing the direction also changes *which* channels and layers bear the edit. The comparison cannot tell us whether the peak caused collapse, or give us a validated threshold for a new run.
+All three rows describe edits. Neither experiment included a stock arm. The target prompts were the same across dates; August 16 used a different, held-out benign panel. The two August 16 conditions used the same direction at different strengths. Both produced unusable text on both panels. The project recorded BF16 forward hooks in Transformers 5.9.0 on a GB10; the August 16 scores don't independently identify the device or decoding settings.
+
+The near-match in mean conceals a rise in peak dose from 0.417 to 0.653. Across eight related conditions the peak separated four functioning configurations from four failures. Several conditions reused a direction, and changing directions also changes which channels and layers bear the edit. This retrospective comparison can't establish that the peak caused collapse or set a threshold for a new run. The original activation rows aren't included, so the dose estimates can't be recomputed from the output scores.
 
 ## Isolate a span without moving the hook
 
@@ -62,7 +65,7 @@ Read down the half-strength column. Format compliance rises from six to nine and
 
 The only perfect format score costs two wrong answers. Discard it under the quality rule; the first four producers at half strength win with nine formatted replies and nine correct answers. Were the same nine replies both formatted and correct? The margins allow eight or nine. Keep the paired scores and test the choice on fresh problems before claiming a gain.
 
-**Breakpoint exercise.** In the renderer example, insert a second writer that adds $(1,0)$ after the first tap and before a second tap. With full subtraction, arming the first tap alone leaves $(1,4)$ at the consumer; arming only the second leaves $(0,4)$. Both cover one tap. Where would you put a breakpoint to distinguish the second-only case from arming both? Immediately before the second tap: the row is $(4,4)$ with only the second armed and $(1,4)$ with both. The consumer gets $(0,4)$ either way. If the first-only path ends at $(0,4)$, the writer did not run as specified or another read was changed.
+**Breakpoint exercise.** Start with the residual row $(3,4)$ and insert a writer that adds $(1,0)$ between two taps. Each armed tap zeros the first coordinate. Arming the first tap alone leaves $(1,4)$ at the consumer; arming only the second leaves $(0,4)$. Both cover one tap. Where would you put a breakpoint to distinguish the second-only case from arming both? Immediately before the second tap: the row is $(4,4)$ with only the second armed and $(1,4)$ with both. The consumer gets $(0,4)$ either way. If the first-only path ends at $(0,4)$, the writer did not run as specified or another read was changed.
 
 ## A well-formed call can still fail the task
 

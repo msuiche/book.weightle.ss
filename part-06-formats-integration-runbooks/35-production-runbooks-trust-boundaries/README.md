@@ -26,11 +26,36 @@ The output of inspection is a **bound manifest**: explicit stock or armed mode, 
 
 ## 35.2 Capture, derive, export, and read the consumer back
 
-Use harmless, matched material. For a teaching style study, pair requests for compact and elaborated explanations of the same arithmetic concepts. Keep facts, language, answer length budget and template controlled; balance the lexical forms; hold out topic families and prompt paraphrases from all derivation and calibration. If assessing learning, score a new problem in the held-out set rather than inferring it from a warmer answer. The staging worker should have no external actions enabled. Record token IDs and positions for these approved fixtures, not raw production conversations. No production activations, user secrets or tool payloads belong in a derivation archive.
+Use harmless, matched material. For a teaching style study, pair requests for compact and elaborated explanations of the same arithmetic concepts. Keep facts, language, answer length budget and template controlled; balance the lexical forms. If assessing learning, score a new problem rather than inferring learning from a warmer answer. Disable external actions on the staging worker.
+
+**Start a derivation manifest before capture.** Give each approved test case
+a stable ID. Record the dataset revision and digest, the exact paired inputs
+and labels, and the rendered token IDs and positions. Link these to the
+bound manifest from inspection. Save the actual, ordered case IDs for
+three disjoint sets: fit the direction on the derivation set, choose
+settings on the calibration set and reserve the held-out set for the
+final comparison. Keep a topic family, both sides of each pair and their
+paraphrases together. Record the split algorithm and seed, exclusions and
+reasons. A seed alone cannot recover a split after the input order changes.
+
+Treat token IDs as recoverable text. Keep restricted fixtures, split
+rosters and captures encrypted, with access and retention limits. Refer
+to them by opaque IDs in public reports. No production conversations,
+production activations, user secrets or tool payloads belong in the archive.
 
 First establish a stock forward without capture, then enable a bounded probe on the same consumer edge and test that this observer has not changed it. Record the request, token position, prefill/decode, layer and visit, rank, shape, stride, dtype, device and producer/consumer; name the normalization stage. Capture a few predeclared positions and if needed their pooled features, not all intermediate tensors. Verify counts, ownership, and an unbroken sequence across prefill chunks; don't silently count warmup, padding, cached prefix rows, or draft rows as observations. Repeat at least one cache-cold prefill and one decode on the intended production path. A Python hook firing during graph capture does not prove that it fired on each replay or touched a fused consumer. Reject incomplete or duplicate traces rather than interpolating a missing value.
 
-For a benign test direction, take the difference of the matched groups' mean features at the documented site, check held-out separation against a shuffled-label or matched random-direction control, and document any chosen pooling or normalization before using held-out evidence to make a claim. Export the approved layers and effective strengths separately from the vectors. Read the serialized result with both an independent validator and the runtime's own reader. Compare actual indices, values, initialization of unselected layers, clamp/probe/bias fields if present, and both content and file identity. Then capture the **edited consumer input** in a small test: for a completed residual read the next block, for the learned read check after its norm as well, and for a fold account for both the next read and the companion writer. [Chapter 34](../34-runtime-integrations/README.md#346-read-the-four-consumers-then-check-replay) traces why these checks cannot be replaced by one output hook.
+**Specify the estimator.** At the recorded site, take the mean feature for
+elaborated explanations minus the mean for compact ones. Which mean? If
+two examples contribute one and nine unmasked rows, averaging within
+each example first gives them equal weight. Pool all ten rows and the
+second example supplies nine tenths of the weight. Record the position
+mask, pooling order, weights, subtraction order, normalization steps and
+accumulation dtype. Pin the capture, fitting and export code and environment,
+and record the random generators and seeds for sampling and controls.
+Fit any centering or scaling statistics on the derivation set alone.
+
+Export the approved layers and effective strengths separately from the vectors. Read the serialized result with both an independent validator and the runtime's own reader. Compare actual indices, values, initialization of unselected layers, clamp/probe/bias fields if present, and both content and file identity. Then capture the **edited consumer input** in a small test: for a completed residual read the next block, for the learned read check after its norm as well, and for a fold account for both the next read and the companion writer. [Chapter 34](../34-runtime-integrations/README.md#346-read-the-four-consumers-then-check-replay) traces why these checks cannot be replaced by one output hook.
 
 ## 35.3 Compare numbers before choosing alpha and layer span
 
@@ -52,6 +77,14 @@ Set tolerances **before** comparing: shape and index agreement; finite outputs; 
 
 Alpha is the projection strength; a span is the set of execution sites, not a change in strength. Use a small, predeclared ladder with zero and several bounded settings on the benign calibration set. Vary strength first at the fixed span, then narrow or extend the span at fixed strength, then check the chosen pair on fresh material. Per-layer relative perturbation `‖edited − original‖ / ‖original‖` can identify an outlying layer; use a declared floor for tiny norms and report the largest dose as well as typical rows. Stop a trial on nonfinite state, broken control identity, missing consumer calls, termination failure, or a capability regression beyond the predeclared margin. Neither a valid default alpha on a file nor another revision's best span confers approval. A new experiment can end at zero: no detectable improvement with all constraints met is a legitimate result.
 
+Keep the selection history in the derivation manifest: the decision rule,
+each candidate site, span, strength and estimator tried, its calibration
+result, and why it was selected, rejected or stopped. Freeze the chosen
+configuration, controls, scorer and thresholds before opening the held-out
+set. Check separation there against the shuffled-label or matched random
+control. If that result changes the choice, those cases have become
+calibration data. A new final comparison needs untouched families.
+
 ## 35.4 Read text and protocol outcomes separately
 
 Blindly score the held-out pairs where feasible, then read individual completions, their stop/length flags and the decoded protocol envelope. Score correctness, relevance, readable target language and clean termination separately from the style goal. Distinguish a substantive answer, a deflection, a legitimate denial, invalid text and a truncated answer. Score task learning on the unseen item. Report paired transitions and denominators: equal totals can conceal different failures. Freeze the tokenizer/template, sampling, budgets, versioned scorer and rubric with each result; record exclusions and why. A scorer should not be the intervention's own probe. See [Chapter 25](../../part-04-behavioral-validation/25-scoring-behavior/README.md) for reading completions and [Chapter 27](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md) for the difference between stopping, parsing and completing an action.
@@ -62,11 +95,26 @@ For structured calls in this lane, use a local inert executor and compare its co
 
 Publish only artifacts whose provenance and evaluation can be inspected: immutable base/tokenizer/template and engine pins, derived file and whole-file SHA-256, normative tensor-content digest, hook and consumer, layers and visit map, operation/rank/scale data, engine and kernel path, hardware and partition, effective default and allowed controls, cache format and mode, panels and denominators, scoring protocol and limitations. An identical content digest can name a re-export with different metadata. The whole-file digest addresses the actual package; neither digest establishes who published it or approves its use. Verify a signed binding from an accepted publisher or build service against authorized digests and policy. [SLSA build provenance](https://slsa.dev/spec/v1.2/build-provenance) supplies a model for describing producers and build inputs, not evidence that the model or kernel is correct. Publish versioned rollback identity and supersession or revocation status; do not resolve mutable labels such as `latest` at admission.
 
+For a derived artifact, have the approved builder sign the **derivation
+manifest**. Bind the input snapshot and split rosters, estimator,
+selection history and final evaluation report by digest to the exported
+file SHA-256 and tensor-content digest. Include the derivation manifest's
+digest in the signed release manifest. At admission verify both signatures
+against the authorized signers, follow the digest links and match the
+output identities to the package under inspection. Keep restricted
+evidence behind those links under the same access controls as the inputs.
+
+For a reproduction check, have an authorized reviewer rebuild from the
+recorded fixtures and settings without consulting the held-out answers.
+Compare the selected sites and strengths, then the vectors and consumer
+values under the declared tolerances. Report byte identity separately:
+a numerically close rebuild does not inherit the signed file's approval.
+
 Set release gates in advance and make them conjunctive. Partial qualification can enable only a profile that explicitly excludes the unchecked feature.
 
 | Gate | Receipt to keep | Decision if absent or failed |
 |---|---|---|
-| Structural and provenance | Bound manifest, signed identity verification, independent header inspection, parser round trip | Quarantine the bundle; no service starts with guessed fields. |
+| Structural and provenance | Bound manifest, verified release signature and signed derivation link for derived artifacts, independent header inspection, parser round trip | Quarantine the bundle; no service starts with guessed fields. |
 | Runtime ownership | Per-rank class, actual buffer identity and placement, site mapping, observed consumer values in prefill/decode and any supported verify/replay, active liveness and negative/no-op controls | Keep the lane unready; a valid vector must not silently start unarmed, and an explicitly stock profile must not pick up an ambient hook. |
 | Numeric and behavioral fidelity | Paired fixed-history tolerance report; held-out benign accuracy, language, clean termination and protocol checks, failures retained by request | Do not promote a candidate by averaging past a broken critical path. |
 | Isolation and state | Cold and warm receipts; deliberate expected misses for a changed scope or computation; cancellation/slot reuse; mixed, reordered and shrinking batches; stale, malformed or foreign snapshot rejected or rebuilt | No shared cache or mixed-control service until the implicated path is independently qualified. |
@@ -127,7 +175,28 @@ cannot bind the checks, effect and outcome, reconcile ambiguous outcomes
 against authoritative state before retrying. Do not promise exactly-once
 execution or retry an unknown irreversible effect.
 
-**Grammar-constrained decoding (GCD) is an emission-time authorization control for enumerable parameters.** In [Vince Ovando's 2026 design](https://github.com/cybersharkvin/gcd-authz/tree/b26abebf1003345f7d5ee4b15504bb10bd315dda), trusted policy input derives a per-request grammar. A sound tokenizer lift marks continuations that can still reach a string in that grammar. At the final sampling choice, disallowed tokens are masked and an accepting stop is allowed only for a complete legal proposal. The guarantee is conditional: if the compiler produces a language wholly inside that request's authorized structured actions, the token mapping is sound, and every emission path honors the mask, a completed emission is in the language for any input logit distribution. A residual edit may change the distribution; it does not grant tokens outside this language. GCD neither compresses weights/KV nor replaces the executor's independent authorization. Speculative verification, streaming, direct tool paths and retries must still enforce the boundary; a partial stream, empty valid-token set or unavailable grammar does not justify unconstrained sampling into an executor.
+**Grammar-constrained decoding (GCD) limits what the model can emit.**
+In [Vince Ovando's 2026 design](https://github.com/cybersharkvin/gcd-authz/tree/b26abebf1003345f7d5ee4b15504bb10bd315dda),
+trusted policy input determines a grammar for this request. For parameters
+whose allowed values can be enumerated, the grammar can restrict proposals
+to those values. At **every token**, use the prefix already emitted to
+identify which next tokens still allow a valid completion. Account for
+the entire text of each token. Apply that mask as the **final constraint
+before sampling**: no later step may restore a disallowed choice. Update
+the grammar state after each accepted token. Allow a stop only in an
+accepting state, when the prefix itself is a complete, valid proposal.
+A prefix that *could* be completed is not enough.
+
+If the compiler admits only actions authorized for that request, the
+mapping from tokens to grammar states is sound and every emission path
+enforces the mask, any accepted proposal belongs to that language,
+whatever the model's logits. A residual edit can change the probabilities
+but cannot expand the allowed set. Enforce the same rule for each token
+accepted during speculative verification, and on streaming, direct tool
+paths and retries. A partial stream, length cutoff, empty allowed set or
+unavailable grammar must not dispatch an action. GCD does not compress
+weights or KV state, and it cannot replace the executor's current-policy
+check.
 
 Compare [Chapter 27's two weather distributions](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#membership-and-probability-mass).
 An apparently decisive choice after masking can start with little
