@@ -49,6 +49,8 @@ CACHE = ROOT / '.build' / 'pdf'
 ACKNOWLEDGMENTS = ROOT / 'ACKNOWLEDGMENTS.md'
 FOREWORD = ROOT / 'FOREWORD.md'
 PAPERBACK = '02-strata'
+HARDCOVER_ISBN = '978-0-557-35975-2'
+HARDCOVER_IMPRINT = 'Lulu.com'
 EDITIONS = [
     (PAPERBACK, '0850X1100.BW.STD.PB.060UW444.MXX', 'Perfect-bound paperback, matte; standard black & white, 60# white uncoated'),
     ('04-strata-hardcover', '0850X1100.FC.STD.CW.080CW444.MXX', 'Casewrap hardcover, matte; standard color, 80# white coated'),
@@ -208,37 +210,48 @@ def _title_page(c, revision=None):
     c.showPage()
 
 
+def _copyright_page(c, revision, *, hardcover=False):
+    text(c, 72, 684, TITLE + ' - First Edition', 'Bold', 22, INK)
+    text(c, 72, 655, ' '.join(SUBTITLE), 'Serif', 14, INK, room=468)
+    text(c, 72, 622, 'Matt Suiche', 'Bold', 14, INK)
+    text(c, 72, 601, FOREWORD_CREDIT, 'Serif', 14, INK)
+
+    text(c, 72, 550, COPYRIGHT, 'Bold', 14, INK)
+    style = ParagraphStyle('License', fontName='Book', fontSize=12, leading=16,
+                           textColor=HexColor(INK), splitLongWords=False)
+    notice = Paragraph(escape(LICENSE).replace('CC BY-NC-SA 4.0', 'CC&#160;BY-NC-SA&#160;4.0'), style)
+    _, height = notice.wrap(468, 100)
+    y = 536 - height
+    notice.drawOn(c, 72, y)
+    text(c, 72, y - 17, EXCLUSIONS, 'Book', 11, INK)
+    text(c, 72, y - 38, LICENSE_URL, 'Mono', 10, BLUE)
+    if hardcover:
+        text(c, 72, y - 72, 'ISBN ' + HARDCOVER_ISBN, 'Text', 12, INK)
+        text(c, 72, y - 92, 'Imprint: ' + HARDCOVER_IMPRINT, 'Text', 12, INK)
+    else:
+        c.linkURL(LICENSE_URL, (72, y - 42, 72 + pdfmetrics.stringWidth(LICENSE_URL, 'Mono', 10), y - 27))
+
+    companion = 'book.weightle.ss/read.html#' + revision
+    text(c, 72, 300, 'Companion files', 'Bold', 17, INK)
+    text(c, 72, 274, 'Examples, source links and checksums for this revision', 'Serif', 14, INK, room=338)
+    text(c, 72, 251, companion, 'Mono', 11, BLUE, room=338)
+    qr = Drawing(112, 112)
+    qr.add(QrCodeWidget('https://' + companion, barWidth=112, barHeight=112, barLevel='M'))
+    renderPDF.draw(qr, c, 428, 219)
+    text(c, 72, 180, 'Source repository', 'Bold', 13, INK)
+    text(c, 72, 158, 'github.com/msuiche/book.weightle.ss', 'Mono', 11, BLUE)
+    if not hardcover:
+        c.linkURL('https://' + companion, (72, 246, 333, 266))
+        c.linkURL('https://github.com/msuiche/book.weightle.ss', (72, 153, 308, 172))
+    text(c, 72, 90, 'weightle.ss', 'Mono', 11, BLUE)
+    text(c, 540, 90, STAMP, 'Mono', 10, INK, align='right')
+    c.showPage()
+
+
 def front_matter(file, revision):
     c = canvas(str(file), (612, 792), 'Opening pages')
     _title_page(c, revision)
-    text(c, 72, 684, TITLE, 'Bold', 23, INK)
-    text(c, 72, 657, STAMP, 'Mono', 11, BLUE)
-    text(c, 72, 610, COPYRIGHT, 'Bold', 14, INK)
-    style = ParagraphStyle('License', fontName='Book', fontSize=12, leading=16,
-                           textColor=HexColor(INK), splitLongWords=False)
-    y = 594
-    for paragraph in (LICENSE, EXCLUSIONS):
-        notice = Paragraph(escape(paragraph), style)
-        _, height = notice.wrap(468, 100)
-        y -= height
-        notice.drawOn(c, 72, y)
-        y -= 8
-    text(c, 72, y - 9, LICENSE_URL, 'Mono', 10, BLUE)
-    c.linkURL(LICENSE_URL, (72, y - 13, 72 + pdfmetrics.stringWidth(LICENSE_URL, 'Mono', 10), y + 2))
-    version = revision.split()[0]
-    companion = f'book.weightle.ss/read.html#{version}'
-    text(c, 72, 435, 'Companion files', 'Bold', 17, INK)
-    text(c, 72, 406, 'Examples, source links and checksums for this revision', 'Serif', 14, INK)
-    text(c, 72, 382, companion, 'Mono', 11, BLUE, room=468)
-    c.linkURL('https://' + companion, (72, 377, 333, 397), relative=0)
-    qr = Drawing(112, 112)
-    qr.add(QrCodeWidget('https://' + companion, barWidth=112, barHeight=112, barLevel='M'))
-    renderPDF.draw(qr, c, 62, 256)
-    text(c, 72, 210, 'Source repository', 'Bold', 13, INK)
-    text(c, 72, 188, 'github.com/msuiche/book.weightle.ss', 'Mono', 11, BLUE)
-    c.linkURL('https://github.com/msuiche/book.weightle.ss', (72, 183, 308, 202), relative=0)
-    text(c, 72, 112, 'weightle.ss', 'Mono', 11, BLUE)
-    c.showPage()
+    _copyright_page(c, revision.split()[0])
     _acknowledgments(c)
     _foreword(c)
     c.showPage()  # Blank verso after contents.
@@ -322,15 +335,31 @@ def prepare_reading_pdf(args, tmp):
                 del form.Group
         book.save(tmp / 'paper.pdf')
 
+        # Only the casewrap has a Lulu ISBN. Preserve the source revision when
+        # repackaging a reading proof from an older checkout.
+        with pymupdf.open(tmp / 'reading.pdf') as proof:
+            match = re.search(r'book\.weightle\.ss/read\.html#([0-9a-f]{12})', proof[1].get_text())
+            if not match or COPYRIGHT not in proof[1].get_text():
+                raise ValueError('Rebuild the licensed reading PDF before producing the hardcover')
+        page = io.BytesIO()
+        c = canvas(page, (612, 792), 'Hardcover copyright')
+        _copyright_page(c, match[1], hardcover=True)
+        c.save()
+        with pikepdf.open(page) as imprint:
+            book.pages[1] = imprint.pages[0]
+            book.save(tmp / 'casewrap.pdf')
 
-def print_interior(tmp, gray):
+
+def print_interior(tmp, sku):
+    gray = '.BW.' in sku
+    source = tmp / ('casewrap.pdf' if '.CW.' in sku else 'paper.pdf')
     target = tmp / ('gray.pdf' if gray else 'color.pdf')
     # Preserve searchable body type; flatten transparency for the print process.
     subprocess.run(['gs', '-q', '-dBATCH', '-dNOPAUSE', '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.3',
                     '-dEmbedAllFonts=true', '-dSubsetFonts=true', '-dAutoRotatePages=/None', '-r450',
                     '-dDownsampleColorImages=false', '-dDownsampleGrayImages=false',
                     '-sColorConversionStrategy=' + ('Gray' if gray else 'RGB'),
-                    '-sOutputFile=' + str(target), str(tmp / 'paper.pdf')], check=True)
+                    '-sOutputFile=' + str(target), str(source)], check=True)
     return target
 
 
@@ -437,6 +466,21 @@ def cover_template(pages, binding):
     return url, width, height, barcode
 
 
+def _place_isbn(art, area, ppi):
+    # The template's yellow strip marks the bars. Keep the full 2.5 × 1.7 in
+    # Lulu artwork, including its white padding, centered on that strip.
+    width, height = round(2.5 * ppi), round(1.7 * ppi)
+    left = round((area.x0 + area.x1) * ppi / 144 - width / 2)
+    top = round((area.y0 + area.y1) * ppi / 144 - height / 2)
+    box = (left, top, left + width, top + height)
+    if art.crop(box).getcolors(1) is None:
+        raise ValueError('Hardcover artwork overlaps the ISBN clearance area')
+    svg = ROOT / 'print' / (HARDCOVER_ISBN + '.svg')
+    data = subprocess.check_output(['rsvg-convert', '-w', str(width), '-h', str(height), svg])
+    with Image.open(io.BytesIO(data)) as barcode:
+        art.paste(barcode.convert('RGB'), box)
+
+
 def covers(folder, sku, stock, pages, template):
     url, w, h, barcode = template
     edge, panel = (45, 630) if '.CW.' in sku else (9, 612)
@@ -468,6 +512,9 @@ def covers(folder, sku, stock, pages, template):
     with pymupdf.open(stream=buf.getvalue(),filetype='pdf') as doc:
         pm = doc[0].get_pixmap(dpi=ppi,alpha=False)
         art = Image.frombytes('RGB',(pm.width,pm.height),pm.samples)
+    hardcover = '.CW.' in sku
+    if hardcover:
+        _place_isbn(art, barcode, ppi)
     for name,x,y,width,height in [('Cover',0,0,w,h),('Front',front,edge,panel,h-2*edge),
                                   ('Back',edge,edge,panel,h-2*edge)]:
         image = art
@@ -491,8 +538,9 @@ def covers(folder, sku, stock, pages, template):
         pdf.close()
     with pymupdf.open(folder / 'Cover.pdf') as wrap:
         rect = wrap[0].rect
-        if (round(rect.width, 2), rect.height) != (w, h) or not wrap[0].get_pixmap(clip=barcode, dpi=90).is_unicolor:
-            raise ValueError(f'{folder}: cover geometry or barcode clearance failed')
+        blank = wrap[0].get_pixmap(clip=barcode, dpi=90).is_unicolor
+        if (round(rect.width, 2), rect.height) != (w, h) or blank == hardcover:
+            raise ValueError(f'{folder}: cover geometry or barcode placement failed')
     art.thumbnail((1540,1050),Image.Resampling.LANCZOS)
     art.save(folder/'Preview.png',icc_profile=profile)
     params = dict(content_as_of=AS_OF.isoformat(),lulu_sku=sku,print_settings=stock,
@@ -502,7 +550,9 @@ def covers(folder, sku, stock, pages, template):
                   lulu_upload=['Interior.pdf','Cover.pdf'],panel_proofs_only=['Front.pdf','Back.pdf'],
                   template=url,
                   reserved_pages=dict(acknowledgments=[3,4],foreword=[5,6]),
-                  retail_barcode='Space reserved. Supply the assigned ISBN barcode for retail distribution.')
+                  retail_barcode='Lulu EAN-13, 2.5 × 1.7 inches' if hardcover else 'Space reserved for paperback ISBN.')
+    if hardcover:
+        params.update(isbn=HARDCOVER_ISBN, imprint=HARDCOVER_IMPRINT)
     (folder/'Settings.json').write_text(json.dumps(params,indent=2)+'\n')
 
 
@@ -598,28 +648,27 @@ def publish(args, tmp):
         return
     templates = {kind: cover_template(pages, kind) for kind in ('CW', 'PB')}
     output = tmp / 'print'
-    for gray in (False, True):
-        interior = print_interior(tmp, gray)
-        check_interior(interior, pages, gray)
-        if typeset and not args.foreword:
-            with pymupdf.open(interior) as doc:
+    for name, sku, stock in EDITIONS:
+        interior = print_interior(tmp, sku)
+        check_interior(interior, pages, '.BW.' in sku)
+        with pymupdf.open(interior) as doc:
+            if typeset and not args.foreword:
                 _check_foreword(doc)
-        for name, sku, stock in EDITIONS:
-            if ('.BW.' in sku) != gray:
-                continue
-            folder = output / name
-            folder.mkdir(parents=True)
-            covers(folder, sku, stock, pages, templates['CW' if '.CW.' in sku else 'PB'])
-            for panel in ('Front', 'Back', 'Cover'):
-                proof = folder / (panel + '.pdf')
-                check_pdf(proof)
-                with pymupdf.open(proof) as doc:
-                    image, = doc[0].get_images()
-                    if (image[1] or abs(image[2] * 72 / doc[0].rect.width - 360) > .1
-                            or abs(image[3] * 72 / doc[0].rect.height - 360) > .1):
-                        raise ValueError(f'{proof}: expected one opaque 360 ppi image')
-            shutil.copyfile(interior, folder / 'Interior.pdf')
-            print(f'{name}: print preflight passed')
+            if (HARDCOVER_ISBN in doc[1].get_text()) != ('.CW.' in sku):
+                raise ValueError(f'{name}: wrong ISBN on copyright page')
+        folder = output / name
+        folder.mkdir(parents=True)
+        covers(folder, sku, stock, pages, templates['CW' if '.CW.' in sku else 'PB'])
+        for panel in ('Front', 'Back', 'Cover'):
+            proof = folder / (panel + '.pdf')
+            check_pdf(proof)
+            with pymupdf.open(proof) as doc:
+                image, = doc[0].get_images()
+                if (image[1] or abs(image[2] * 72 / doc[0].rect.width - 360) > .1
+                        or abs(image[3] * 72 / doc[0].rect.height - 360) > .1):
+                    raise ValueError(f'{proof}: expected one opaque 360 ppi image')
+        shutil.copyfile(interior, folder / 'Interior.pdf')
+        print(f'{name}: print preflight passed')
     comparison(output)
     reader_artwork(output)
     # Leave published copies untouched until every print variant passes.
