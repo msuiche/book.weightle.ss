@@ -53,6 +53,7 @@ Some of you may hear echoes of our conversations in these pages. Others knew me 
 - Ida Vass
 - J. A. Guerrero-Saade
 - Jack Merullo
+- Jad Saliba
 - Joe Coll
 - Joe Smith
 - John Adams

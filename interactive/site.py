@@ -13,6 +13,7 @@ from urllib.parse import unquote, urlsplit
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
+from book_revision import revision_label
 from diagram_motion import STYLE, templates
 SHELL = ('index.html', 'favicon.ico', 'reader.css', 'reader.js', 'pages.js', 'markdown.js')
 BOOK_FILES = json.loads((HERE / 'book-files.json').read_text())
@@ -33,6 +34,7 @@ def public_files():
 def reader_html(files):
     diagrams = (path for key, path in files.items() if key.startswith('book/') and key.endswith('.svg'))
     html = files['index.html'].read_text(encoding='utf-8')
+    html = html.replace('<!-- book revision -->', revision_label())
     return html.replace('</head>', STYLE + '</head>').replace('<!-- diagram traces -->', templates(diagrams)).encode()
 
 

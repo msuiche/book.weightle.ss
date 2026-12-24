@@ -7,6 +7,7 @@ import subprocess
 from urllib.parse import unquote, urlsplit
 
 from audit_manuscript import ROOT, walk
+from book_revision import revision_label
 from diagram_motion import STYLE, overlay
 from manuscript import plain, reading_order
 
@@ -74,7 +75,8 @@ def render():
         body = re.sub(r'<img src="(book/[\w./-]+\.svg)"[^>]*>', illustrate, body)
         heading = '<h1>Foreword</h1>' if key == 'foreword' else ''
         sections.append(f'<article id="{section}">{heading}{body}<a href="#contents">Contents ↑</a></article>')
-    return HEAD.replace('</head>', STYLE + '</head>') + '\n'.join(contents) + '</nav>\n' + '\n'.join(sections) + '</main></body></html>\n'
+    head = HEAD.replace('<!-- book revision -->', revision_label()).replace('</head>', STYLE + '</head>')
+    return head + '\n'.join(contents) + '</nav>\n' + '\n'.join(sections) + '</main></body></html>\n'
 
 
 HEAD = '''<!doctype html>
@@ -89,6 +91,7 @@ body{margin:0;background:#f5f2e9;color:#1f2328;font:17px/1.55 Book,Georgia,serif
 main{max-width:45rem;margin:auto;padding:2rem 5vw;overflow-wrap:anywhere}
 .repository{float:right;display:flex;align-items:center;gap:.45rem;font:500 .85rem system-ui;margin-block:.15rem}
 .repository img{filter:brightness(.18)}
+.revision{display:block;color:#3c5952;font:14px/1.7 ui-monospace,monospace}
 h1,h2,h3{line-height:1.2}a{color:#095db2;text-underline-offset:.15em}nav a,nav strong{display:block;padding:.2rem 0}
 nav strong{margin-top:1rem;color:#146846}article{margin:4rem 0;border-top:1px solid #b6bcb8;break-before:page}
 img{max-width:100%;height:auto}table,pre,math[display=block]{display:block;overflow:auto}table{border-collapse:collapse;font:90%/1.45 system-ui}
@@ -98,7 +101,8 @@ code .kw,code .op{color:#993653}code .st{color:#116636}code .dv,code .fl,code .b
 </style></head><body><main><h1>Model Internals</h1>
 <p><a class="repository" href="https://github.com/msuiche/book.weightle.ss" target="_blank" rel="noopener noreferrer"
    aria-label="View Model Internals on GitHub"><img src="lib/github.svg" width="20" height="20" alt="">GitHub</a>
-Matt Suiche · First Edition</p>
+Matt Suiche · First Edition
+<span class="revision"><!-- book revision --></span></p>
 <nav id="contents" aria-label="Contents"><h2>Contents</h2>
 '''
 

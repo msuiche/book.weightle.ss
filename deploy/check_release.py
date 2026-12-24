@@ -7,6 +7,9 @@ import sys
 import tarfile
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+from book_revision import revision_label
+
 unpack = runpy.run_path(str(Path(__file__).with_name('publish.py')))['unpack']
 
 
@@ -26,7 +29,9 @@ def check(path):
         for figure in (root / 'book').rglob('*.svg'):
             src = figure.relative_to(root).as_posix()
             assert f'<img src="{src}"' in continuous, src
+        revision = revision_label()
         for edition in (html, continuous):
+            assert edition.count(f'<span class="revision">{revision}</span>') == 1
             assert 'href="https://github.com/msuiche/book.weightle.ss"' in edition
             assert 'lib/github.svg' in edition
         for part in (root / 'book').glob('part-*/*/README.md'):

@@ -30,6 +30,7 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
 
 from audit_manuscript import reader_files
+from book_revision import revision_label
 
 ROOT = Path(__file__).resolve().parents[1]
 AS_OF = date(2026, 12, 22)
@@ -187,9 +188,10 @@ def _check_foreword(doc):
         raise ValueError('Typeset foreword differs from the supplied text')
 
 
-def front_matter(file):
-    c = canvas(str(file), (612, 792), 'Opening pages')
+def _title_page(c, revision=None):
     edition_badge(c, 75, 628, PINE)
+    if revision:
+        text(c, 75, 608, revision, 'Mono', 10, '#3C5952')
     text(c, 72, 552, TITLE, 'Bold', 57, INK, room=468)
     for i, t in enumerate(SUBTITLE):
         text(c, 75, 505 - 28*i, t, 'Serif', 23, INK)
@@ -201,6 +203,11 @@ def front_matter(file):
     text(c, 115, 124, 'Matt Suiche', 'Bold', 21, INK)
     text(c, 75, 90, FOREWORD_CREDIT, 'Serif', 17, INK)
     c.showPage()
+
+
+def front_matter(file, revision):
+    c = canvas(str(file), (612, 792), 'Opening pages')
+    _title_page(c, revision)
     text(c, 72, 625, TITLE, 'Bold', 23, INK)
     text(c, 72, 585, 'Matt Suiche', 'Text', 14, INK)
     text(c, 72, 545, STAMP, 'Mono', 11, BLUE)
@@ -224,7 +231,7 @@ def exercise_archive():
 
 def prepare_reading_pdf(args, tmp):
     opening = tmp / 'opening.pdf'
-    front_matter(opening)
+    front_matter(opening, revision_label())
     with pikepdf.open(args.source) as book, pikepdf.open(opening) as fm:
         subject = str(book.docinfo.get('/Subject', ''))
         if subject == 'Model Internals manuscript':
@@ -250,11 +257,12 @@ def prepare_reading_pdf(args, tmp):
                     outline.root.insert(0, pikepdf.OutlineItem(name, index))
         elif subject != STAMP:
             raise ValueError('Expected a typeset manuscript or the reading PDF for this edition.')
-        # Keep the page object targeted by the PDF open action and destinations.
-        title = book.pages[0]
-        title.obj.Contents = book.make_stream(b'')
-        title.obj.Resources = pikepdf.Dictionary()
-        title.add_overlay(fm.pages[0])
+        # Repackaging an existing proof must not relabel old pages with today's HEAD.
+        if subject == 'Model Internals manuscript':
+            title = book.pages[0]
+            title.obj.Contents = book.make_stream(b'')
+            title.obj.Resources = pikepdf.Dictionary()
+            title.add_overlay(fm.pages[0])
         for index, path in [(2, args.acknowledgments), (4, args.foreword)]:
             if not path:
                 continue
@@ -503,10 +511,14 @@ def comparison(output):
     backs.save(output/'Back-covers.png')
 
 
-def reader_artwork(reading, output):
-    # Render the trimmed panels, not the wrap with its spine and bleed.
+def reader_artwork(output):
+    # The web cover gets live text at export. Never bake a prior commit into the artwork.
+    title = output.parent / 'title-art.pdf'
+    c = canvas(str(title), (612, 792), 'Title artwork')
+    _title_page(c)
+    c.save()
     for name, path in [('front', output / PAPERBACK / 'Front.pdf'),
-                       ('title', reading), ('back', output / PAPERBACK / 'Back.pdf')]:
+                       ('title', title), ('back', output / PAPERBACK / 'Back.pdf')]:
         with pymupdf.open(path) as doc:
             pix = doc[0].get_pixmap(dpi=144)
             image = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
@@ -593,7 +605,7 @@ def publish(args, tmp):
             shutil.copyfile(interior, folder / 'Interior.pdf')
             print(f'{name}: print preflight passed')
     comparison(output)
-    reader_artwork(reading, output)
+    reader_artwork(output)
     # Leave published copies untouched until every print variant passes.
     for asset in tmp.glob('strata-*.webp'):
         asset.replace(ROOT / 'interactive' / 'lib' / asset.name)

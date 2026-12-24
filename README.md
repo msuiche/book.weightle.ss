@@ -534,6 +534,14 @@ and writes `interactive/dist/read.html`. Keep `book/` and `lib/` beside it.
 
 ## Building the book
 
+The opening page shows the first 12 characters of the Git commit and
+its committer date in UTC. A checkout uses `HEAD`. To use a separate
+publication checkout, run `git config --local book.revisionSource ../publication`
+with the path to that checkout. When building
+from a source archive without `.git`, set `BOOK_REVISION` to the full
+commit SHA, one space and its ISO 8601 committer timestamp with time zone.
+The publishing workflow supplies that value from the triggering commit.
+
 On macOS, install BasicTeX or MacTeX and the command-line tools below.
 The layout uses macOS fonts, including Avenir Next, Baskerville, Menlo,
 Arial, Arial Unicode MS and STIX Two. Open a new terminal after installing TeX.
