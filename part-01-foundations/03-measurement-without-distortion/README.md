@@ -94,7 +94,7 @@ is `5`, not the unweighted mean of chunk means `6`. Match pooling, dtype,
 normalization and template before interpreting cosines across backends.
 
 What if the template itself adds two rows in one condition? In the
-[Inkling 2 Mini study](../../part-03-model-families/15-looped-transformers/README.md#when-a-better-measurement-changes-nothing),
+[Inkling 2 Mini study](../../part-03-model-families/15-looped-transformers/README.md#when-better-detection-fails-to-improve-the-outcome),
 the archived prompt means separated two settings perfectly at two visits.
 The live test asked a different question: when two readers disagreed on
 the final prefill row, did the generated answer change category? Keep

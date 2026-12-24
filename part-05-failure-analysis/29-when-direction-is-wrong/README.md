@@ -135,16 +135,21 @@ That doesn't tell us which component caused the behavior or whether the
 answers became more accurate. Four seeds per question don't make four
 independent topics.
 
-The [Inkling 2 Mini study](../../part-03-model-families/15-looped-transformers/README.md#when-a-better-measurement-changes-nothing)
+The [Inkling 2 Mini study](../../part-03-model-families/15-looped-transformers/README.md#when-better-detection-fails-to-improve-the-outcome)
 lets us ask where a gain stopped transferring. The better last-row reader
 at the third visit distinguished **effort settings**, not truthful answers
 from unsupported claims. In live use the two gates agreed on every
 high-effort request, so those rows never tested a different decision.
 With effort set to `none`, they disagreed on five of 16 answerable and
-four of 16 unsupported requests. Even among those nine,
-no visible response changed category. That is a null comparison between
-readers, not proof that editing did nothing: both edited arms changed the
-same stock deflection to an explicit refusal.
+four of 16 unsupported requests. Seven of those nine visible replies
+differed in wording. None changed category between readers.
+
+Now compare each edited run with stock. The only category change came
+at **high effort**, on the question about checking an oven through a
+camera the assistant could not access. Stock redirected the user to
+check the oven. Both edited runs explicitly said they could not verify
+its status. The two readers made the same decision there, so switching
+readers cannot account for that change.
 
 ### Keep the previous direction in the comparison
 

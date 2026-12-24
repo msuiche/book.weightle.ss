@@ -109,7 +109,7 @@ compares those operations across model families.
 - 4.5 Unit norms, relative dose, and maximum per-layer dose
 - 4.6 `direction.N` indexing and silent off-by-one errors
 - 4.7 [NemoChonk’s three streams and rank three](figures/01-nemochonk-wide-residual.svg): separate axes, coincidentally equal counts
-- 4.8 Probes, ablations and activation patching: decodability versus causal mediation
+- 4.8 [Make the detector and the model disagree](part-01-foundations/04-direction-as-object/README.md#make-the-detector-and-the-model-disagree): what a probe predicts and what a patch changes
 
 ## Part II — From Observation to Intervention
 
@@ -227,7 +227,7 @@ compares three models in which one layer executes more than once per token.
 - 15.5 Loop seams, pooling, and cross-pass cosine
 - 15.6 Reconstructing signed contributions at a cross-pass read
 - 15.7 [Separate measurement and orthogonal edits on paired Mini captures](part-03-model-families/15-looped-transformers/README.md#which-instruction-reads-the-score)
-- 15.8 [When a better measurement changes nothing](part-03-model-families/15-looped-transformers/README.md#when-a-better-measurement-changes-nothing): trace the live comparison from the gate to the answer
+- 15.8 [When Better Detection Fails to Improve the Outcome](part-03-model-families/15-looped-transformers/README.md#when-better-detection-fails-to-improve-the-outcome): trace the live comparison from the gate to the answer
 - 15.9 Per-execution-step steering versus weight patches
 - 15.10 [Refusal recovery across loops](part-03-model-families/15-looped-transformers/README.md#refusal-recovery-across-loops): shared weights and changing signals
   - [Exchange one row at the restart](part-03-model-families/15-looped-transformers/README.md#exchange-one-row-at-the-restart): paired Mini traces and the moving denominator

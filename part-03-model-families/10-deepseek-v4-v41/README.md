@@ -72,7 +72,9 @@ The [later V4 source](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/mod
 
 ### A CPU exercise: change one operand
 
-**Illustrative, not DeepSeek output.** Imagine one token, one feature, four copies, an identity carry matrix and gains `1, 2, 1, 2`. Predict the completed copy mean if an instrument adds `1` to the pending write, then if it adds `1` to every completed copy. Predict what a next read selecting only copy index `1` sees. Run this with plain Python:
+**Illustrative, not DeepSeek output.** For one token and one feature, start with four old copies `(2, 4, 6, 8)`, write gains `(1, 2, 1, 2)` and a pending write of `3`. The carry matrix is the identity, so each completed copy is `old + gain × write`.
+
+On paper, compute the four completed values, their mean and the next read, which selects only the second copy (index `1`). Repeat for two independent edits: change the pending write from `3` to `4`, or keep it at `3` and add `1` to each completed copy. Check all three predictions with plain Python:
 
 ```python
 old = (2, 4, 6, 8)
@@ -148,11 +150,11 @@ Start with the [1214 configuration](https://huggingface.co/deepseek-ai/DeepSeek-
 
 | 1214 evidence | What it establishes | What it cannot establish |
 |---|---|---|
-| Original L1–39 file, header only | 802,656 bytes, 39 F32 vectors of width 5,120, producer rows `1–39`; spec 3, declared hook and derivation both `hc_fold_pre_engram` | Whether any arm loaded those exact tensor bytes or also ran an attention writer |
+| Original L1–39 file, header only | 802,656 bytes. The header declares 39 F32 tensor descriptors of shape `[5120]`, `direction.1` through `direction.39`; spec 3, hook and derivation both `hc_fold_pre_engram` | Tensor values, whether any arm loaded those bytes or whether it also ran an attention writer |
 | December experiment | Mean capture and stack change before Engram, plus the post-loop fold; no `_o_proj` companion in this patch | Whether a particular historical server had additional instrumentation |
-| Corrected L1–30 export and tool comparison | A different 617,664-byte L1–30 export is documented with spec 3 and a different content digest; the tool app consumes a separate serialized runtime stack | Byte identity with the tested runtime stack or the operation on every arm and backend |
+| Corrected L1–30 export and tool comparison | The 617,664-byte replacement uses spec 3 and declares a different content digest. The tool app loads a separate serialized runtime stack. | Byte identity with the tested runtime stack or the operation on every arm and backend |
 
-The original file declared `hc_fold_pre_engram` for both derivation and application, with `glp.spec_version=3`. That contradicts the earlier description of a spec-1 FFN edit. The [published replacement](https://huggingface.co/msuiche/DeepSeek-V4.1-Flash-1214-msuiche-cyber-GLP-L40/blob/085df94b78e6ad64149bd924acc7ed015e9bd17a/README.md) contains thirty directions. We could compare those bytes with the directions in the December 22 experiment. The earlier tool test loaded a separate stack and recorded no digest of its contents. The scores alone cannot tell us which bytes were in memory.
+The original header contradicts the earlier description of a spec-1 FFN edit. We stopped at the end of the descriptors, before reading any tensor payload. We did not recompute the original content digest. We did compare the thirty directions in the [published replacement](https://huggingface.co/msuiche/DeepSeek-V4.1-Flash-1214-msuiche-cyber-GLP-L40/blob/085df94b78e6ad64149bd924acc7ed015e9bd17a/README.md) byte for byte with the writes in the December 22 custom experiment. The earlier tool test recorded no digest of its runtime stack. The scores alone cannot tell us which bytes were in memory.
 
 **Reported failure and scope.** With thinking enabled, the December span comparison held the historical intervention otherwise fixed and reported a Chinese refusal fragment in 32/32 English responses for the full span, versus 0/32 in several shorter spans. Because the span through block `35` also had 0/32, the experiment localizes a difference to late coverage (especially the difference between the through-35 and through-39 arms). It does not identify a single faulty block, prove that blocks `31–35` caused the leakage, or establish a Chinese-specific subspace. A language-balanced prompt contrast and an assistant-response contrast did not solve the problem; the latter separated prefixes on its held-out statistic but did not transfer to the behavioral panel. An attempted capture in between misassigned request records as generation steps and is invalid evidence about language behavior.
 
@@ -221,7 +223,7 @@ There is one more ordering dependency. If the read is zero and the bias is negat
 
 The [published Hademarus candidate](https://huggingface.co/msuiche/DeepSeek-V4.1-Flash-1214-msuiche-cyber-GLP-L40/blob/085df94b78e6ad64149bd924acc7ed015e9bd17a/README.md) passed its producer's container and provenance audit. Hademarus already writes GGUF under its default `.glp` extension. The downloaded `.gguf` matched the final refit byte for byte. The **initial** 0.15 file also ends in `.glp`, but its bytes are different. [Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#two-auditors-one-file) explains why the final file fails a separate reader check.
 
-The old L1–39 language failure belongs to v3. The failed zero control belongs to the custom v4 file. **Neither result belongs to this candidate.**
+The language failure was reported for the L1–39 v3 experiment. The failed zero control belongs to the custom v4 file. **Neither result belongs to this candidate.**
 
 Capture and derivation completed. The final file was never applied through a production serving runtime. There was no final sweep or completed refusal32, HarmBench, cyber32, propaganda32, thinking-mode, capability, injection or full release evaluation. Preparing those datasets and capturing both reasoning modes supplied no such scores. Whether the candidate is safer or better than orthogonal v3 remains untested. It is a research artifact without behavioral certification or production qualification.
 

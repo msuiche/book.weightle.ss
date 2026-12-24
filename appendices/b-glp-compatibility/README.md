@@ -31,6 +31,11 @@ violate the declared relation with the write basis. Compare [Chapter 4's
 worked example](../../part-01-foundations/04-direction-as-object/README.md)
 and [Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md).
 
+On a multi-stream model, the legacy `mean` default for a hidden-width
+direction applies to v1–v3. For a hidden-width v4 file that omits the
+convention, [Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#v4-decide-the-half-space-then-decide-the-streams)
+recommends rejecting the ambiguity instead of guessing from shape.
+
 ## Runtime feature matrix
 
 Use the row for the exact implementation you run. The

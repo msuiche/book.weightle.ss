@@ -73,10 +73,10 @@ Before comparing columns, check the units. The coding average gives equal weight
 
 **Which experts survived?** Take Qwen3-30B-A3B at 50% REAP. Read one metric at a time across [Table 2](https://arxiv.org/html/2510.13999v3#S5.T2) and [Table A8](https://arxiv.org/html/2510.13999v3#A6.T8).
 
-- **Code generation.** The coding average is 0.541 with evol-codealpaca calibration and 0.217 with C4 calibration.
-- **Zero-shot multiple choice.** The average is 0.503 under Table 2's domain calibration for this metric and 0.580 under Table A8's C4 calibration.
+- **Code generation.** Table 2 gives $(0.780+0.302)/2=0.541$. Appendix F identifies evol-codealpaca as the calibration corpus for the matching breakdown in Table A7. Table A8 explicitly labels both tasks as C4-calibrated and reports a coding average of 0.217.
+- **Zero-shot multiple choice.** Tables 2 and A6 report 0.503; Table A8 reports 0.580. Neither Table 2 nor A6 names the calibration corpus for 0.503. Section 5.1 calls the Table 2 results domain-specific. Appendix F compares C4 with evol-codealpaca on multiple choice, suggesting that evol-codealpaca is the comparison behind 0.503. That's an inference, not a label on this result.
 
-The C4 comparison points in opposite directions on the two evaluations. Does that mean two particular checkpoints traded places? A pruning fraction tells us how many experts survived, not which ones. To establish a ranking reversal, match each artifact's per-layer survivor IDs across the two evaluations and verify that both scores came from the same export. The tables alone do not establish that match. For a service that generates code, test code generation on the artifact you intend to load.
+Subtract Table 2 from Table A8 and the reported averages differ by −0.324 on code and +0.077 on multiple choice. I can't attribute the 0.077 gap to a change of corpus alone or conclude that two checkpoints traded places. For this model, §5 reports means over three calibration and compression seeds. The tables don't identify which experts survived in each run. To test for a trade-off, record the calibration sample and per-layer survivor IDs for each seed, then run both evaluations on each export. For a service that generates code, test code generation on the artifact you intend to load.
 
 ## The comparison I would accept before promotion
 

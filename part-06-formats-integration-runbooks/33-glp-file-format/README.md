@@ -10,7 +10,13 @@ The file inspector says `GGUF 3`. The server says `unsupported GLP version 4`. B
 
 GGUF Layer Projection (GLP) gives some of that data a second contract: interpret this row as a particular operation at a particular model boundary. Call the result of validation and binding an **apply plan**. In this chapter that means the agreed version and mode, checkpoint and tensor site, selected layer/row coordinates, verified payloads and resolved strengths and other apply parameters. It is a runtime object, not a serialized GGUF record. An adapter still has to turn the logical site into a graph edge, place the operands where the backend can read them and decide which token rows the plan governs. A GGUF inspector, a GLP loader and an adapter can therefore give three different answers about the same file, each within its own contract.
 
-In [Chapter 5's grounded-tutor study](../../part-02-control-geometry/05-contrast-design/README.md#grounded-tutor-cross-the-label-with-the-shortcut), a warm reply and a plain reply can use the same source and report the same bead count. A GLP file for such a style study preserves which checkpoint, layers and sites a producer wrote for. It does not preserve the paired examples, prove that the row separates register from topic, or promise that an edit preserves the answer or appropriate uncertainty. Keep that evidence in the producer's record and test it on held-out content. A display label such as “warm” is useful to a reader of the study, but there is no “warm” mode in the file. On the same invented row, an additive increment and a projection can move a readout in different directions. The format preserves the operation, not the behavioral interpretation.
+In [Chapter 5’s grounded-tutor exercise](../../part-02-control-geometry/05-contrast-design/README.md#grounded-tutor-cross-the-label-with-the-shortcut),
+a warm reply and a plain reply report the same occupancy counts. Open
+a GLP file derived from pairs like these. You can check which checkpoint,
+layers and sites the producer named. You cannot recover the example
+pairs or tell whether the direction distinguished tone from topic.
+There is no “warm” mode in the file. Test the effect on new questions
+and check the counts independently of the tone.
 
 ### Who writes a GLP file?
 
@@ -102,6 +108,15 @@ What gets handed to the clamp depends on `glp.stream_convention`. For a token wi
 | `concat` | $SH$ | Flatten stream-major (`s*H + h` for stream `s` and channel `h`), compute and clamp one coefficient per row over the flattened token, then reshape the update back. |
 
 With two scalar streams `(+3, -3)` and a positive scalar direction, a mean read is zero. In `per_stream` the first read activates and the second does not. In `concat`, a direction with equal components produces cancellation before clamping. Shape tests miss another error: stream-major and hidden-major flatten both have size $SH$. A one-hot array with distinct values in channel 0 and stream 1 detects that permutation. The spec requires the v4 field for widths other than $H$, and defines a legacy v1–v3 $H$-wide multi-copy default of `mean` when the convention is absent. A historical engine can have its own wider residual contract; e.g. the [Splash v1–v3 documentation](https://github.com/msuiche/splash/blob/832cacbb613bab47ff701c52ee98631b03f109dd/docs/server.md) calls its earlier wide post-layer site a concatenated residual. Record that as an engine-specific contract, not a portable rule to guess from width. Likewise v4 stream choices do not license changing the v3 fold site's specified mean and companion writer. A reader that cannot resolve the complete combination should refuse it.
+
+**What if the field is missing?** Take a v4 file of width $H$ for a
+model with several streams. `single`, `mean` and `per_stream` all fit.
+The [reader rules](https://github.com/msuiche/weightless/blob/db4e20c4073775870a24a42c6202f1b16b2a8a17/docs/spec/GLP.md#reader-conformance)
+give the legacy default to v1–v3 only. They specify no corresponding
+default for this v4 case. I would reject the file at load time and
+ask the producer to state the convention. Choosing `mean` silently
+would turn the two independent reads above into one and change which
+tokens receive an edit.
 
 ## v4: the reader and writer can point in different directions
 

@@ -1,15 +1,20 @@
 # 7. Hook Sites: What Does the Next Instruction Read?
 
-Two breakpoints show a vector of width 4,096 after block 16. One vector
-will be added to a carried state; the other has already been added. If you
-write the same replacement to both, which next input, if either, matches
-your prediction?
+You want the next normalization to read `[3, 3]`. You stop at the
+decoder return, replace `hidden_states` with `[3, 3]` and resume.
+The normalization reads `[7, 4]`. Where did the extra `[4, 1]` come from?
 
-A hook is the execution point at which an instrument sees or changes a
-value. Write down the producer and consumer before you name it. A layer
-number and width distinguish neither of the vectors in the puzzle. The
-attachment API can describe where the breakpoint fires without describing
-the math that has finished.
+[Chapter 2](../../part-01-foundations/02-residual-stream-and-writers/README.md)
+showed two ways to return the same state. Here the next kernel first adds
+a saved base of `[4, 1]` to whatever you put in `hidden_states`. To get
+`[3, 3]`, leave the base alone and write `[−1, 2]` into the pending
+update. On Muse Glimmer the layer has already done the addition. Writing
+`[−1, 2]` there would pass that value straight through.
+
+A **hook** is the point in execution where an instrument observes or
+changes a value. Before installing one, name the operation that produced
+the value and the first operation that will read it. A layer number and
+a tensor width can be identical on opposite sides of an addition.
 
 ## Four worked hook contracts
 

@@ -18,11 +18,15 @@ Within each physical attention module, `qkv_proj` computes fresh vectors and RoP
 
 ## 17.2 Predicted depth versus executed work
 
-Follow the reference caller. `OuroModel.forward` unconditionally iterates `range(self.total_ut_steps)`. At every pass end, it normalizes the row, saves it and evaluates the affine `early_exit_gate` (`2048 → 1`, with bias). Only **after the backbone returns** does `OuroForCausalLM.forward` build the per-position exit distribution and choose what to feed the output projection. Given gate logit $g_i$ at pass $i$, $\lambda_i=\operatorname{sigmoid}(g_i)$ is the conditional exit probability. For passes 1–3, $p_i=\lambda_i\prod_{j<i}(1-\lambda_j)$ is the probability of first exiting there. Pass 4 takes the remaining mass, whatever the fourth logit says. The expected readout depth is $\sum_{i=1}^{4}i p_i$; it is not a layer counter.
+Follow the reference caller. `OuroModel.forward` unconditionally iterates `range(self.total_ut_steps)`. At every pass end, it normalizes the row, saves it and evaluates the affine `early_exit_gate` (`2048 → 1`, with bias). Only **after the backbone returns** does `OuroForCausalLM.forward` build the per-position exit distribution and choose what to feed the output projection.
+
+Given gate logit $g_i$ at pass $i$, $\lambda_i=\operatorname{sigmoid}(g_i)$ is the probability of exiting there **given no earlier exit**. This conditional probability is called a hazard. For example, pass 2 gets a fraction $\lambda_2$ of what pass 1 left over: $p_2=(1-\lambda_1)\lambda_2$. In general, $p_i=\lambda_i\prod_{j<i}(1-\lambda_j)$ for passes 1–3. Pass 4 takes the remaining mass, whatever the fourth logit says. The expected depth $\sum_{i=1}^{4}i p_i$ summarizes the distribution. It tells us neither which row the caller selected nor how many passes ran.
 
 An in-range, zero-based `exit_at_step` selects a saved state. Otherwise, a set threshold selects the first state whose cumulative probability reaches that threshold, with a fallback to the last state. The weighted-logit option is reached only when neither selection takes precedence; passing `None` for the threshold uses the configuration value. At the shipped threshold of 1.0 the intended readout is the final pass; even a lower threshold in this source can change the selected state **without shortening the forward**. In vLLM, `OuroModel.forward` defines no exit branch: it loops exactly `total_ut_steps` times, resets the decomposed residual at each pass start, folds and normalizes at each pass end, then returns the final state to `compute_logits`. There is an `early_exit_gate` parameter module in the vLLM model, but no gate call in that forward. Support merged on October 30, 2025 and [was removed from upstream on July 25, 2026](https://github.com/vllm-project/vllm/pull/49786); the study used the last native release, v0.26.0, not the newer Nanbeige nightly.
 
-**Controlled trace.** Use one prompt, “What is two plus three?”, and monitor layer 0, its cache prefix, the gate call and the pass index feeding the head. To check the arithmetic independently of weights, substitute illustrative hazards of 0.5 at the first three decisions in a local reference trace. The masses are `(0.5, 0.25, 0.125, 0.125)` and expected depth is 1.875 passes. A reference threshold of 0.75 selects pass 2, yet layer 0 should appear four times with cache slots 0, 48, 96 and 144. In stock vLLM, predict four appearances, no gate invocation and the pass-4 state at the head. A missing later cache write in the reference trace, or a gate invocation changing vLLM’s call count, would falsify the corresponding implementation claim. This is an illustrative control, not a measured speed or model-quality result.
+**Controlled trace.** Use one prompt, “What is two plus three?”, and monitor layer 0, its cache prefix, the gate call and the pass index feeding the head. To check the arithmetic independently of weights, substitute illustrative hazards of 0.5 at the first three decisions in a local reference trace. The masses are `(0.5, 0.25, 0.125, 0.125)` and expected depth is 1.875 passes. At a threshold of 0.75 the cumulative mass first reaches the threshold on pass 2 (`0.5 + 0.25`). The head should read pass 2, yet layer 0 should appear four times with cache slots 0, 48, 96 and 144.
+
+In stock vLLM, predict four appearances, no gate invocation and the pass-4 state at the head. A missing later cache write in the reference trace, or a gate invocation in vLLM, would falsify the corresponding implementation claim. This is an illustrative control, not a measured speed or model-quality result.
 
 ## 17.3 What a prefill distribution cannot tell us about decode
 
@@ -78,8 +82,9 @@ with the gap between the clean peers at the same visit.
 
 From the third pass to the fourth, the ratio rose in 45 of 48 cases. The
 distance from stock rose in only 27. The clean gap shrank in all 48.
-A rising ratio alone would be weak evidence that the donor's state
-was reappearing.
+That gap is the denominator: a row can move closer to stock and still
+cover a larger fraction of the shrinking gap. A rising ratio alone
+would be weak evidence that the donor's state was reappearing.
 
 Stock, self-copy and opposite-status exchange each scored 46/48.
 All 144 outputs stopped and neither copy changed any output IDs.

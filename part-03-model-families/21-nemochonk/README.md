@@ -1,6 +1,6 @@
 # 21. Mistral NemoChonk: Learned Reads
 
-A parser counts 72 entries in the hybrid pattern. A debugger counts 40 decoder calls. Then a hook on the exit of block 12 sees a tensor that block 13 feeds to its mixer without calling a reader of its own. Which block owns the read? The call that computes it and the call that consumes it have different indices.
+A parser counts 72 entries in the hybrid pattern. A debugger counts 40 decoder calls. A **reader** mixes stored residual rows into one input row. At the exit of block 12, a hook sees the row that block 13 feeds to its mixer without calling its own input reader. Which block owns that read? The call that computes it and the call that consumes it have different indices.
 
 ## 21.1 Count sublayers, decoder blocks and hyperstreams independently
 
