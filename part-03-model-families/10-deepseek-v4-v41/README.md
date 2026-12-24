@@ -1,5 +1,11 @@
 # 10. DeepSeek V4 and V4.1
 
+If you came here from the preface, start with [the pending write](#the-pending-write).
+I want to know what’s missing from a row of 4,096 numbers. You can
+settle that question with one call and its next reader. If you’re
+trying to identify a file someone ran, start with the name on the
+checkpoint. Even the number of columns you expect will change.
+
 ## Which Flash did you load?
 
 A log that says `DeepSeek-V4.1-Flash` might contain a repository name,
@@ -66,7 +72,26 @@ The sublayer's learned, data-dependent maps generate $C$ read coefficients, $C$ 
 
 **Check the diagnosis.** A mean over four copies also has shape `[3, 4096]`. Shape alone rules out the whole stack, but does not distinguish a mean, a learned read and a pending write. Change only the pending operand in a reproduction and check for the $p_j$-scaled change in each output copy. If the caller instead supplies an already folded stack with no pending write, the diagnosis does not apply. Also check the loop epilogue: on a single stage, block `42` has no block `43` to consume its write. The model explicitly calls `mhc_post_tilelang` (or reuses the already reconstructed final auxiliary fold), saves the pre-collapse draft state when required, then uses its learned `hc_head` and final RMSNorm before vocabulary logits. A non-final pipeline stage transfers the flushed stack without applying the vocabulary head.
 
-**One checkpoint, two artifacts.** The 0731 GLP-29 found in the original vLLM lane was derived from the mean of reconstructed copies but applied to the pending FFN write. Metadata once called both sites “residual.” The GLP-42 experiment read the completed copy stack, reduced the copy axis for derivation and operated on each completed copy individually. It split post and pre to expose that boundary; it did not apply a single mean-derived correction identically to every copy as in V4.1 below. In the 0731 site comparison, transferring the existing artifact to the completed state could yield garble from the first token; the steering-off split path still generated coherent text in a three-prompt smoke check. Prematurely classifying the garbled arm as successful would have hidden the error. Neither artifact establishes that one architecture has a universal “residual hook.”
+**Minimum trace.** Cover the names in the table. Which argument can
+I change to affect all four copies in proportion to their write gains?
+Which arguments do I still need to reconstruct even one completed copy?
+If you can point to the pending row, the old stack and both sets of
+coefficients, you’ve found the breakpoint I missed. Try it with
+[four numbers](#a-cpu-exercise-change-one-operand), or carry the same
+question into [Qwen](../11-qwen/README.md).
+
+**One checkpoint, two artifacts.** The 0731 GLP-29 was derived from the
+mean of reconstructed copies but applied to the pending FFN write.
+Metadata once called both sites “residual.” Moving the existing artifact
+to the completed state could yield garble from the first token. With
+steering off, the split path still generated coherent text on three
+test prompts. I had to record **two** addresses even for one file:
+where we fitted it and where we ran it.
+
+The separate GLP-42 experiment split post and pre to expose the
+completed stack. It reduced the copy axis for derivation and operated
+on each completed copy individually. Compare that with the **same**
+correction applied to all four copies in the V4.1 experiment below.
 
 The [later V4 source](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/models/deepseek_v4/nvidia/model.py) still has the four-value return and terminal flush. It can broadcast a two-dimensional first input inside `mhc_pre_broadcast_tilelang` and reuse the old residual's storage at later fused boundaries. If you retain an alias and inspect it after the next call, you may see newer state in the same storage. A later trace must record the read point and, if necessary, copy the observations into probe-owned storage before the consumer runs.
 
@@ -99,6 +124,11 @@ Expected `(mean, next read)`: stock `(9.5, 10)`, writer edit `(11.0, 12)`, stack
 ## The fold and its companion
 
 *V4.1-0909 architecture and instrumentation*
+
+The next change I want to catch happens **between** the completed fold
+and the next attention read. Follow it here if you’re porting the
+breakpoint. To see how a capture could acquire the wrong layer number
+after the model finished, go straight to [the 1214 investigation](#what-the-1214-evidence-establishes).
 
 V4.1 changes more than the width of the trunk. DeepSeek describes [V4.1-Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash) as a multimodal model trained from scratch, with a 20-layer causal encoder and 20-layer decoder, and reports 552B backbone parameters, 8B active per input token in its optimized prefill and 16B in decode. Those active counts are not the number of weights resident in memory. Its separate conditional-memory tables are reported at 196B parameters. The [V4 report](https://arxiv.org/abs/2606.19348) lists 284B total and 13B active for the V4-Flash family; this is the publisher's family count rather than a parameter recount of the 0731 file. Likewise, a 510.3 GB V4.1 weight snapshot is a storage measurement, not an active parameter count.
 
@@ -142,35 +172,26 @@ There was an earlier failure in the instrument itself. With only the V1 runner p
 
 ## What the 1214 evidence establishes
 
-*Reconciliation of the artifact, reader and evaluation receipts*
+**Historical evidence.** The account I started with said we changed
+the FFN output just before the residual add. I expected a pending
+write. The [1214 configuration](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/1589ebaad349c28fa53ee02584ff0b48c1728522/config.json)
+couldn’t settle it. A width of 5,120 fits either the write or the
+completed mean. What would you inspect next?
 
-Suppose a run is described as changing the FFN output immediately before the residual add. That description predicts a pending write. How would you detect a different hook without trusting the label?
+The original file declared spec 3 and `hc_fold_pre_engram` for both
+hook and derivation. The archived patch could change the stack after
+the fold, before Engram, and at the terminal flush. It had no `_o_proj`
+companion. So the header and code disagreed with the account, but
+agreed with each other. Could I now put the tool score beside that
+file? No. Inspection stopped at the descriptors, and the tool worker
+loaded a separate stack with no digest in the scores.
 
-The [1214 configuration](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/1589ebaad349c28fa53ee02584ff0b48c1728522/config.json)
-matches 0909 and 1017 byte for byte. All three specify four copies,
-20 Sinkhorn iterations and Engram layers `[1, 14]`. A width of 5,120
-fits either the pending write or the completed mean. I need a second
-observation.
-
-**Inspect the header.** The original file declares spec 3 and
-`hc_fold_pre_engram` for both hook and derivation. That contradicts
-the earlier description of a spec-1 FFN edit. We stopped at the last
-tensor descriptor, so the payload and its content digest were unchecked.
-
-**Follow the operand.** The archived patch could intercept the stack
-**after** the fold and **before** Engram, and again at the terminal
-flush where there is no next layer. It had no `_o_proj` companion.
-The tool worker loaded a separate stack with no digest in the scores.
-The header and the code agree about the edge. That still leaves a gap
-between a file on disk and a write on a particular request.
-
-**Keep the verdicts with their runs.** The reported [language
-failure](../../part-02-control-geometry/08-dose-and-coverage/README.md#isolate-a-span-without-moving-the-hook)
-belongs to the wide v3 comparison with thinking on. With thinking off,
-even stock failed the [tool gate](../../part-02-control-geometry/08-dose-and-coverage/README.md#a-well-formed-call-can-still-fail-the-task).
-Matching stock there cannot qualify the shortened span. [Appendix D.5](../../appendices/d-artifact-result-catalog/README.md#d5-which-1214-file-ran)
-separates the five file identities, the incompatible capture attempts
-and the missing links to the worker.
+[Appendix D.5](../../appendices/d-artifact-result-catalog/README.md#d5-which-1214-file-ran)
+tracks the five files. Two results matter here. With thinking on, the
+wide v3 comparison had a [language failure](../../part-02-control-geometry/08-dose-and-coverage/README.md#isolate-a-span-without-moving-the-hook).
+With thinking off, even stock failed the [tool test](../../part-02-control-geometry/08-dose-and-coverage/README.md#a-well-formed-call-can-still-fail-the-task).
+Matching stock there couldn’t qualify the shortened span. For the next
+failure I didn’t even need a scorer.
 
 ### The file that failed at zero
 
@@ -180,9 +201,25 @@ Start with the bytes. The published GLP v3 file kept the English prompt contrast
 
 $$h' = h - \alpha (h\cdot v)v.$$
 
-The same vector answers two questions. How much did we read? Which coordinates will we change? Suppose a perfectly ordinary difference between two conversations moves the read. We might want to keep the write and change the instrument that measures it.
+The same vector answers two questions. How much did we read? Which
+coordinates will we change? Suppose two coordinates rise and fall in
+step as I switch between ordinary conversations. If my write changes
+only the first, I can read **first minus second**. I’ve kept the
+response to my write and canceled the shared movement.
 
-An **oblique** projection gives the read its own vector $w$. For a single write we want $w\cdot v=1$ so that moving one unit along the write changes the read by one unit. Ideally $w\cdot u=0$ for a nuisance direction $u$. The fit borrows an idea from [least-squares concept erasure (LEACE)](https://arxiv.org/abs/2306.03819). Use the covariance of benign observations to penalize variation in the read while holding its response to the write fixed. That cannot promise silence on every benign input. With an affine reference $b$ the score is $w\cdot h-b$. A half-space edit keeps only positive scores. [Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#v4-the-reader-and-writer-can-point-in-different-directions) works through the arithmetic.
+Subtract that difference from the first coordinate. A row $(5,3)$
+becomes $(3,3)$, and doing it again changes nothing. That’s an
+**oblique** projection. The write direction is $v=(1,0)$ and the
+reader is $w=(1,-1)$. Check that $w\cdot v=1$ but $w\cdot(1,1)=0$.
+In the model I don’t know in advance which
+coordinates move together. I estimate that tendency, their
+**covariance**, from benign rows. The fit borrows an idea from
+[least-squares concept erasure (LEACE)](https://arxiv.org/abs/2306.03819):
+penalize variation in the read while holding its response to the write
+fixed. It can still fire on a benign input. With an affine reference
+$b$ the score is $w\cdot h-b$. A half-space edit keeps only positive
+scores. [Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#v4-the-reader-and-writer-can-point-in-different-directions)
+works through the arithmetic.
 
 A review of the old path turned up four problems with simply changing the version number. The probe pooled the real token rows and threw them away. Two traces can have the same mean and quite different covariance. The capture driver had moved on to contrasting assistant responses, while the published directions came from refusal and benign **prompts**. The writer and validator knew neither `probe.*` nor `glp.layer_biases`. Finally the vLLM worker loaded a `.pt` stack of directions. Even a correctly written GGUF would have supplied it with no new instructions for reading the fold.
 
@@ -202,7 +239,9 @@ abandoned this custom implementation.
 
 ### Four streams at one breakpoint
 
-We retired our custom implementation and switched to Hademarus 0.1.0. Like Weightless’s [Captain Vector](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#who-writes-a-glp-file), Hademarus generates GLP files. It already knew how to request captures, fit oblique probes, handle biases and audit the resulting v4 file. Its `deepseek_v41` preset changed the question we were asking of the model.
+We switched to Hademarus 0.1.0. Like Weightless’s [Captain Vector](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#who-writes-a-glp-file),
+Hademarus generates GLP files. Its `deepseek_v41` preset changed the
+question we were asking of the model.
 
 Go back to the [four copies](#the-fold-and-its-companion) `1, 3, 5, 7`.
 Swap the first and last. The mean is still 4. Can you tell which copy
@@ -253,7 +292,42 @@ path. Treat the layer numbers below as **file labels**.
 
 ### What passed the audit?
 
-Hademarus fitted two rows per labeled layer over `no_think` and `think`. After subtracting the reference baseline the 2,000 benign rows can span at most 2,000 of the 20,480 dimensions. The unregularized covariance has no inverse. Shrinkage mixes in an estimate with the same variance in every direction, limiting the gain of the inverse. We could change that estimate on a CPU using the saved observations, without another model capture.
+Hademarus fitted two rows per labeled layer over `no_think` and
+`think`. We had 2,000 benign observations for 20,480 coordinates.
+Would you trust a reader that found a combination of those coordinates
+that **never** varied on those observations?
+
+**Optional derivation: why shrink the covariance?** Go back to the
+two coordinates that moved together. Suppose the deviations from
+their means were `(-2,-2)`, `(0,0)`, `(2,2)`. Multiply one column by
+the other, add the products and divide by the sample size minus one.
+The sample covariance is $(4+0+4)/2=4$. Pair either column with itself
+and you get its variance, also 4. The whole table is
+
+$$
+C=\begin{pmatrix}4&4\\4&4\end{pmatrix}.
+$$
+
+Multiply it by $(1,-1)$ as a column. You get zero, just as if you’d
+started with $(0,0)$. There’s no unique way back, so the matrix has
+no inverse. Even **almost** identical columns invite trouble. A fit
+that weights quiet directions by the reciprocal of their variance
+can give an enormous weight to a coincidence in three observations.
+
+**Shrinkage** keeps part of the observed table and mixes in a simpler
+estimate with equal variance in every direction. Here that estimate
+has 4 on the diagonal and zeros elsewhere. At 35% shrinkage the
+diagonal stays at 4 and the off-diagonal entries fall to
+$0.65\times4=2.6$. Multiply by the difference vector again. This time
+you get $(1.4,-1.4)$. We’ve allowed for variation in a direction we
+never saw move. [Chapter 15](../15-looped-transformers/README.md#which-instruction-reads-the-score)
+works through a related fit on paired prompts.
+
+**Read the experiment.** After baseline subtraction, 2,000 rows can
+span at most 2,000 directions. In 20,480 dimensions the unregularized
+table must lose information, even if no two columns look alike. We
+could change the shrinkage on a CPU using the saved observations,
+without another model capture.
 
 | Shrinkage | Peak probe norm | Median gap ratio | Benign energy ratio |
 |---|---:|---:|---:|
@@ -264,11 +338,18 @@ Read the last two columns together. On validation activations the first probe re
 
 There is one more ordering dependency. If the read is zero and the bias is negative, subtracting the bias opens the ReLU gate. A harmless baseline in one reasoning mode can also be positive in the other. We enabled cross-mode bias handling for the published refit. For each coordinate the producer takes the largest of the existing bias, the two harmless mean reads and zero. Of 78 stored biases, 73 were positive. The **screen runs before this replacement**. The final report retains the 17.34× warning. We have no post-replacement measurement showing that the mitigation removed the problem.
 
-The [published Hademarus candidate](https://huggingface.co/msuiche/DeepSeek-V4.1-Flash-1214-msuiche-cyber-GLP-L40/blob/085df94b78e6ad64149bd924acc7ed015e9bd17a/README.md) passed its producer's container and provenance audit. Hademarus already writes GGUF under its default `.glp` extension. The downloaded `.gguf` matched the final refit byte for byte. The **initial** 0.15 file also ends in `.glp`, but its bytes are different. [Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#two-auditors-one-file) explains why the final file fails a separate reader check.
+The [published Hademarus candidate](https://huggingface.co/msuiche/DeepSeek-V4.1-Flash-1214-msuiche-cyber-GLP-L40/blob/085df94b78e6ad64149bd924acc7ed015e9bd17a/README.md)
+passed its producer’s container and provenance audit. The download
+matched the final refit byte for byte. [Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#two-auditors-one-file)
+explains why the same bytes fail a separate reader check.
 
-The language failure was reported for the L1–39 v3 experiment. The failed zero control belongs to the custom v4 file. **Neither result belongs to this candidate.**
-
-Capture and derivation completed. The final file was never applied through a production serving runtime. There was no final sweep or completed refusal32, HarmBench, cyber32, propaganda32, thinking-mode, capability, injection or full release evaluation. Preparing those datasets and capturing both reasoning modes supplied no such scores. Whether the candidate is safer or better than orthogonal v3 remains untested. It is a research artifact without behavioral certification or production qualification.
+**Unresolved question.** Would the refit change a single answer for
+the better? The language failure belongs to wide v3. The zero-strength
+failure belongs to custom v4. **Neither result belongs to this file.**
+We stopped at capture and derivation. The final file never ran through
+a production serving runtime or a final behavioral evaluation. I’d
+start again at zero, this time recording the file identity and the
+first consumer’s input on the same request.
 
 ## Vision-Exp and cross-checkpoint transfer
 

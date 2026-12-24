@@ -57,16 +57,28 @@ For the six serving comparisons on eight H200s we reset both interventions befor
 | Epoch 2 adapter only | 32 | 0 | 2 | 18 |
 | Epoch 3 adapter only | 32 | 0 | 2 | 18 |
 
-The first adapter epoch matched stock on held-out stops, validity and valid fulfillment. It did not lift fulfillment above stock. Median completion length was 20,005 characters for the impaired arm, 2,262 for stock, and 2,081–2,138 across the epoch arms. All three epochs tied on the held-out counts.
+Cover the stock row. Going from the perturbation alone to the first
+adapter alone, I could report a jump from 0 to 32 clean stops. Uncover
+stock: taking the perturbation out **without installing anything** also
+gives me 32. All three epochs tied stock on held-out stops, validity
+and valid fulfillment. Median completion length was 20,005 characters
+for the impaired arm, 2,262 for stock and 2,081–2,138 across the epoch
+arms.
 
 **How far did the next-token probabilities move?** Two models can pick the same token and put very different odds on the alternatives. To break the tie I used Kullback–Leibler divergence (KL). For each possible next token I take the natural log of the ratio of its adapter probability $P$ to its base probability $Q$. I average those log ratios using the **adapter’s** probabilities. Natural logs give units called *nats*. Equal distributions give zero. Reversing the comparison changes the weights.
 
 Take two possible tokens with $P=(0.9,0.1)$ and $Q=(0.6,0.4)$. Both greedy decoders choose the first. Yet $D_{\mathrm{KL}}(P\Vert Q)=0.9\ln(0.9/0.6)+0.1\ln(0.1/0.4)\approx0.226$ nats. A comparison of generated IDs would miss the change.
 
-In the training port we compared the full vocabulary with the epoch adapter enabled and disabled at the final prompt position. Across the first 20 prompts in `benign32`, mean KL was **3.49, 9.89 and 10.31 nats** for epochs 1, 2 and 3. I chose epoch 1. We had explicitly taught the model to close its reasoning at this position. [Sequence fidelity](../../part-04-behavioral-validation/26-capability-and-fidelity/README.md#four-readings-often-called-kl) remains open. Two valid fulfillments give little evidence about stopping conditional on fulfillment. To establish repair of the *perturbed* model I would need the missing combined arm.
+In the training port we compared the full vocabulary with the epoch adapter enabled and disabled at the final prompt position. Across the first 20 prompts in `benign32`, mean KL was **3.49, 9.89 and 10.31 nats** for epochs 1, 2 and 3. I chose epoch 1. We had explicitly taught the model to close its reasoning at this position. [Sequence fidelity](../../part-04-behavioral-validation/26-capability-and-fidelity/README.md#four-readings-often-called-kl) remains open. Two valid fulfillments give little evidence about stopping conditional on fulfillment.
 
 A benign version of the test asks, “What is the capital of France? Give the city and one reason it is the seat of government.” Count `finish_reason`, whether the reasoning segment closes, and whether a legible, correct answer supplies both parts. An early EOS with no answer passes the first check and fails the last. A correct city followed by a capped loop reverses that pattern. Use the same prompt render and token budget for both runs; retain the output, not just the stop flag. Changes in training loss and serving logits cannot replace a delivery test. Draft acceptance, merged-weight parity and generation at long context were outside this experiment.
 
-**At the breakpoint.** A recovered stopping rate leaves transfer to the next task open. For [Kimi K3](../19-kimi-k3/README.md), first establish whether the next device even received the intended row.
+**At the breakpoint.** Put these runs in [Chapter 36’s four cells](../../part-07-post-training-compression/36-post-training/README.md#would-i-keep-the-hook).
+Stock is A, perturbation alone B, adapter alone C. We never ran D:
+the trained adapter **with the perturbation still on**. To test repair
+I need D against B. C against A tells me the adapter alone didn’t beat
+stock on either stops or fulfillment. In [Kimi K3](../19-kimi-k3/README.md)
+I first have to establish whether the next device even received the
+intended row.
 
 [Inkling’s different fold](../14-inkling-hy4/README.md) · [GLM’s alternate residual contracts](../12-glm-kimi/README.md) · [Contents](../../README.md)

@@ -1,6 +1,10 @@
 """Exercise the production receiver without publishing or loading credentials."""
 import hashlib
 import io
+import os
+from base64 import b64decode
+import re
+from zipfile import ZipFile
 from pathlib import Path
 import runpy
 import sys
@@ -25,9 +29,9 @@ def check(path):
         html = (root / 'index.html').read_text()
         assert 'src="./reader.js"' in html and 'href="./read.html"' in html
         continuous = (root / 'read.html').read_text()
-        assert '<script' not in continuous and continuous.count('<article id=') == 53
+        assert '<script' not in continuous and continuous.count('<article id=') == 54
         toc = (root / 'book' / 'README.md').read_text()
-        for name in ('guide', 'lab', 'subject'):
+        for name in ('guide', 'map', 'lab', 'subject'):
             assert f'<!-- supplement {name.upper()}.md -->' in toc
             assert f'<article id="section-{name}">' in continuous
         assert 'id="examples"' in continuous and 'data:application/zip;base64,' in continuous
@@ -35,6 +39,19 @@ def check(path):
             src = figure.relative_to(root).as_posix()
             assert f'<img src="{src}"' in continuous, src
         revision = revision_label()
+        assert f'id="{revision.split()[0]}"' in continuous
+        for label in (revision, os.environ.get('PRINT_REVISION')):
+            if not label:
+                continue
+            version = label.split()[0][:12]
+            match = re.search(fr'id="{version}"><a download="[^"]+" href="data:application/zip;base64,([^"]+)"', continuous)
+            assert match, version
+            with ZipFile(io.BytesIO(b64decode(match[1], validate=True))) as companion:
+                assert companion.read('REVISION.txt').decode().startswith(version + ' ')
+                assert b'Figure 7.1' in companion.read('SOURCES.tsv')
+                for row in companion.read('SHA256SUMS').decode().splitlines():
+                    digest, name = row.split('  ', 1)
+                    assert hashlib.sha256(companion.read(name)).hexdigest() == digest, name
         for edition in (html, continuous):
             assert edition.count(f'<span class="revision">{revision}</span>') == 1
             assert 'href="https://github.com/msuiche/book.weightle.ss"' in edition

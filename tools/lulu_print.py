@@ -19,6 +19,9 @@ from xml.sax.saxutils import escape
 import pikepdf
 import pymupdf
 from PIL import Image, ImageCms, ImageColor, ImageDraw, ImageFont
+from reportlab.graphics import renderPDF
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
 from reportlab.lib.colors import HexColor
 from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.styles import ParagraphStyle
@@ -210,6 +213,18 @@ def front_matter(file, revision):
     text(c, 72, 625, TITLE, 'Bold', 23, INK)
     text(c, 72, 585, 'Matt Suiche', 'Text', 14, INK)
     text(c, 72, 545, STAMP, 'Mono', 11, BLUE)
+    version = revision.split()[0]
+    companion = f'book.weightle.ss/read.html#{version}'
+    text(c, 72, 435, 'Companion files', 'Bold', 17, INK)
+    text(c, 72, 406, 'Examples, source links and checksums for this revision', 'Serif', 14, INK)
+    text(c, 72, 382, companion, 'Mono', 11, BLUE, room=468)
+    c.linkURL('https://' + companion, (72, 377, 333, 397), relative=0)
+    qr = Drawing(112, 112)
+    qr.add(QrCodeWidget('https://' + companion, barWidth=112, barHeight=112, barLevel='M'))
+    renderPDF.draw(qr, c, 62, 256)
+    text(c, 72, 210, 'Source repository', 'Bold', 13, INK)
+    text(c, 72, 188, 'github.com/msuiche/book.weightle.ss', 'Mono', 11, BLUE)
+    c.linkURL('https://github.com/msuiche/book.weightle.ss', (72, 183, 308, 202), relative=0)
     text(c, 72, 112, 'weightle.ss', 'Mono', 11, BLUE)
     c.showPage()
     _acknowledgments(c)

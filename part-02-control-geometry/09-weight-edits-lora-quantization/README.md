@@ -19,7 +19,18 @@ You have two copies of a program. Both return 4 when you give them 2. The origin
 
 In [*Sparks of Weight-Space Programming*](https://rikiyat.github.io/blog/weight-space-programming/), Takehi and colleagues asked a language model to inspect and write another network’s parameters without a training loop. [Hu and colleagues](https://arxiv.org/abs/2611.09382) studied how well such edits generalize. In this example of **weight-space programming (WSP)** the agent edits a parameter. Saving a new checkpoint distributes the change.
 
-I use **activation-space programming (ASP)** for specifying an operation on a value computed during inference. [Activation engineering](https://arxiv.org/abs/2308.10248) and [representation engineering](https://arxiv.org/abs/2310.01405) supply much of the experimental foundation. What makes the operation programmable? Give it an address in the computation, a rule for when to run, a transformation and a way to check the result at the next read. A vector supplies only part of that description.
+I propose **activation-space programming (ASP)** as a field of systems
+engineering. The object I want to program is a value computed during
+inference. Give the operation an address in the computation, a rule for
+when to run, a transformation and a condition I can check at the next
+read. Can somebody who has never seen my code implement that description
+and catch me if I put the operation in the wrong place?
+
+[Activation engineering](https://arxiv.org/abs/2308.10248) and
+[representation engineering](https://arxiv.org/abs/2310.01405) already
+give us ways to change live activations. My proposal concerns the work
+between getting a change in one experiment and making it reproducible
+in another program. Start with two programs small enough to trace by hand.
 
 **Watch one multiplication.** Let the only weight be 3. The input is 2 on each call. In the first experiment, replace the weight with 2 and save the checkpoint. In the second, keep the weight at 3 and subtract a third of the output on just the first call. Put one breakpoint on the multiplier and another on the value handed to the consumer.
 
@@ -41,25 +52,32 @@ An in-memory patch to a weight is still a weight edit, even if the process exits
 
 ### What belongs in an activation-space program?
 
-I designed **GGUF Layer Projection (GLP)** for Weightless to carry the part
-of an activation-space program two implementations can agree on before
-either has seen a request. To see where that agreement ends, try writing
-down the second patch in the language of a debugger.
+The second patch says “subtract a third of the product on the first
+call.” I can check the arithmetic without knowing who made the call.
+I can't check the word *first* that way.
 
-| Question | Our one-call patch | Who can settle it? |
+I designed the [**GGUF Layer Projection (GLP)** format](https://weightle.ss/spec/)
+for Weightless to carry the part of an activation-space program two
+implementations can agree on before either has seen a request. GLP names
+specific model boundaries, not arbitrary multiplications. Take the
+[field lab's shipping label](../../LAB.md#hook). I want `: red jar` to
+become `= red jar`. Here are the three records I'd ask you to send me.
+
+| Record | What I can check | What I'd still like to know |
 |---|---|---|
-| Which value? | The completed output of the multiplication, before the next read | A named site in the file and the adapter that resolves it |
-| Which operation? | Project along the single axis with strength one third | The file describes the operation; a request may override the strength |
-| Which invocation? | The first call for this request only | The runtime tracks ownership and counts visits |
-| Did it work? | Read 6 before the edit, 4 at the consumer and 6 on a fresh second call | A trace from the executing program |
+| **File** | On the pinned model, reflect the completed layer-zero row along the supplied direction (`project`, strength 2). I can calculate the expected head input. | Did the worker edit the sum or just the last write? |
+| **Worker trace** | Match the request, position and visit to the row. Compare the actual head input and scores with my calculation. Check that the next call went back to stock when required. | Did the label keep both words? |
+| **Evaluation** | Compare generated labels with the originals, including requests that already used `=`. Count changed objects and missing stops as well as correct delimiters. | Would that result hold on new labels? |
 
-The multiplication is a stand-in for a model operation. GLP has a vocabulary
-of supported hook points. It can't address an arbitrary multiplication in
-an arbitrary program. A reader that cannot find the promised boundary has
-to refuse the program there.
+The [separate lab reader](../../LAB.md#artifact) gets the checkpoint and
+the operation, not the producer's live objects. At the
+[release decision](../../LAB.md#release), keep those files fixed and
+change which calls the worker selects. Even perfect agreement on the
+arithmetic leaves room for a broken label.
 
-**Paper exercise.** Two requests, A and B, run together. The engine packs
-B first and A second. Both products are 6. Only A asked for the edit.
+**Paper exercise.** Go back to the one-call multiplication patch.
+Two requests, A and B, run together. The engine packs B first and A
+second. Both products are 6. Only A asked for the edit.
 Predict the ordered pair of values at the consumer. Now predict it again
 after B finishes and A moves into the first slot for its second call.
 Write down the request and visit beside each answer.
@@ -71,7 +89,32 @@ That is the kind of bug I want the field of ASP to make easy to describe,
 reproduce and catch. [Chapter 34](../../part-06-formats-integration-runbooks/34-runtime-integrations/README.md#two-requests-for-the-same-muse-prefix)
 takes the same problem into a serving engine.
 
-The rule for choosing a request or visit belongs to the execution environment unless the format and adapter explicitly encode it. [Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#who-writes-a-glp-file) separates the generator, the file and the consumer. Now replace the scalar multiplication with the writer from the opening trace. Under what conditions could we compile the intervention into its weights?
+### What does a hook give me?
+
+Suppose I've found the right row in Python. Why write a file at all?
+It depends on what I want the next investigator to reproduce.
+
+| Starting point | What I can give the investigator |
+|---|---|
+| [PyTorch forward hook](https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module.register_forward_hook) | A callback on a particular module. It can return a replacement output after `forward()` runs. If the caller adds the skip, the callback hasn't seen the sum. |
+| [Activation patching](https://arxiv.org/abs/2309.16042) | An experiment. For example, copy a value from a clean run into a corrupted one at a chosen position and measure how much of a score gap closes. The corruption and the score matter. |
+| [TransformerLens](https://transformerlensorg.github.io/TransformerLens/generated/code/transformer_lens.hook_points.html#transformer_lens.hook_points.HookPoint) | A named `HookPoint` inside an instrumented model. I can attach a function to an intermediate value even if the surrounding module returns something else. |
+| [pyvene](https://aclanthology.org/2024.naacl-demo.16/) | A configuration for interventions on PyTorch models. Interventions can be static or trainable and can be shared. |
+| [NNsight and NDIF](https://arxiv.org/abs/2407.14561) | An intervention graph that separates the experiment from model execution. A remote service can run it. |
+
+I can do a patching experiment with a hook. I can also use that hook to
+check a GLP implementation. But suppose the other investigator has a
+C++ decoder with no Python modules. For the operations GLP covers, the
+[specification](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#what-the-file-can-describe)
+defines how to identify the base, address a logical site, decode the
+operands, compute the update and reject an unsupported combination.
+It doesn't serialize my callback, fetch a donor activation or tell a
+scheduler which customer asked for the edit. The C++ author still has
+to find the right edge. I'd ask for the trace even if we both wrote
+the loader.
+
+Now replace the multiplication with the writer from the opening trace.
+Under what conditions could we compile the intervention into its weights?
 
 ## What can be baked into one writer?
 
@@ -104,6 +147,11 @@ present. A writer-only adapter that leaves those paths alone has no
 such guarantee. Compare the actual carried input in both runs before
 interpreting a mismatch as a broken matrix update.
 
+The [field lab folds an edit into a matrix](../../LAB.md#weights) and
+still gets the scores from the **completed** row. Look at which matrix
+it changes. We'll [work that case in both conventions](#which-side-of-the-matrix)
+before deciding whether the two deployments are equivalent.
+
 ## Hold the gates still before taking them outside the sum
 
 For a mixture of experts, let expert $e$ emit $f_e(z)$ with token-dependent scalar weight $g_e(z)$, and let $s(z)$ be a shared writer. If the same token has the same dispatch, the same weights and the same expert inputs in both arms, then
@@ -119,7 +167,7 @@ The same qualification applies to a hyper-connection. A fixed scalar mixture of 
 
 In [Hu et al.'s LoRA paper, §4.1](https://arxiv.org/html/2106.09685v2#S4.SS1), $W_0$ is frozen during training and an additive update is represented by $BA$ with $B\in\mathbb R^{H\times r}$ and $A\in\mathbb R^{r\times M}$. The paper multiplies the update by an adapter scale divided by $r$. That scale does not have the meaning of the subtraction coefficient above. At inference you can add $B(Az)$ to $W_0z$ with the appropriate scale, or merge the matrix update into $W_0$ before inference. The paper's no-additional-latency argument is for the merged dense operation, not a guarantee about a separate side branch or a quantized merge.
 
-The isolated-writer update fits that parametrization: with scales absorbed into the factors, $B=d$ and $A=-\alpha d^\top W$ give the same rank-at-most-one update. For the two-channel writer with first-channel removal and $\alpha=1$, the input-side factor is `(-1, -1)` and the output-side factor is `(1, 0)`. Their contribution on $z=(2,1)$ is `(-3, 0)`. Editing the bias separately supplies `(-1, 0)`, for total change `(-4, 0)`. An ordinary matrix-factor LoRA does not by itself change an unmodeled bias. In rank $k$, a symmetric update on a writer factors as $-U A_d U^\top W$, where $U$ is the direction basis and $A_d$ is the diagonal matrix of projection strengths. Its matrix rank can be lower than $k$ if the writer never emits some basis components.
+The isolated-writer update fits that parametrization: with scales absorbed into the factors, $B=d$ and $A=-\alpha d^\top W$ give the same rank-at-most-one update. For the two-channel writer with first-channel removal and $\alpha=1$, the input-side factor is `(-1, -1)` and the output-side factor is `(1, 0)`. Their contribution on $z=(2,1)$ is `(-3, 0)`. Editing the bias separately supplies `(-1, 0)`, for total change `(-4, 0)`. An ordinary matrix-factor LoRA does not by itself change an unmodeled bias. For $k$ orthonormal directions, the writer correction factors as $-U A_d U^\top W$, where $U$ holds the directions in columns and $A_d$ is the diagonal matrix of projection strengths. Its matrix rank can be lower than $k$ if the writer never emits some basis components.
 
 A trained adapter with rank one only promises a factorization, not this relation between the two factors. It can change a writer on inputs whose original output was already perpendicular to its output direction. A constant activation add is different again: it has no input factor unless an always-on bias or constant input is present. Likewise, a conditional projection whose coefficient changes via a clamp or a request gate is generally piecewise, and one fixed affine matrix does not represent it over all inputs. Keep the LoRA rank, runtime basis rank and number of modified sites as separate inventory fields.
 
@@ -334,6 +382,67 @@ the other setting. Recompute from the first affected state. For a looped
 model, a saved edit affects every visit to that weight; a runtime rule
 can target just one visit if the engine exposes it.
 
+### Which side of the matrix?
+
+Go back to the writer that emitted `(4, 2)`. This time I'll give it
+three inputs and put a three-score reader on the other side of the
+addition. With a square matrix I can put a multiply on the wrong side
+and still get a program that runs.
+
+Read these matrices one row at a time. The **writer** $W$ has two rows,
+`(1, 2, 0)` and `(0, 1, 1)`. Feed it $z=(1,1,1)$ and add $b=(1,0)$.
+Its two dot products are 3 and 2, so the write $w$ is again `(4, 2)`.
+Add the carry $r=(3,5)$ to get $h=(7,7)$. The **reader** $R$ has
+three rows, `(1, 0)`, `(0, 1)` and `(1, −1)`. It reports the two
+coordinates and their difference. Before the edit I expect `(7, 7, 0)`.
+
+Let $P$ zero the first of the two channels. Predict the third score if
+I edit just the write. Now leave the write alone and zero the first
+**column** of the reader instead. What does a breakpoint at its input
+show in each run?
+
+![Projecting the write leaves a 3 from the carry. Projecting the sum and editing the reader give the same three scores from different reader inputs.](figures/writer-sum-reader.svg)
+
+*Figure 9.4. Three places to remove one channel. Follow the outlined operation in each row. The last two runs agree at the scores and disagree one breakpoint earlier.*
+
+Here is the same calculation written two ways. A superscript $\top$
+exchanges rows and columns. In the right column I turn **every** vector
+on its side and reverse the order of the factors in each product.
+
+| Operation | Column vectors | Row vectors, as in the lab |
+|---|---|---|
+| Write three inputs into two channels | $Wz+b$, $W$ is $2\times3$ | $z^\top W^\top+b^\top$, $W^\top$ is $3\times2$ |
+| Edit that write | $(PW)z+Pb$ | $z^\top(W^\top P^\top)+b^\top P^\top$ |
+| Edit the completed sum | $P(r+w)$ | $(r^\top+w^\top)P^\top$ |
+| Read two channels into three scores | $Rh$, $R$ is $3\times2$ | $h^\top R^\top$, $R^\top$ is $2\times3$ |
+| Fold the sum edit into the reader | $(RP)h$ | $h^\top(P^\top R^\top)$ |
+
+$P$ is $2\times2$ throughout. In this example $P^\top=P$. On the
+left, $RP$ zeros a column of $R$. On the right, $P^\top R^\top$
+zeros a row of $R^\top$, whose rows were `(1, 0, 1)` and `(0, 1, −1)`.
+It's the same three coefficients. A transpose tells you how to index
+the numbers, not whether an implementation copied them in memory.
+The [lab's `head`](../../LAB.md#weights) plays the role of $R^\top$:
+its 24 rows index input channels and its 22 columns index output tokens.
+The lab reflects instead of zeroing a component. The grouping of the
+multiplies is the same.
+
+Likewise [Chapter 4](../../part-01-foundations/04-direction-as-object/README.md#rank-and-displacement)
+puts $k$ directions in the columns of an $H\times k$ matrix $U$.
+Stack those same vectors as rows and you have $V=U^\top$ in
+[Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#v4-the-reader-and-writer-can-point-in-different-directions).
+The file stores each direction separately. That chapter's $W$ is a
+bank of *probes*, not the model weight in this example.
+
+**Add a second reader.** Let it save the first coordinate of $h$ for
+the next call. The live sum edit saves 0. The folded reader leaves 7
+to be saved. With a sole linear reader I can reproduce every score
+without changing its input. I haven't reproduced the input for anyone
+else. Even with one reader, insert a normalization between the sum and
+the matrix and I'd have to start the derivation over.
+
+### Would I keep the edit?
+
 For a benign compatibility task, keep four judgments separate:
 
 1. **File conformance.** Confirm the base revision, tensor identities, aux scales and layout, plus the runtime artifact's mode, version, declared site and basis. A metadata-only relabel can preserve the tensor hash while changing what the reader is authorized to apply; verify the resolved contract, not just the payload hash.
@@ -346,6 +455,15 @@ survived on the skip path. Project the completed sum to get `(0, 7)`.
 In the second trace the matrix changed in memory but the reloaded
 weights did not. Moving the hook cannot tell us where the edited
 values went. Compare the packed bytes and scales before the next call.
+
+If I want the behavior every time the model loads, I'd also try changing
+the weights by training. [Chapter 36](../../part-07-post-training-compression/36-post-training/README.md#would-i-keep-the-hook)
+runs through the comparison I'd need: original and trained weights, each
+with steering off and on. If the problem is that the model won't fit,
+a small direction file still leaves me with the original weights to
+load. [Chapter 37](../../part-07-post-training-compression/37-reap-moe-compression/README.md#the-comparison-i-would-accept-before-promotion)
+separates removing experts from storing them at lower precision. Take
+either route now if that's the decision in front of you.
 
 **At the breakpoint.** You can now distinguish changing a writer from changing its result. In [DeepSeek](../../part-03-model-families/10-deepseek-v4-v41/README.md), the place where one block finishes its write can be inside the next block's call.
 

@@ -49,6 +49,8 @@ def reading_order(toc):
             if name.startswith('Part VII '):
                 yield 'lab', ROOT / 'LAB.md'
             yield 'part', name
+            if name.startswith('Part III '):
+                yield 'map', ROOT / 'MAP.md'
         elif title and title[0]['t'] == 'Link':
             path = ROOT / unquote(title[0]['c'][2][0])
             if level == 2 and path.name == 'EPILOGUE.md':
@@ -130,7 +132,9 @@ def size_table(table):
 def wrap_code(attr, code):
     # Long identifiers may break, but a break must not eat a visible space.
     items = [latex(r'{\ttfamily ', True)]
-    for i, chunk in enumerate(re.findall(r'.{1,8}', code, flags=re.S)):
+    # Do not split a short decimal address at an arbitrary character inside a range.
+    chunks = re.findall(r'\d{1,10}|[^\d]{1,8}', code)
+    for i, chunk in enumerate(chunks):
         if i:
             items.append(latex(r'\allowbreak{}', True))
         for token in re.split(r'( +)', chunk):
@@ -169,10 +173,32 @@ def rewrite(value, path, anchors, figures):
                 # The reading PDF packages exercise files separately from page destinations.
                 return node('Span', [content[0], rewrite(content[1], path, anchors, figures)])
             content[2][0] = '#' + dest
-            if path.name == 'SUBJECT.md':
-                content[1].append(latex(r'~\pageref*{' + dest + '}', True))
+            if path.name in ('SUBJECT.md', 'MAP.md'):
+                separator = r' (p.~\pageref*{' if path.name == 'MAP.md' else r'~\pageref*{'
+                content[1].append(latex(separator + dest + ('})' if path.name == 'MAP.md' else '}'), True))
     value['c'] = rewrite(content, path, anchors, figures)
     return value
+
+
+def figure_folios(block, placements):
+    """Link every occurrence, including diagrams shared across chapters."""
+    table = block['c']
+    for body in table[4]:
+        for _, cells in body[3]:
+            for cell in cells[:2]:
+                inlines = cell[-1][0]['c']
+                title = plain(inlines)
+                if not re.match(r'^(?:[0-9]+|E)\.\d+(?:$|:|,)', title):
+                    continue
+                labels = re.findall(r'(?:[0-9]+|E)\.\d+', title.split(':')[0])
+                if title.startswith(labels[0] + ':'):
+                    inlines.append(latex(r' (p.~\pageref{plate-' + labels[0] + '})', True))
+                else:
+                    cell[-1][0]['c'] = [latex(r' \newline '.join(
+                        label + r' (p.~\pageref{plate-' + label + '})' for label in labels), True)]
+                for label in labels:
+                    placements.remove(label)
+                break
 
 
 def assemble(work: Path):
@@ -180,7 +206,7 @@ def assemble(work: Path):
     pieces = list(reading_order(toc))
     docs = {path: (key, read(path)['blocks']) for key, path in pieces if key != 'part'}
     anchors, figures = index(docs, work)
-    out, seen = [], set()
+    out, seen, placements = [], set(), set()
     for key, path in pieces:
         if key == 'part':
             title, _, subtitle = path.replace('&', r'\&').partition(' — ')
@@ -197,6 +223,13 @@ def assemble(work: Path):
         while i < len(blocks):
             block = blocks[i]
             i += 1
+            if key == 'figures' and block['t'] == 'Table':
+                figure_folios(block, placements)
+            if block['t'] == 'Header' and block['c'][0] == 1:
+                title = plain(block['c'][2])
+                out.append(block)
+                out.append(latex(r'\markboth{' + title.replace('&', r'\&') + '}{}'))
+                continue
             image = None
             if block['t'] in ('Figure', 'Para', 'Plain'):
                 image = next((v for k, v in walk(block) if k == 'Image'), None)
@@ -214,6 +247,11 @@ def assemble(work: Path):
             if (i < len(blocks) and blocks[i]['t'] in ('Para', 'Plain')
                     and plain(blocks[i]['c']).startswith('Figure ')):
                 caption = blocks[i]
+                label = re.match(r'Figure ([0-9E]+\.\d+)\.', plain(caption['c']))[1]
+                if label in placements:
+                    raise ValueError(f'Duplicate figure number: {label}')
+                placements.add(label)
+                out.append(latex(r'\phantomsection\label{plate-' + label + '}'))
                 i += 1
             else:
                 caption = node('Para', image[1])
@@ -221,6 +259,8 @@ def assemble(work: Path):
             out.append(latex(r'\end{minipage}\end{center}'))
         if key == 'author':
             out.append(latex(r'\endgroup'))
+    if placements:
+        raise ValueError(f'Figure numbers missing from FIGURES.md: {sorted(placements)}')
     if not figures or seen != set(figures.values()):
         raise ValueError('Expected each illustration in a standalone figure block')
     document = {'pandoc-api-version': toc['pandoc-api-version'], 'meta': {}, 'blocks': out}

@@ -16,14 +16,21 @@ For me, cognitive liberty includes the freedom to follow a question wherever it 
 
 ## Where would you put the breakpoint?
 
-I wanted to see what came out of a layer of DeepSeek. The call returned a tensor named `hidden_states`. I had the right layer number, the right number of tokens and the right width. I was looking at the wrong thing.
+I wanted to see what came out of a layer of DeepSeek. I started with a
+[shape probe](part-03-model-families/10-deepseek-v4-v41/README.md#the-pending-write),
+not a run of the trained model. We ran the engine’s real residual
+kernels on three synthetic rows, substituting random numbers for the
+outputs of the attention and feed-forward networks. I stopped on the
+return, at a tensor called `hidden_states`. I had the right layer number,
+the right number of rows and the right width. I was looking at the
+wrong thing.
 
-The tensor contained a write the engine hadn’t made yet. DeepSeek carried
-four streams. They started from copies of the same embedding, then took
-different updates. The engine combined the write with those streams at
-the start of the next layer, where it could fuse the combination with the
-next read. The function had returned. The operation I cared about hadn’t
-finished.
+The tensor contained a write the engine hadn’t added yet. This version
+of DeepSeek carried four streams. In the model they started from copies
+of the same embedding, then took different updates. The engine combined
+the write with those streams at the start of the next layer, where it
+could fuse the combination with the next read. The function had
+returned. The operation I cared about hadn’t finished.
 
 I know that feeling from debugging operating systems.
 
@@ -36,6 +43,12 @@ In 2025 I started learning to write GPU kernels through GPU MODE. I went from Py
 ## Reading a model like a program
 
 Give me a binary and I’ll look for basic blocks, loops and indirect calls. Give me a checkpoint and I find myself asking similar questions. Which parts run for every token? Which parts share parameters? Where does one iteration leave state for the next? What decides which code runs?
+
+Most of the machines I take apart here are open-weight language models
+and the engines that run them, predicting one token after another.
+Occasionally the input includes a picture, or the next token tells a
+controller how to move. I follow the same question across that boundary:
+which instruction uses the value I just found?
 
 A mixture-of-experts router reminds me of a `switch`. The analogy gets interesting precisely where it breaks. A token can take several branches. Their contributions can have different weights. On a busy server, tokens from unrelated requests may travel together to the same expert on another GPU. Now I want two drawings: the route that one token took, and the work the machine scheduled to get it there.
 
@@ -93,10 +106,10 @@ Those questions follow me from cybersecurity. An operator in a power plant might
 
 I’m increasingly comfortable asking a model to write an inference kernel for me. That makes me more interested in the part I still have to specify: which values must survive the optimization, which observations would prove it wrong, and how I’d know if it silently changed the computation.
 
-In that DeepSeek investigation, the decisive clue was a shape. I expected
-four streams and found one row per token. An averaged read could have had
-the same shape. The distinction only became clear when I followed the row
-and its other operands into the next call.
+In that DeepSeek probe, the shape told me what I **hadn’t** found.
+I expected four streams and found one row per token. An averaged read
+could have had the same shape. The distinction only became clear when
+I followed the row and its other operands into the next call.
 
 ## Why write a book now?
 
@@ -121,5 +134,5 @@ I sometimes wonder whether I’m writing this just before the singularity, in on
 [Persona and trait vectors](part-02-control-geometry/05-contrast-design/README.md#persona-and-trait-vectors) ·
 [GLP file format](part-06-formats-integration-runbooks/33-glp-file-format/README.md) ·
 [SuperSONIC: trace a physical action](EPILOGUE.md) ·
-[Glossary at the breakpoint](appendices/e-glossary/README.md) ·
+[Diagnostic lookup](appendices/e-glossary/README.md) ·
 [Weightless presentation at \[un\]prompted II](https://weightle.ss/slides/)

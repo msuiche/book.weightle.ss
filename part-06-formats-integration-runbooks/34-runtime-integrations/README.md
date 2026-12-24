@@ -444,7 +444,7 @@ the client actually fetched rather than the version of the web page.
 
 ![Four paths from a GLP installation to the first live read. The DeepSeek path has two independent branches.](figures/consumer-edges.svg)
 
-*Figure 34.2. Place the second breakpoint at the right end of each arrow. These are logical paths in the adapters below. [Figure 7.1](../../part-02-control-geometry/07-hook-sites/README.md#four-worked-hook-contracts) compares their widths and release coverage.*
+*Figure 34.2. Place the second breakpoint at the right end of each arrow. These are logical paths in the adapters below. [Figure 7.1](../../part-02-control-geometry/07-hook-sites/README.md#four-worked-hook-contracts) shows why writing the same numbers at two decoder returns can give different results.*
 
 | Adapter | Value the runtime changes | Use this observation to distinguish the path |
 |---|---|---|

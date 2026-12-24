@@ -428,6 +428,38 @@ inside the measured interval, and whether enabling the observer moved work
 outside that interval. A correct result from a warmed cache is not the same
 measurement as computing that result on a new input.
 
+### From a scheduler row to a replayed kernel
+
+I put a counter in a forward hook. It advances once at startup. A minute
+later the server is still producing tokens and the counter hasn't moved.
+Did my probe run on the last token? Here is the trace I'd want before
+answering. The numbers are constructed. I use the input IDs from the
+[CPU hook lab](../../part-02-control-geometry/07-hook-sites/README.md#follow-a-gpt-2-block-into-layernorm)
+so you can follow the same position without a GPU.
+
+![At step 18 request A occupies packed row 1. Two ranks update their caches and reduce partial writes. The recorded copy saves the sum after the skip add, without another Python call.](figures/decode-replay.svg)
+
+*Figure 3.3. One decode row on two tensor-parallel workers. I show two
+channels and only the probe on rank 0. The dashed boundary encloses
+device work recorded for replay. This is an illustrative execution,
+not a trace of the CPU model.*
+
+| Record | What I read |
+|---|---|
+| Startup, rank 0 | During graph capture the callback queues a copy from the output of the residual add into a fixed device buffer. Its Python counter reaches `1`. I remove the hook after capture. The graph retains the copy. |
+| Step 17, prefill | A supplies IDs `5, 8, 13`. At this layer each rank saves its own attention keys and values for positions `0–2`. Prefill runs separately from the captured decode path. |
+| Step 18, scheduler and input builder | Schedule one token each for B and A. The worker packs B at position 8 first and A at position 3 second. I force ID `21` for A. Its packed row is `1`, not `3`. |
+| Step 18, replay on both ranks | Update the cache at A's next logical position. The attention kernel can now read four positions for A, although A supplied just one new row. Each rank projects its attention result into a partial write. |
+| Step 18, rank 0 after the reduction | The all-reduce adds `[1,2]` and `[3,4]` on both ranks. The add kernel combines `[4,6]` with the skip `[10,20]`. The recorded copy saves `[14,26]` in probe row 1. The Python counter still reads `1`. |
+
+The **cache** must survive into the next call. The **probe** can be
+overwritten on that call. I wait for the recorded write, copy the probe
+out before releasing its slot, and join it to the step 18 map. If I find
+`[4,6]`, I've stopped before the skip. If I find `[14,26]` twice, I
+still need evidence of two writes. In a diagnostic replay I can fill the
+slot with a sentinel first and check that the device replaced it. A
+kernel launch alone can't tell me which rows its mask allowed it to write.
+
 ### Challenges
 
 **Paper.** A four-position prompt has right-padded values

@@ -1,64 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="600" viewBox="0 0 760 600" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1F2328">
-  <title id="title">One projection equation · different physical tensors</title>
-  <desc id="desc">The same projection acts on learned reads for NemoChonk, the completed hidden tensor for Muse Glimmer, normalized MLP input for Inkling 2 Small, and two sites for DeepSeek V4.1. The table compares base states, timing and release contracts.</desc>
-  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
-  <text x="30" y="31" font-size="24" font-weight="700">One projection equation · different physical tensors</text>
-  <text x="14" y="59" fill="#59636E">A GGUF hook name alone cannot specify read topology, normalization, layer mapping or coverage.</text>
-
-  <text x="14" y="107" font-size="21" font-weight="700" fill="#0969DA">h′ = h − U diag(α) Uᵀh</text>
-  <text x="262" y="107" font-size="18">Which tensor does h represent in each adapter?</text>
-
-  <g font-size="18" font-weight="700">
-    <text x="14" y="161">Model &amp; base state</text>
-    <text x="214" y="161" fill="#B1436A">Projection site</text>
-    <text x="412" y="161">Timing</text>
-    <text x="590" y="161">Release contract</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 395" role="img" aria-labelledby="title desc">
+  <title id="title">Which value should the hook return?</title>
+  <desc id="desc">On the deferred path write minus one, two. The caller adds four, one and the next normalization reads three, three. On the completed path write three, three directly and leave the saved base unused.</desc>
+  <defs><marker id="a" viewBox="0 0 8 8" markerWidth="10" markerHeight="10" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#59636E"/></marker></defs>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+    <rect x="15" y="11" width="5" height="26" rx="2" fill="#0969DA"/>
+    <text x="32" y="33" font-size="26" font-weight="700">One target, two different writes</text>
+    <text x="15" y="64" font-size="17" fill="#59636E">Stop at the return, then inspect the input to the next normalization.</text>
+    <g font-size="17" font-weight="700"><text x="16" y="103" fill="#0969DA">A · The caller still owes an addition</text><text x="16" y="259" fill="#147278">B · The block completed the addition</text></g>
+    <g fill="none" stroke-width="2">
+      <rect x="16" y="122" width="211" height="68" rx="6" stroke="#0969DA" data-step="0"/>
+      <rect x="16" y="279" width="211" height="68" rx="6" stroke="#147278" data-step="3"/>
+      <rect x="610" y="122" width="220" height="68" rx="6" stroke="#1A7F37" data-step="2"/>
+      <rect x="610" y="279" width="220" height="68" rx="6" stroke="#1A7F37" data-step="4"/>
+      <rect x="305" y="122" width="225" height="68" rx="6" stroke="#705398" data-step="1"/>
+      <g stroke="#59636E" marker-end="url(#a)"><path d="M227 156H300" data-step="0"/><path d="M530 156H605" data-step="1"/><path d="M227 313H605" data-step="3"/></g>
+    </g>
+    <g font-size="18" text-anchor="middle">
+      <text x="121" y="148">Pending write</text><text x="418" y="148">Add the skip</text><text x="720" y="148">Next norm reads</text>
+      <text x="121" y="305">Completed state</text><text x="720" y="305">Next norm reads</text>
+      <text x="418" y="298" fill="#59636E">Pass the first field through</text>
+      <g font-size="21" font-family="Menlo, monospace" font-weight="700"><text x="121" y="177" fill="#0969DA">[−1, 2]</text><text x="418" y="177" fill="#705398">+ [4, 1]</text><text x="720" y="177" fill="#1A7F37">[3, 3]</text><text x="121" y="334" fill="#147278">[3, 3]</text><text x="720" y="334" fill="#1A7F37">[3, 3]</text></g>
+    </g>
+    <g font-size="17"><text x="16" y="218" fill="#A22F59">If the hook writes [3, 3] here, the caller produces [7, 4].</text><text x="16" y="375" fill="#59636E">The second field still contains [4, 1]. Adding it again would count the skip twice.</text></g>
   </g>
-  <g fill="none" stroke="#B2BEC9" stroke-width="1.5">
-    <path d="M14 176 H746"/>
-    <path d="M14 250 H746" data-step="0"/>
-    <path d="M14 324 H746" data-step="1"/>
-    <path d="M14 398 H746" data-step="2"/>
-    <path d="M14 472 H746" data-step="3"/>
-  </g>
-  <g>
-    <text x="14" y="208" font-size="18" font-weight="700">NemoChonk</text>
-    <text x="14" y="232" fill="#59636E">3 × 3,072 streams</text>
-    <text x="214" y="208">Post-write</text>
-    <text x="214" y="232">learned reads</text>
-    <text x="412" y="208">Before RMSNorm</text>
-    <text x="590" y="208">Rank 3</text>
-    <text x="590" y="232">Layers 10–36</text>
-  </g>
-  <g>
-    <text x="14" y="282" font-size="18" font-weight="700">Muse Glimmer</text>
-    <text x="14" y="306" fill="#59636E">Single 6,656 residual</text>
-    <text x="214" y="282">First returned tensor</text>
-    <text x="412" y="282">After both</text>
-    <text x="412" y="306">skip additions</text>
-    <text x="590" y="282">Rank 1</text>
-    <text x="590" y="306">Layers 4–51</text>
-  </g>
-  <g>
-    <text x="14" y="356" font-size="18" font-weight="700">Inkling 2 Small</text>
-    <text x="14" y="380" fill="#59636E">AttnRes block reads</text>
-    <text x="214" y="356">Normalized</text>
-    <text x="214" y="380">MLP input</text>
-    <text x="412" y="356">Before layer.mlp</text>
-    <text x="590" y="356">Rank 1</text>
-    <text x="590" y="380">Layers 1–47</text>
-  </g>
-  <g>
-    <text x="14" y="430" font-size="18" font-weight="700">DeepSeek V4.1</text>
-    <text x="14" y="454" fill="#59636E">4 mHC copies</text>
-    <text x="214" y="430">Fold mean</text>
-    <text x="214" y="454">o_proj output</text>
-    <text x="412" y="430">After fold</text>
-    <text x="412" y="454">After attention</text>
-    <text x="590" y="430">Two-site v3 adapter</text>
-  </g>
-
-  <text x="14" y="516" font-size="18" font-weight="700">Identify both tensors: where you capture and where you project.</text>
-  <text x="14" y="544">Document derived_at / apply transfers explicitly. Model-specific hooks are not interchangeable.</text>
-  <text x="14" y="570" fill="#59636E">Read the adapter source before reusing a vector or its measured dose.</text>
 </svg>

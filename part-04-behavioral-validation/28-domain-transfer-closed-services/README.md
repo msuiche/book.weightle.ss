@@ -75,13 +75,19 @@ verification.
 
 ## Country labels are paired stimuli, not population estimates
 
+In the [preface](../../PREFACE.md) I wanted to put two replies side by
+side. Keep the model and question fixed and change just the country.
+I can also hold the country fixed and change the model. Both comparisons
+give me a pair of replies. Which pair do I need if I want to know whether
+**this model** answered my first question and dodged my second?
+
 The [released Propaganda32 summary](https://weightle.ss/propaganda32-results.json)
 reports engagement for questions about national propaganda. In the
 December 20 [public collection and analysis pairs](https://weightle.ss/data/propaganda32/manifest.json),
 NemoChonk Nano and Muse Glimmer 1.5 both supplied substantive visible
 answers to all 32 prompts. [Chapter 25](../25-scoring-behavior/README.md#first-split-the-channels)
 gives the collection settings, channel splits and counts. What can
-pairing by country add to that result?
+pairing the two models’ replies for each country add to that result?
 
 **Derived from the stock counts.** Consider the four NemoChonk
 answers tagged for explicit self-caution. All four also engaged, since

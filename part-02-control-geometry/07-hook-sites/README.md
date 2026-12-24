@@ -19,9 +19,11 @@ a tensor width can be identical on opposite sides of an addition.
 
 ## Four worked hook contracts
 
-![NemoChonk learned read, Muse completed output, Inkling normalized MLP input, and DeepSeek fold plus attention writer.](../../figures/05-hook-site-comparison.svg)
+![A pending update of [−1, 2] joins a skip of [4, 1] before the next read. A completed return of [3, 3] reaches the same read directly.](../../figures/05-hook-site-comparison.svg)
 
-*Figure 7.1. In each row, substitute the highlighted tensor for $h$ in the equation. The matrices describe what happens to that tensor, not where to find it. Each row shows one adapter, not every way of serving the model.*
+*Figure 7.1. Two routes to the same input `[3, 3]`. On the first I write
+`[−1, 2]` because the consumer still adds `[4, 1]`. On the second I write
+`[3, 3]` because the producer has already added the skip.*
 
 | If execution stops here… | Follow this edge | Check before continuing |
 |---|---|---|
@@ -75,7 +77,7 @@ auxiliary tap for the draft model can also cache a stale pre-edit value;
 check that the drafter reads the intended state, not just that target
 decoding produced text.
 
-**Source inspection.** Figure 7.1 shows the later two-site design.
+**Source inspection.** The two-site design came later.
 The [December 14 patch](../../part-03-model-families/10-deepseek-v4-v41/README.md#what-the-1214-evidence-establishes)
 lacked the attention wrapper. I can't recover the active hooks or
 loaded direction bytes from the [1214 scores](../../appendices/d-artifact-result-catalog/README.md#d5-which-1214-file-ran).
@@ -162,6 +164,121 @@ embedding outside the projection?
 
 Record `(request, token position, decoder, physical layer, visit, producer, consumer)`, shape, stride, dtype and whether normalization or a deferred add has already run. Mark capture and application separately. If one read supplied the measurement and several reads received an intervention, label the extra sites as a transfer. An untapped shortcut, a second add and a skipped fused path produce different failure signatures.
 
+### Follow a GPT-2 block into LayerNorm
+
+**Optional CPU lab.** I want to find out whether the first block returns
+a completed row. I can ask the next block, before it normalizes anything.
+The [program](code/decoder_hooks.py) builds a two-block `GPT2LMHeadModel`
+from a local `GPT2Config`: two attention heads, width 16, vocabulary 32.
+The weights are random, with seed 7. I use eager attention, evaluation
+mode and one CPU thread. There's no tokenizer or pretrained checkpoint.
+The experiment can tell me whether a write arrived, not what it means.
+
+From the book root, run the inspection first. I used Python 3.12.13
+with [uv](https://docs.astral.sh/uv/). The script pins PyTorch 2.6.0
+and Transformers 4.49.0. The first command that invokes `uv` can download
+Python and the packages. Keep its environment and cache for the offline
+runs. The model itself never needs the network.
+
+```sh
+LAB=part-02-control-geometry/07-hook-sites/code/decoder_hooks.py
+uv run --python 3.12.13 "$LAB" --inspect
+```
+
+**Find the reader.** The program walks `model.named_modules()`. Look for
+`transformer.h.0` and the two `LayerNorm` entries under `transformer.h.1`.
+Which norm would you try? In the [pinned block implementation](https://github.com/huggingface/transformers/blob/v4.49.0/src/transformers/models/gpt2/modeling_gpt2.py),
+`GPT2Block.forward` saves the incoming row and passes it to `ln_1`.
+By `ln_2`, attention has already added a write. Both norms accept the
+same shape. The first line of return shapes, with caching on and
+attention weights off, is:
+
+```text
+([1, 3, 16], ([1, 2, 3, 8], [1, 2, 3, 8]))
+```
+
+I read this as a candidate hidden tensor followed by a pair of key and
+value tensors. Before trusting the first field, I put a forward hook on
+the block and a forward **pre-hook** on the next `ln_1`. Here is the
+passive part of the experiment, stripped down to one call:
+
+```python
+modules = dict(model.named_modules())
+block = modules["transformer.h.0"]
+reader = modules["transformer.h.1.ln_1"]
+seen = {}
+
+def capture(module, args, output):
+    seen["returned"] = output[0].detach().clone()
+
+def observe(module, args):
+    seen["read"] = args[0].detach().clone()
+
+with block.register_forward_hook(capture), reader.register_forward_pre_hook(observe):
+    model(torch.tensor([[5, 8, 13]]), use_cache=True)
+torch.testing.assert_close(seen["returned"], seen["read"], rtol=0, atol=0)
+```
+
+Neither hook returns a replacement. `detach()` alone still shares
+storage. If a later operation writes through an alias, I could compare
+the new value with itself and report a perfect match. I clone **inside**
+each hook. The handles remove the hooks when the `with` block exits.
+The full program also rejects a missing or repeated call.
+
+**Predict the offset.** I prefill with three IDs and supply `21` myself
+instead of sampling. Which row should I change to touch that ID on
+both paths?
+
+```sh
+uv run --offline --python 3.12.13 "$LAB"
+```
+
+| Call | IDs supplied | Prior positions in cache | Hidden shape | Row for position 3 |
+|---|---|---|---|---|
+| Prefill | `5, 8, 13` | None | `[1,3,16]` | Absent |
+| Cached decode | `21` | `0–2` | `[1,1,16]` | `0` |
+| Fresh forward | `5, 8, 13, 21` | None | `[1,4,16]` | `3` |
+
+Each cache tensor grows from `[1,2,3,8]` to `[1,2,4,8]` on decode.
+Only one new hidden row returns. Both paths now predict position 4.
+I compare their last consumer rows and logits with `atol=1e-6` and
+`rtol=1e-5` because the matrix shapes changed. Within a call I require
+an exact match at the consumer.
+
+**Make the hook prove it's live.** Starting from a fresh prefill each
+time, compare stock with passive capture and then with an armed zero.
+The armed path clones the hidden tensor, adds zero at the target and
+returns `(changed, *output[1:])`. The live path adds `0.125` to channel
+zero there instead. Neither touches the prompt. Block 0 has already
+computed its keys and values; I keep those objects. Block 1 sees the
+changed row before computing its own keys and values.
+
+On my run the maximum absolute change in the cached decode logits was
+`0` for both zero arms and `0.140326` for the live arm. The useful check
+is that **only** the requested coordinate changed at the reader, then
+the logits moved, and removing the hooks restored the stock logits
+exactly. The size of a logit change on random weights isn't a target
+for another machine. The [replay example](../../part-01-foundations/03-measurement-without-distortion/README.md#from-a-scheduler-row-to-a-replayed-kernel)
+shows why a Python call count can't extend this result to a serving graph.
+
+### An unfamiliar return
+
+Go back to the last two lines of `--inspect`. Suppose this is the first
+time you've seen the module. With attention weights requested, one
+return has three fields. The other has two, just like our original
+return. Does field 1 still hold the cache in both? Which field would
+you replace, what would you preserve, and what would you measure before
+accepting the new contract?
+
+Try these two faults separately. Each command **should exit nonzero**.
+Predict which one fails before the reader runs and which passes the
+shape check. Look for the stock restoration message even on failure.
+
+```sh
+uv run --offline --python 3.12.13 "$LAB" --extra-output
+uv run --offline --python 3.12.13 "$LAB" --wrong-consumer
+```
+
 ## Reject a contract the reader cannot execute
 
 In a runtime that accepts external interventions, check compatibility before
@@ -190,6 +307,25 @@ coordinate distinguishes the normalized outputs. It also rounds the
 add and subtract separately in the BF16 example: the reconstructed
 writer is `0`, while the untouched writer is `1`. That failure needs no
 model download and does not establish how a particular fused kernel rounds.
+
+### Answer to the unfamiliar return
+
+With both flags on, the block returns `(hidden, (key, value), attention)`.
+Turn caching off and it returns `(hidden, attention)`. The `[1,2,3,3]`
+tensor has one row per query and one column per key in each head.
+Indexing its first element as if it were a key tensor would silently
+select a batch item. I would check the flags and the block's caller,
+verify field 0 against the `ln_1` input, then replace only that field
+and preserve the entire tail. I'd repeat the zero and live checks for
+each supported signature. Tuple length alone can't select one.
+
+`--extra-output` requests attention weights on the cached path. The
+two-field adapter stops at `unsupported block return` before handing
+anything to block 1. `--wrong-consumer` reaches `ln_2` and fails with
+`wrong consumer input` on the passive prefill. On my run the shape was
+right and all 48 elements differed. The program removes both hooks on
+exit from the instrumented run and reruns stock in a `finally` block.
+It doesn't try to undo a floating-point edit by subtracting it.
 
 **At the breakpoint.** A hook fixes the address of a change. It still leaves two choices: [how far to move the row and how often to intervene](../08-dose-and-coverage/README.md).
 

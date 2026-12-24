@@ -88,7 +88,7 @@ Google’s [Gemma 3 quantization report](https://arxiv.org/html/2503.19786v1#S2.
 
 ![Muse Glimmer applies the hook to the first return tensor after both skip additions; the saved base bypasses it.](../../figures/02-muse-post-layer-residual.svg)
 
-*Figure 13.3. Comparison, not a Gemma architecture. Muse Glimmer 1.5 looks like a deferred-add implementation at the call boundary, but the [Muse decoder](../22-muse-glimmer/README.md) completes both adds before returning.*
+*Figure 13.2. Comparison, not a Gemma architecture. Muse Glimmer 1.5 looks like a deferred-add implementation at the call boundary, but the [Muse decoder](../22-muse-glimmer/README.md) completes both adds before returning.*
 
 **Catch the indexing error.** Carry the two-token marker from [the Gemma trace](#look-at-the-next-addition) across that interface. On Muse, `out[0]` selects a tensor from a pair. On Gemma it indexes a bare tensor and removes the batch axis. On a packed Muse tensor *after* unpacking, `[0]` selects a single token row. A one-row decode can hide the error. [Chapter 22](../22-muse-glimmer/README.md#222-inspect-the-two-skip-additions-and-the-saved-mlp-base) checks both rows at a second reader.
 

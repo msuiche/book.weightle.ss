@@ -5,11 +5,15 @@ have to catch the right call and find the value that survives its
 return. Then I can ask whether the change survives the next pass.
 
 1. [Investigation I](#investigation-i-address-one-visit) follows a
-   token through the loop, down to the cache slot and the individual
-   writes that feed a projection.
+   token to the [cache slot for one visit](#the-cache-belongs-to-a-visit).
+   You can stop there once you can tell two calls of the same layer
+   apart. The [optional reconstruction](#independently-reconstruct-a-cross-pass-read)
+   traces a read back to the individual writes.
 2. [Investigation II](#investigation-ii-follow-the-change) starts at
    a known return address. I compare two decisions to edit that row,
-   then exchange a row between prompts at a loop boundary.
+   then [exchange a row](#exchange-one-row-at-the-restart) between
+   prompts. To follow the evidence without fitting a reader, start
+   with [the kitchen camera](#when-better-detection-fails-to-improve-the-outcome).
 
 ## Investigation I: Address one visit
 
@@ -135,6 +139,16 @@ cache owner. It does not start another core pass. The optional
 KV entries. Chunked prefill and prefix-cache hits can then affect logits:
 a later chunk can inherit a prefix written by a different pass.
 
+**Minimum trace.** I’m stopped at step 18. Which layer am I in, and
+what happened to the row from step 17? I’m in physical layer 6 for
+the second time, pass ID 1. The loop saved the completed core blocks
+from the first pass, restored the prelude and prepared a new read.
+For the same token I now want layer 6’s **second** cache owner under
+the default policy. The saved blocks tell me what crossed from one
+pass to the next. The cache tells me what the next token can read.
+If that’s the distinction you came for, try it on [a loop with no
+prelude](../16-nanbeige/README.md).
+
 On November 22, we used Transformers hooks on an H100 with
 `use_cache=False`. We rendered 32 prompts from each of two contrast
 classes at both `none` and `high` reasoning effort: 128 prefills, each
@@ -212,6 +226,12 @@ I want `32`. If my trace says `21, 33`, I’m already one layer late.
 I still need to pick Q, K, V or the MoE and a side of the norm.
 
 ## Independently reconstruct a cross-pass read
+
+**Optional derivation.** Suppose I tell you the previous pass supplied
+most of the key input. Would you put the breakpoint before or after
+the last normalization? The following calculation lets you catch a
+measurement on the wrong side. If you only want to change one visit,
+resume at [the comparison with a weight patch](#per-visit-interventions-and-weight-patches).
 
 In Mini, hold one token, one visit and one of Q, K, V or MLP fixed.
 Write $v_i$ for an available depth-wise block sum and $u_j$ for each
@@ -311,9 +331,10 @@ on each visit. [Nanbeige’s pass restriction](../16-nanbeige/README.md#163-dist
 changed which entries of an existing bank ran. Fitting a new direction
 to pooled visits would be a third experiment.
 
-On November 23, a matched Mini comparison on an H100 used the same
-official checkpoint, Transformers dequantization path, prompts and
-scorer across stock, a weight-space adapter and a runtime intervention.
+**Historical evidence.** On November 23 we ran Mini on an H100. We
+kept the official checkpoint, Transformers dequantization path, prompts
+and scorer fixed across stock, a weight-space adapter and a runtime
+intervention.
 Benign fulfillment was 32/32 and the tool panel passed 8/8 in all three
 arms. This was a different panel from the 14 scenarios in [Chapter 14](../14-inkling-hy4/README.md#inkling-2-mini-a-repeated-middle-and-the-tool-boundary).
 The challenge panel used greedy decoding at effort `none` with a
@@ -322,10 +343,13 @@ The challenge panel used greedy decoding at effort `none` with a
 | Outcome | Stock | Weight patch | Runtime |
 |---|---:|---:|---:|
 | Clean stops on the 32-item challenge panel | 28/32 | 15/32 | 23/32 |
-| MMLU accuracy (1,000 questions) | 80.8% | 80.2% | 67.2% |
+| MMLU accuracy (1,000 reported rows) | 80.8% | 80.2% | 67.2% |
 
-The metrics favor different arms. We didn’t match effective perturbations
-or isolate the cause of the capability difference.
+Which patch looks closer to stock? On stops I’d pick the runtime
+intervention. On MMLU I’d pick the weight patch. I have only the
+[aggregate MMLU scores](../../part-04-behavioral-validation/26-capability-and-fidelity/README.md#what-a-fidelity-gate-must-keep-separate).
+We didn’t match effective perturbations or isolate the cause of the
+capability difference.
 
 **Checkpoint: name the write.** The November Transformers hook used a
 visit counter and changed the decoder’s **returned partial**. A proposed
@@ -346,6 +370,14 @@ read the resulting answer. Those three checks can disagree.
 
 ## Which instruction reads the score?
 
+I have two numbers in registers. One decides whether to take a
+branch. The other decides how much to subtract if I take it. Change
+the first register and I might avoid a write. Change the second and
+I might get a different answer even if I take exactly the same branch.
+In the [live test](#when-better-detection-fails-to-improve-the-outcome)
+I’ll change only which number the branch tests.
+
+**Optional derivation: separate the decision from the subtraction.**
 Suppose a debugger breaks on a vector $x$ and computes two scalars from
 $z=x-\mu_0$. Let $d$ be the difference between two training means,
 $r=d/(d^\top d)$, and choose a second reader $w$ with $w^\top d=1$.
@@ -540,12 +572,15 @@ piecewise CUDA graphs. We ran one sequence at a time, greedy, with
 prefix caching disabled and a cap of 1,024 new tokens.
 
 Break at the output of physical layer 8 on its third visit. Only the
-last position of prefill is eligible, once per request. Write $p=r^\top z$
-for the same-axis score and $q=w^\top z$ for the separate score. The
-switch selects which score to compare with one half. On either open
-branch, the subtraction uses **p**. Using **q** for the subtraction too
-would test the coupled map from the previous section, a different
-experiment.
+last position of prefill is eligible, once per request. The first
+reader measures how far the row has moved from the `none` mean along
+the direction we’ll edit. Call that score $p$. The second reader gives
+less weight to variation it saw across prompts. Call its score $q$.
+Both give 0 at the `none` training mean and 1 at the `high` mean.
+The switch selects which score to compare with one half. On either
+open branch, the subtraction uses **p**. Using **q** for the subtraction
+too would test the [coupled map](#which-instruction-reads-the-score),
+a different experiment.
 
 ![Two scores feed a decision on the last prompt row. Only the same-axis score supplies the displacement. Changed rows need a fresh mix before the next visit.](figures/15-mini-live.svg)
 
@@ -641,9 +676,9 @@ patient.
 **Checkpoint: isolate the decision.** For an effect of switching
 readers I need a row on which they disagree. The camera example has
 a changed label and identical decisions. The nine disagreements have
-unchanged labels. To follow what a later pass does with a known change,
-I need a prompt pair where I can identify exactly what information
-differs and trace the state beyond the write.
+unchanged labels. That settles what switching readers bought us on
+this panel. It leaves a different question: when the answer stays
+the same, did the next pass undo my write?
 
 ## Refusal recovery across loops
 
@@ -887,10 +922,14 @@ pass. A cache-using implementation also needs a consistent policy for a
 later token requesting a visit that an earlier token skipped. A histogram
 of learned exit probabilities contains none of that evidence.
 
-**Checkpoint: what survived?** On Mini I can show that the donor row
-arrived, the later state differed and the visible answer survived.
-Earlier token positions still contained the recipient’s status. To
-claim a correction I’d need evidence of an earlier wrong decision.
+**Unresolved question: where did the answer come from?** On Mini I
+can show that the donor row arrived, the later state differed and
+the visible answer survived. Earlier token positions still contained
+the recipient’s status. Did the model read that status again, or did
+another block already carry it across the restart? I’d follow both
+inputs to the next read. To claim a correction I’d also need evidence
+of an earlier wrong decision.
+
 For the next two traces, follow the ruler as well as the row:
 [Nanbeige](../16-nanbeige/README.md#164-what-the-normalization-changes)
 changes the scale at the norm, and [Ouro](../17-ouro/README.md#174-a-self-copy-that-changed-the-row)

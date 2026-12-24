@@ -30,13 +30,20 @@ adds the skip. The second adds them and projects the result. You'll read
 `(2, 3)` and `(0, 3)`. This time I left out the address. A tensor name
 in one implementation makes a lousy address in another.
 
-Those two mistakes explain a good deal of the format. **Activation-space
-programming** gives us the question: can we specify a change to a live
-computation precisely enough to reproduce it elsewhere? GLP records the
-operation, operands and logical boundary for a family of such changes.
-The adapter resolves that boundary in a particular program. The scheduler
-decides which calls belong to your request. The observer checks whether
-the next operation read what we predicted.
+Those two mistakes explain a good deal of the format. In
+[Chapter 9](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#what-does-a-hook-give-me)
+I proposed **activation-space programming (ASP)** as a field and
+compared the tools I can use to run an intervention. GLP is my answer
+to a narrower question. What part of the intervention can you implement
+without running my code?
+
+I reused the [llama.cpp control-vector convention](https://github.com/msuiche/weightless/blob/db4e20c4073775870a24a42c6202f1b16b2a8a17/docs/spec/GLP.md#why-this-needs-a-spec-at-all)
+for the directory and direction names. The GLP fields give you the
+verb, its operands and the logical address. The adapter resolves that
+address. The scheduler decides which calls belong to your request.
+You can check the next read against the file before looking at a
+single generated answer. As we'll see with [two auditors](#two-auditors-one-file),
+even a file my own tools accept can fail that first handoff.
 
 ### A port that passes its first test
 
@@ -48,9 +55,16 @@ to the input that would distinguish them. Keep the write fixed.
 Your control left the skip perpendicular to the direction. Neither
 order changes its contribution. Put a one in the skip's first coordinate
 and the engines disagree by one there. A useful conformance test excites
-the path that a plausible incorrect implementation would miss. The
-[field lab](../../LAB.md#artifact) repeats the handoff with a file you
-produce yourself. Keep its before-and-after rows alongside the file.
+the path that a plausible incorrect implementation would miss.
+
+**Try it across processes.** In the [field lab](../../LAB.md#artifact),
+export the checkpoint and GLP file, then run the separate consumer.
+It loads the files with its own reader. Predict where a changed payload,
+a different base revision and a wrong hook site should stop it.
+For the accepted pair, compare the input to the vocabulary head
+before you compare the winning token. The
+[wrong write](../../LAB.md#hook) and the right sum can both give you `=`.
+This checks one v1 handoff, not the v4 feature set.
 
 ## What the file can describe
 
@@ -163,7 +177,24 @@ If the op is in a compiled graph, inspect the value read by the real call, not j
 
 ## v4: decide the half-space, then decide the streams
 
-Use `glp.clamp=none` for a symmetric projection (the default), or `relu` in project mode for a one-sided update. In the unbiased, orthogonal case the read is $h\cdot d$. With `relu` the multiplier uses $\max(0,h\cdot d)$: at zero or below there is no update, and strictly above zero the update agrees with the symmetric formula. The symmetric formula is unchanged if $d$ is negated. ReLU is not: for $h=(-2,3)$ and $d=(1,0)$ it leaves $h$ alone; with $-d$ it gives $(0,3)$ at strength one. The spec requires an oriented contrast row, with the target class having the larger mean read; `glp.orientation_margin`, when present, records strictly positive per-layer or per-row margins (`L:m` or `L.j:m`). A reader verifies those numbers and warns when a ReLU file lacks the attestation. It cannot infer class orientation from tensor bytes alone. Nonzero `glp.clamp_tau` / `glp.layer_taus` thresholds are experimental, not core v4. A core-only runtime rejects them rather than counting a threshold as ordinary metadata. Negative thresholds must fail closed.
+Read four choices separately. **Which signs** trigger an update?
+**Which direction** do I write along relative to the probe?
+**Where is zero** for that probe? **Which streams** contribute to one
+read? Changing one answer needn't change any of the other three.
+
+In project mode `glp.clamp=none` (the default) means **two-sided**:
+use the signed coefficient, positive or negative. `relu` means
+**one-sided**: replace a negative coefficient with zero. Neither setting
+tells you whether the projection is orthogonal or oblique.
+
+Start with a unit direction $d$ used for both reading and writing,
+and no bias. The unclamped coefficient is $h\cdot d$. Negate $d$ and
+both the coefficient and the write direction change sign, leaving the
+update unchanged. With ReLU the coefficient is $\max(0,h\cdot d)$.
+For $h=(-2,3)$ and $d=(1,0)$ it leaves $h$ alone; with $-d$ it gives
+$(0,3)$ at strength one.
+
+The spec requires an oriented contrast row for ReLU, with the target class having the larger mean read; `glp.orientation_margin`, when present, records strictly positive per-layer or per-row margins (`L:m` or `L.j:m`). A reader verifies those numbers and warns when a ReLU file lacks the attestation. It cannot infer class orientation from tensor bytes alone. Nonzero `glp.clamp_tau` / `glp.layer_taus` thresholds are experimental, not core v4. A core-only runtime rejects them rather than counting a threshold as ordinary metadata. Negative thresholds must fail closed.
 
 What gets handed to the clamp depends on `glp.stream_convention`. For a token with $S$ streams of width $H$:
 
@@ -187,11 +218,38 @@ tokens receive an edit.
 
 ## v4: the reader and writer can point in different directions
 
-Let the rows of $V$ be the unit, orthonormal write directions $v_j$ and the rows of $W$ be the read probes $w_j$. For one token in the chosen stream representation, the operation is
+Use a column $h$ of width $D$ for the selected token representation:
+$D=H$ for a single stream or a mean, $D=SH$ for concatenation. For
+`per_stream` repeat the calculation separately at $D=H$. Stack the
+$k$ orthonormal write directions $v_j$ as rows of $V$ and the $k$ read
+probes $w_j$ as rows of $W$. Both matrices are $k\times D$. These are
+the operands of the edit, not the weights of the network's
+[writer or downstream reader](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#which-side-of-the-matrix).
+For one token the operation is
 
 $$h'=h-\sum_{j=0}^{k-1}\alpha_{L,j}\,\phi(w_j\cdot h-b_j)\,v_j,$$
 
-where $b_j$ is the affine reference bias for row $j$, and $\phi$ is identity or ReLU. First compute the dot, then subtract the bias, then clamp, then scale the coefficient and write along $v_j$. A direction defines where the change goes; a probe defines what triggers that change. In the symmetric, unit-strength case, $WV^\top=I_k$ makes the new **read** equal to $b$ even though the write is not an orthogonal projection in the usual Euclidean metric. This is the useful connection to [Belrose et al.'s LEACE](https://arxiv.org/abs/2306.03819): separate which feature is read from the direction in which its contribution is removed. ReLU makes the complete operation piecewise affine; the linear identity is only expected for active rows at unit strength, given exact biorthogonality and arithmetic. It is not a behavioral guarantee.
+where $b_j$ is the reference bias and $\phi$ is identity or ReLU.
+First compute the dot, then subtract the bias, then clamp, then scale
+the coefficient and write along $v_j$. A zero bias puts the boundary
+through the origin. A nonzero bias shifts it to the affine plane
+$w_j\cdot h=b_j$. A write along the plane's normal is orthogonal;
+a write at a slant is oblique. The distinction between what we read
+and where we write is the connection to
+[Belrose et al.'s LEACE](https://arxiv.org/abs/2306.03819).
+
+**Put a breakpoint immediately after subtraction.** With no clamp and
+all effective strengths one, the update in column notation is
+$h'=h-V^\top(Wh-b)$. Read it again. If $WV^\top=I_k$ exactly, then
+
+$$Wh'=Wh-WV^\top(Wh-b)=b.$$
+
+Each write changes its own probe by the requested amount and leaves the
+others alone. This works even when $I_D-V^\top W$ is **not** a symmetric
+matrix. With ReLU, an active row at strength one reaches its bias;
+an inactive row keeps its original read. A strength of 0.65 removes
+only 65% of an active row's excess. These are exact-arithmetic checks
+on the result of the subtraction, before any rescaling or cast.
 
 For a benign numerical example, $v=(1,0)$, $w=(1,0.5)$, $b=1.5$ and $h=(2,4)$. The read is $4-1.5=2.5$. Subtracting $2.5v$ gives $(-0.5,4)$, whose read before the bias is exactly 1.5. An implementation that uses the write direction for the dot would subtract just 0.5 and return $(1.5,4)$. Both write the first coordinate and leave the second untouched, so check **what the next reader sees**. Conversely $h=(0,2)$ reads below the bias and must remain unchanged under ReLU. Clamping before subtracting the bias can change it. For a ReLU oblique row the sign is the sign of the **read** contrast. Flipping orientation requires $(v,w,b)\mapsto(-v,-w,-b)$ together; this preserves $w\cdot v=1$ while selecting the other half-space. Flipping only the write row breaks the pairing.
 
@@ -200,6 +258,21 @@ For a benign numerical example, $v=(1,0)$, $w=(1,0.5)$, $b=1.5$ and $h=(2,4)$. T
 *Figure 33.1. The v4 apply boundary. The dot, bias, clamp, scaling, accumulation and subtraction are evaluated in FP32 for the v4 operation before casting back. The drawing is per token and per basis row; sum the row updates before write-back. Source: Weightless v4 specification.*
 
 The file names probes `probe.N` and `probe.N.j`, F32 and 1-D like the direction rows. Probes are optional as a group: their `(layer,row)` set and width must exactly match the directions if any are present. The reader checks finite, nonzero probes and fails when $\max|WV^\top-I_k|>10^{-3}$. Probes are **not** normalized; the read gain is allowed to exceed one, and the spec asks readers to warn for $\|w_j\|>4$. `glp.layer_biases` is a string of `L:b` or `L.j:b`; values must be finite and address existing rows, and a listed rank-$k$ layer must specify all $k$ biases. Unlisted layers default to zero. Bias without probes is valid (affine orthogonal, $W=V$); without either, $W=V$ and $b=0$. Do not “repair” a mixed set by guessing missing probes, whitening at load or zeroing a supplied bias.
+
+### What if the adapter restores the norm?
+
+In the example above, $\|h\|^2=20$ but $\|h'\|^2=16.25$. Suppose the
+adapter multiplies the **whole** edited vector by
+$s=\|h\|/\|h'\|=4/\sqrt{13}$ to restore its original length.
+Put a second breakpoint after that multiply. The probe now reads
+$1.5s=6/\sqrt{13}$, about 1.66, rather than 1.5. A zero target would
+have hidden the difference: $W(sh')=sb$ when $Wh'=b$.
+
+If I see a norm-preservation flag, I ask which vector gets rescaled,
+at which point and what happens when the edited vector is zero.
+A scalar multiply can't restore a nonzero length to the zero vector.
+I keep both breakpoint values. The probe test belongs at the first;
+the next consumer may see the second.
 
 ### Two auditors, one file
 
@@ -218,7 +291,14 @@ Within each group, take layers and rows in numeric order. Stop the grouped calcu
 
 Can you identify the checkpoint from this header? `glp.base_model` identifies the derivation project rather than the model, and `glp.base_revision` contains forty zeroes. The 40-character checkpoint revision appears in `controlvector.env.quant_sha256`, despite the field name. It isn't a SHA-256 of the weights. The proxy reports that revision as a constant. Check it against the snapshot the engine actually loaded.
 
-**What would a compatible reader have to implement?** The file declares `project`, default strength 1.0, row multipliers `1,0.65`, `concat` and `relu`. It requests norm preservation through `controlvector.preserve_norm`. On every listed layer the two probes must match the two writes and satisfy $WV^\top=I_2$ within tolerance. Read the full four-stream token, subtract each stored cross-mode bias before ReLU and respect both multipliers and the norm policy. A missing probe, wrong width or layer set, invalid bias or unsupported convention is a refusal to load.
+**What would a compatible reader have to implement?** The file declares `project`, default strength 1.0, row multipliers `1,0.65`, `concat` and `relu`. On every listed layer the two probes must pair with the two writes and satisfy $WV^\top=I_2$ within tolerance. Read the full four-stream token, subtract each stored cross-mode bias before ReLU and respect both multipliers. A missing probe, wrong width or layer set, invalid bias or unsupported convention is a refusal to load.
+
+The file also requests norm preservation through `controlvector.preserve_norm`.
+That's a producer extension, not a `glp.*` rule. I can't infer the
+rescaling algorithm from that flag or assume it matches the example
+above. Before claiming compatibility I'd require the producer's rule
+and a matching implementation. Include the resolved norm policy in the
+prefix identity if it changes the state that gets cached.
 
 Even that checklist leaves an architecture question. At `hc_fold_pre_engram` the paired adapter also needs the attention output writer. What should a 5,120-wide writer do with a 20,480-wide row? The earlier mean-and-broadcast contract supplies no such mapping. Require an explicit contract for the fold, terminal flush and companion; never average the file down or silently omit a site. We have no serving receipt for that combination.
 

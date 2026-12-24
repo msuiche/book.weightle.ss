@@ -1,0 +1,16 @@
+# Where Should I Put the Breakpoint?
+
+Start at position 128 in [two familiar blocks](part-01-foundations/02-residual-stream-and-writers/README.md#one-token-through-llama-and-gpt-oss). Both have 64 query heads. In [Llama](part-03-model-families/23-llama/README.md#231-derive-grouped-query-geometry-from-a-70b-checkpoint) the last query sees 129 positions. In [GPT-OSS](part-03-model-families/24-gpt-oss/README.md#241-alternating-attention-windows-and-cache-accounting) it sees 128. How many does the second program actually process on its next call? Follow the execution loop before trusting the window size.
+
+## Pick the first unexplained value
+
+| Observation | First comparison | Investigation |
+|---|---|---|
+| I can see the write. Where is the sum? | Stop at the next block's entry, then at the terminal flush. Look for a gate still travelling with the write. | [DeepSeek](part-03-model-families/10-deepseek-v4-v41/README.md#the-pending-write), [Qwen](part-03-model-families/11-qwen/README.md#a-return-with-unfinished-work), [GLM](part-03-model-families/12-glm-kimi/README.md#which-state-crosses-the-boundary) |
+| The read is narrower than the state. | Compare the persistent copies before and after changing a temporary read. Check whether the other sublayer reads it too. | [Inkling](part-03-model-families/14-inkling-hy4/README.md#inkling-2-small), [NemoChonk](part-03-model-families/21-nemochonk/README.md#212-trace-mixer-and-shortcut-reads-before-normalization), [Muse](part-03-model-families/22-muse-glimmer/README.md#222-inspect-the-two-skip-additions-and-the-saved-mlp-base) |
+| One breakpoint fires several times. | Hold the token position fixed. Count visits, inspect the cache slot, then check whether a predicted exit skipped any work. | [Mini](part-03-model-families/15-looped-transformers/README.md#investigation-i-address-one-visit), [Nanbeige](part-03-model-families/16-nanbeige/README.md#162-trace-a-physical-layer-to-two-kv-slots), [Ouro](part-03-model-families/17-ouro/README.md#172-predicted-depth-versus-executed-work) |
+| The next device sees a different row. | Inspect the last local addition, the payload at both ends of the transfer and the receiver's first read. | [Hy4](part-03-model-families/18-hy4/README.md#181-immediate-merges-pipeline-transport-and-last-axis-operations), [Kimi K3](part-03-model-families/19-kimi-k3/README.md#the-row-a-stage-actually-sends) |
+| A cold run agrees and a continuation diverges. | Inventory what survives one token. Check recurrent state and short history as well as attention keys. | [Nemotron](part-03-model-families/20-nemotron/README.md#three-state-domains), [DeepSeek](part-03-model-families/10-deepseek-v4-v41/README.md#what-survives-into-decode) |
+| The prompt has changed before the first block. | Compare placeholder positions with the features that actually replaced them. | [Gemma](part-03-model-families/13-gemma-nemotron/README.md#where-the-modalities-meet) |
+
+Use [Appendix A.6](appendices/a-architecture-reference/README.md#a6-model-hook-points) to locate a hook. If someone gives you a file and a score, use [Appendix D](appendices/d-artifact-result-catalog/README.md#d1-four-receipts-three-joins) to check that the worker actually ran that file.

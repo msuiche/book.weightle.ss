@@ -1,7 +1,8 @@
 # Figures and Attribution
 
-The SVG paths below are the canonical artwork. The book can reuse a single
-asset at several relevant points; the figure labels identify its placement.
+The page numbers in print locate each drawing, including its repeated
+uses. In the companion ZIP, search `SOURCES.tsv` for a figure number
+to find its artwork, links and source chapter.
 Architectural figures show logical producer–consumer order unless the caption
 states that they depict physical storage or a recorded trace. “Original”
 means drawn for this manuscript from the cited sources. No figure embeds an
@@ -21,9 +22,11 @@ reads the accompanying tables and writes the diagram in its chapter’s
 | 2.4 | [Routed writer](part-01-foundations/02-residual-stream-and-writers/figures/routed-writer.svg) | Synthetic weighted dispatch and skip. [Editable flow draft](part-01-foundations/02-residual-stream-and-writers/figures/routed-writer.mmd). |
 | 3.1 | [Three timing windows](part-01-foundations/03-measurement-without-distortion/figures/three-clocks.svg) | Illustrative timelines for [Aguiar’s timing protocols](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/results.json). |
 | 3.2 | [Fused add-and-norm traffic](part-01-foundations/03-measurement-without-distortion/figures/fused-add-norm-traffic.svg) | Logical intermediate transfer accounting; no measured GPU traffic. |
+| 3.3 | [From scheduled row to recorded copy](part-01-foundations/03-measurement-without-distortion/figures/decode-replay.svg) | Illustrative two-rank replay. Trace a token's request and position through an all-reduce and a device copy. |
 | 4.2 | [Probe and output head](part-01-foundations/04-direction-as-object/figures/04-probe-vs-output.svg) | [Two-token decoder](part-01-foundations/04-direction-as-object/code/probe_vs_output.py) with independent patches to the same live row. Illustrative. |
 | 9.1 | [Two patches](part-02-control-geometry/09-weight-edits-lora-quantization/figures/two-patches.svg) | Illustrative trace of two fresh calls with a saved weight edit or a one-call activation edit. |
 | 9.3 | [Cost of an activation edit](part-02-control-geometry/09-weight-edits-lora-quantization/figures/asp-cost.svg) | [Rank-one arithmetic](part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-runtime-cost-of-activation-space-programming) on Muse rows. Logical operation count, independent of GPU timing. |
+| 9.4 | [Writer, sum or reader?](part-02-control-geometry/09-weight-edits-lora-quantization/figures/writer-sum-reader.svg) | Original rectangular example. Two edits give identical scores but different inputs to the reader. |
 | 10.1 | [DeepSeek pending FFN write](part-03-model-families/10-deepseek-v4-v41/figures/10-01-pending-ffn-write.svg) | Historical 0731 shape probe, decoder loop and fold sources. [Editable flow draft](part-03-model-families/10-deepseek-v4-v41/figures/10-01-pending-ffn-write.mmd). |
 | 10.3 | [Which producer supplied the row labeled 39?](part-03-model-families/10-deepseek-v4-v41/figures/10-03-fold-labels.svg) | Label each saved row with its producer ID. When the [request starts at 1](part-03-model-families/10-deepseek-v4-v41/README.md#which-layer-supplied-row-zero), the first response still comes from slot 0. |
 | 11.1 | [Qwen return contracts](part-03-model-families/11-qwen/figures/qwen-return-contracts.svg) | Qwen3.8 and Flash-Next vLLM source; the two delayed operations have different operands. |
@@ -74,10 +77,10 @@ figure was drafted in Mermaid. The final artifact is the SVG.
 | Canonical SVG | In-book figures | Origin and attribution |
 |---|---|---|
 | [NemoChonk learned reads](figures/01-nemochonk-wide-residual.svg) | 2.3, 4.1, 11.3, 21.1 | Matt Suiche / Weightless. The SDK reads the mixed row before RMSNorm. |
-| [Muse completed residual](figures/02-muse-post-layer-residual.svg) | 2.2, 13.3, 22.1 | Matt Suiche / Weightless. The first return already includes the saved base. |
+| [Muse completed residual](figures/02-muse-post-layer-residual.svg) | 2.2, 13.2, 22.1 | Matt Suiche / Weightless. The first return already includes the saved base. |
 | [Inkling normalized MLP input](figures/03-inkling-attnres-mlp-input.svg) | 14.2 | Matt Suiche / Weightless. Inkling 2 Small AttnRes only. |
 | [DeepSeek V4.1 two-site contract](figures/04-deepseek-hyperconnections.svg) | 9.2, 10.2 | Matt Suiche / Weightless. The later adapter has two sites. The diagram cannot establish which sites the 1214 comparison exercised. |
-| [Cross-architecture hook sites](figures/05-hook-site-comparison.svg) | 7.1 | Matt Suiche / Weightless. Compare the learned read, the completed residual, the normalized MLP input and the fold in [Chapter 34](part-06-formats-integration-runbooks/34-runtime-integrations/README.md#346-read-the-four-consumers-then-check-replay). |
+| [Two routes to the same read](figures/05-hook-site-comparison.svg) | 7.1 | Original pending-versus-completed return trace. Compare the four [consumer paths](part-06-formats-integration-runbooks/34-runtime-integrations/README.md#346-read-the-four-consumers-then-check-replay). |
 | [Nanbeige architecture](figures/nanbeige-architecture.svg) | 16.1 | Matt Suiche, [*Steering a Loop*](https://weightle.ss/blog/steering-a-loop-control-vectors-meet-the-looped-transformer/), Nanbeige diagram. Optional branches shown are not part of the pinned execution. |
 | [Ouro architecture](figures/ouro-architecture.svg) | 17.1 | Matt Suiche, same [Weightless article, Ouro follow-up](https://weightle.ss/blog/steering-a-loop-control-vectors-meet-the-looped-transformer/#the-day-after-ouro-answers-the-depth-question). Gate drawing is a readout description, not evidence of a short circuit. |
 

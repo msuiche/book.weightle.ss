@@ -60,7 +60,22 @@ The September run had two eight-H200 nodes and a TCP-only interconnect. A no-wei
 | PP2 × TP8, external launcher | Group initialization, loading and graph capture succeeded, but the API variant started competing frontends while only global rank 0 scheduled work; the render smoke never reached a scheduler. The collective **offline** `LLM()` path avoided that ownership mismatch. On its first real request FA3 still rejected `cp_world_size must be positive`: the K3 wrapper called the backend directly and bypassed common lazy initialization. A construction-time initialization for disabled decode-context parallelism resolved the recorded first-forward error. |
 | Same offline path, capture then batched evaluation | Singleton prefills succeeded. Batched evaluation hit an input-address assertion during piecewise replay on a double-buffered input path; copying inputs did not remove it. Evaluation completed with production logging, which does not establish that the debug assertion was satisfied. |
 
-Stages run different global layer intervals. TP splits operators within each stage and combines their results; there is no new expert latent width at the stage boundary. We wrote probe values into buffers inside the forward graph and copied them to the host outside it on TP rank 0 of each stage. For each prompt, join the two records by sequence number, require equal token counts and check that their global layer IDs are disjoint and cover 0–92. All 192 stage records paired this way, giving 96 singleton prefills with FP32 last-row and mean arrays of shape `[93,7168]` each. We stopped after one sampled token. This checks alignment, not decode speed.
+**Which wait could a longer deadline fix?** If one stage is still
+loading weights, the other might eventually meet it at a barrier.
+If one calls a gather while the other waits at that barrier in the
+same group, they can wait all night. [Chapter 31](../../part-05-failure-analysis/31-when-serving-changes-result/README.md#the-worker-that-stops-is-not-necessarily-the-worker-that-failed)
+compares the three boots that let us distinguish those cases.
+
+**Which row did I get back?** Stages run different global layer intervals.
+TP splits operators within each stage and combines their results; there
+is no new expert latent width at the stage boundary. We wrote probe values
+into buffers inside the forward graph and copied them to the host outside
+it on TP rank 0 of each stage. For each prompt, join the two records by
+sequence number, require equal token counts and check that their global
+layer IDs are disjoint and cover 0–92. All 192 stage records paired this
+way, giving 96 singleton prefills with FP32 last-row and mean arrays of
+shape `[93,7168]` each. We stopped after one sampled token. This checks
+alignment, not decode speed.
 
 **Which layers ran?** We fitted each direction from the difference of class means after pooling over prompt positions and masking large coordinates. The peak-to-median activation ratio reached 236.5×. The median cosine between adjacent directions was 0.893, with rotations at multiples of 12. The alignment with the depth blocks does not establish their causal effect. Generation used directions for layers 0–92; the later export omitted layer 0. The capture establishes coverage, not behavioral parity with that export.
 

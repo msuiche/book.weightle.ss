@@ -134,14 +134,17 @@ file offset `8 + 22240 = 22248` onwards for this inspection.
 prefix `model.layers.0.self_attn.` removed. Each row has `dtype=BF16`.
 The last column is my annotation.
 
-| Entry | `shape` | `data_offsets` | What I check |
-|---|---|---|---|
-| `k_proj.weight` | `[512,2880]` | `[749888,3699008]` | Eight groups of 64 outputs |
-| `o_proj.weight` | `[2880,4096]` | `[3704768,27297728]` | Maps the combined heads back to model width |
-| `q_proj.weight` | `[4096,2880]` | `[27305920,50898880]` | 64 groups of 64 outputs |
-| `v_proj.weight` | `[512,2880]` | `[50900032,53849152]` | Same extents as K, separate bytes |
+| Entry | `shape` | Begin | End (exclusive) | What I check |
+|---|---|---:|---:|---|
+| `k_proj.weight` | `[512,2880]` | `749888` | `3699008` | Eight groups of 64 outputs |
+| `o_proj.weight` | `[2880,4096]` | `3704768` | `27297728` | Maps combined heads back to model width |
+| `q_proj.weight` | `[4096,2880]` | `27305920` | `50898880` | 64 groups of 64 outputs |
+| `v_proj.weight` | `[512,2880]` | `50900032` | `53849152` | Same extents as K, separate bytes |
 
-The interval for K includes its left endpoint and excludes its right.
+The two numbers in `data_offsets` give a half-open interval.
+In the companion's `SOURCES.tsv`, look up *Read the first shard header*
+to find the exact object. The configuration, index and reference code
+are under *Find the decoder in the checkpoint*.
 Subtract: `3699008 − 749888 = 2949120` bytes. Multiply:
 `512 × 2880 × 2 = 2949120` bytes. The shape prediction checks out.
 Where would a hex editor find the first weight? The offsets count

@@ -32,25 +32,11 @@ file, and decide which claims the evidence supports.
 
 ## Reading paths
 
-**New to model internals?** Start with [Concepts and tools](part-01-foundations/01-checkpoint-anatomy/README.md#concepts-and-tools),
-then follow the first token and its cache through Chapters 1–3. Keep
-[Appendix E](appendices/e-glossary/README.md) open when a trace names an
-object you don't recognize: each entry starts with what you can observe
-and points to an explanation or experiment.
-
-- **Follow one token:** 1–3 → 23–24 → 11–12 → 15–17 → 27. Trace attention, routing,
-  repeated layers, cache state and speculative decoding.
-- **Change one value:** 4–9 → 25 → 10 → 18–22 → 26–30. Predict a change,
-  instrument it, test a competing explanation, and account for side effects.
-- **Inspect a deployed system:** 13–14 → 23–24 → 31–35 → 36–37 → [SuperSONIC](EPILOGUE.md).
-  Follow the same model through optimization, data provenance, deployment
-  and an action that somebody must authorize.
-- **Follow a behavior vector into a runtime:** [Which vector?](part-01-foundations/04-direction-as-object/README.md#what-kind-of-vector-is-this)
-  → [Persona and traits](part-02-control-geometry/05-contrast-design/README.md#persona-and-trait-vectors)
-  → [Scoring behavior](part-04-behavioral-validation/25-scoring-behavior/README.md)
-  → [GLP format](part-06-formats-integration-runbooks/33-glp-file-format/README.md).
-  Separate the measured trait, the operation, the on-disk contract and the
-  dispatch a backend actually performs.
+Start with [How to Use This Book](GUIDE.md#choose-a-first-investigation).
+The core route follows one token, then one change to the computation.
+Use the [architecture map](MAP.md) to pick a model by the question you're
+trying to answer. The [field lab](LAB.md) follows the same change from
+a checkpoint on your own machine to an independently read GLP file.
 
 ## Working through an experiment
 
@@ -127,6 +113,8 @@ compares those operations across model families.
 
 ### [7. Hook Sites: What Does the Next Instruction Read?](part-02-control-geometry/07-hook-sites/README.md)
 
+[Optional CPU lab: instrument a GPT-2 block](part-02-control-geometry/07-hook-sites/README.md#follow-a-gpt-2-block-into-layernorm) · [Unfamiliar return challenge](part-02-control-geometry/07-hook-sites/README.md#an-unfamiliar-return)
+
 - [7.1 Four worked hook contracts](part-02-control-geometry/07-hook-sites/README.md#four-worked-hook-contracts)
 - [7.2 Fused add-and-norm write-back](part-02-control-geometry/07-hook-sites/README.md#fused-add-and-norm-write-back)
 - [7.3 When the same hook name needs a different breakpoint](part-02-control-geometry/07-hook-sites/README.md#when-the-same-hook-name-needs-a-different-breakpoint)
@@ -144,6 +132,8 @@ compares those operations across model families.
 
 ### [9. Weight Edits, LoRA, and Quantization](part-02-control-geometry/09-weight-edits-lora-quantization/README.md)
 
+[Hooks, intervention systems and GLP](part-02-control-geometry/09-weight-edits-lora-quantization/README.md#what-does-a-hook-give-me) · [Writer, sum or reader?](part-02-control-geometry/09-weight-edits-lora-quantization/README.md#which-side-of-the-matrix)
+
 - [9.1 Weight-space and activation-space programming](part-02-control-geometry/09-weight-edits-lora-quantization/README.md#weight-space-and-activation-space-programming)
 - [9.2 What can be baked into one writer?](part-02-control-geometry/09-weight-edits-lora-quantization/README.md#what-can-be-baked-into-one-writer)
 - [9.3 Hold the gates still before taking them outside the sum](part-02-control-geometry/09-weight-edits-lora-quantization/README.md#hold-the-gates-still-before-taking-them-outside-the-sum)
@@ -156,7 +146,7 @@ compares those operations across model families.
 
 ## Part III — Model-Family Internals
 
-**14 families and one comparative chapter.** Use [Appendix A](appendices/a-architecture-reference/README.md)
+[Where Should I Put the Breakpoint?](MAP.md) · **14 families and one comparative chapter.** Use [Appendix A](appendices/a-architecture-reference/README.md)
 to match the model on disk to the decoder in memory. [Chapter 15](part-03-model-families/15-looped-transformers/README.md)
 compares three models in which one layer executes more than once per token.
 
@@ -409,7 +399,7 @@ a second request inherits.
 - [35.7 Separate artifact trust from request-state trust](part-06-formats-integration-runbooks/35-production-runbooks-trust-boundaries/README.md#357-separate-artifact-trust-from-request-state-trust)
 - [35.8 Authorization, audit, and the safe state](part-06-formats-integration-runbooks/35-production-runbooks-trust-boundaries/README.md#358-authorization-audit-and-the-safe-state)
 
-**[The Field Lab: Follow One Edit](LAB.md).** Train a small model on a CPU, trace the wrong label to a particular read, then hand the GLP file to Chapter 33’s reader. Compare three request policies on the same file.
+**[The Field Lab: Follow One Edit](LAB.md).** Train a small model on a CPU, trace a wrong label to a particular read and compare three policies on the same GLP file. [Hand the frozen files to an independent consumer](LAB.md#hand-the-files-to-a-second-reader), then [test the procedure on another family](LAB.md#reserve-a-different-family).
 
 ## Part VII — Post-Training and Compression
 
@@ -486,7 +476,7 @@ changed. External case study, independent of the Weightless experiments.
 
 [D.3 Runtime configurations](appendices/d-artifact-result-catalog/README.md#which-computation-ran) · [results by experiment](appendices/d-artifact-result-catalog/README.md#which-results-survived-review)
 
-### [E. Glossary at the Breakpoint](appendices/e-glossary/README.md)
+### [E. Diagnostic Lookup at the Breakpoint](appendices/e-glossary/README.md)
 
 - [E.1 Find the next observation](appendices/e-glossary/README.md#find-the-next-observation)
 - [E.2 The detector changes its mind](appendices/e-glossary/README.md#the-detector-changes-its-mind)
@@ -535,6 +525,15 @@ with the path to that checkout. When building
 from a source archive without `.git`, set `BOOK_REVISION` to the full
 commit SHA, one space and its ISO 8601 committer timestamp with time zone.
 The publishing workflow supplies that value from the triggering commit.
+
+The `print-1` lightweight tag pins the first printing. Leave it in place:
+the printed QR resolves to `read.html#<12-character-revision>`. When
+`main` advances, CI rebuilds the tagged companion separately and keeps
+that download alongside the current examples. To preview both locally,
+run `python3 -B tools/examples.py /path/to/print-1.zip` in the tagged
+checkout, then set `BOOK_PRINT_ARCHIVE` to that ZIP when generating
+`read.html` in the newer checkout. `SOURCES.tsv` maps readings to their
+sources. Check extracted files with `shasum -a 256 -c SHA256SUMS`.
 
 On macOS, install BasicTeX or MacTeX and the command-line tools below.
 The layout uses macOS fonts, including Avenir Next, Baskerville, Menlo,

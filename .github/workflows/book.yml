@@ -22,6 +22,16 @@ jobs:
           tar -xzf "$RUNNER_TEMP/source.tar.gz" --strip-components=1
           committed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.committer.date)
           echo "BOOK_REVISION=$GITHUB_SHA $committed" >> "$GITHUB_ENV"
+          # The paper QR points to the first printing even after main advances.
+          if [ "$GITHUB_REPOSITORY" = msuiche/book.weightle.ss ]; then
+            pin=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/print-1" --jq '.[] | select(.ref == "refs/tags/print-1") | .object.sha')
+            if [ -n "$pin" ] && [ "$pin" != "$GITHUB_SHA" ]; then
+              when=$(gh api "repos/$GITHUB_REPOSITORY/commits/$pin" --jq .commit.committer.date)
+              mkdir "$RUNNER_TEMP/printing"
+              gh api "repos/$GITHUB_REPOSITORY/tarball/$pin" | tar -xz --strip-components=1 -C "$RUNNER_TEMP/printing"
+              echo "PRINT_REVISION=$pin $when" >> "$GITHUB_ENV"
+            fi
+          fi
       - name: Check the manuscript and build both static editions
         run: |
           if ! command -v pandoc >/dev/null; then
@@ -30,6 +40,11 @@ jobs:
           fi
           python3 -I tools/audit_manuscript.py
           python3 -B interactive/site.py --export
+          if [ -n "${PRINT_REVISION:-}" ]; then
+            export BOOK_PRINT_ARCHIVE="$RUNNER_TEMP/print-1.zip"
+            BOOK_REVISION="$PRINT_REVISION" python3 -B "$RUNNER_TEMP/printing/tools/examples.py" "$BOOK_PRINT_ARCHIVE"
+            echo "BOOK_PRINT_ARCHIVE=$BOOK_PRINT_ARCHIVE" >> "$GITHUB_ENV"
+          fi
           python3 -B tools/reading_html.py
           test -s interactive/dist/index.html
           test -s interactive/dist/read.html

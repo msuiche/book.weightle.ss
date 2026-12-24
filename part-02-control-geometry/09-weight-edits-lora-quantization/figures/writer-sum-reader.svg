@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 366" width="860" height="366" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#1F2328">
+  <title id="title">Where did the first channel disappear?</title>
+  <desc id="desc">A two-by-three writer emits (4, 2). Removing its first channel before adding the carry (3, 5) leaves a reader input of (3, 7) and scores (3, 7, −4). Removing it after addition gives (0, 7) and scores (0, 7, −7). Folding removal into the three-by-two reader gives those same scores from the unmodified input (7, 7).</desc>
+  <rect x="14" y="10" width="5" height="25" rx="2" fill="#0969DA"/>
+  <text x="31" y="31" font-size="24" font-weight="700">Where did the first channel disappear?</text>
+  <text x="16" y="62" font-size="17" fill="#59636E">W writes two channels from three inputs. R reads both channels and their difference.</text>
+  <g font-weight="700" font-size="17" fill="#59636E">
+    <text x="16" y="100">Edit site</text>
+    <g text-anchor="middle">
+      <text x="204" y="100">Write</text>
+      <text x="326" y="100">Add carry</text>
+      <text x="460" y="100">Reader input</text>
+      <text x="609" y="100">Reader</text>
+      <text x="773" y="100">Scores</text>
+    </g>
+  </g>
+  <g fill="none" stroke="#59636E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M272 160H381 M374 154L381 160L374 166 M528 150H562 M555 144L562 150L555 156 M657 150H700 M693 144L700 150L693 156" data-step="0"/>
+    <path d="M272 228H381 M374 222L381 228L374 234 M528 218H562 M555 212L562 218L555 224 M657 218H700 M693 212L700 218L693 224" data-step="1"/>
+    <path d="M272 296H381 M374 290L381 296L374 302 M528 286H562 M555 280L562 286L555 292 M657 286H700 M693 280L700 286L693 292" data-step="2"/>
+  </g>
+  <g fill="none" stroke-width="2.4">
+    <rect x="143" y="121" width="122" height="57" rx="7" stroke="#0969DA" data-step="0"/>
+    <rect x="399" y="189" width="122" height="57" rx="7" stroke="#72519A" data-step="1"/>
+    <rect x="570" y="257" width="78" height="57" rx="7" stroke="#1A7F37" data-step="2"/>
+  </g>
+  <g font-weight="700">
+    <text x="16" y="156" fill="#0969DA">Writer</text>
+    <text x="16" y="224" fill="#72519A">Sum</text>
+    <text x="16" y="292" fill="#1A7F37">Reader</text>
+  </g>
+  <g text-anchor="middle">
+    <text x="204" y="142" fill="#0969DA" font-size="16" font-weight="700">Pw</text>
+    <text x="204" y="166">(0, 2)</text>
+    <text x="204" y="224">(4, 2)</text>
+    <text x="204" y="292">(4, 2)</text>
+    <g font-size="17" fill="#59636E">
+      <text x="326" y="149">+ (3, 5)</text>
+      <text x="326" y="217">+ (3, 5)</text>
+      <text x="326" y="285">+ (3, 5)</text>
+    </g>
+    <text x="460" y="156">(3, 7)</text>
+    <text x="460" y="210" fill="#72519A" font-size="16" font-weight="700">P(r + w)</text>
+    <text x="460" y="234">(0, 7)</text>
+    <text x="460" y="292">(7, 7)</text>
+    <text x="609" y="156">R</text>
+    <text x="609" y="224">R</text>
+    <text x="609" y="292" fill="#1A7F37" font-weight="700">RP</text>
+    <text x="773" y="156">(3, 7, −4)</text>
+    <text x="773" y="224">(0, 7, −7)</text>
+    <text x="773" y="292">(0, 7, −7)</text>
+  </g>
+  <path d="M831 208H842V302H831" fill="none" stroke="#1A7F37" stroke-width="2" data-step="3"/>
+  <text x="460" y="349" text-anchor="middle" fill="#72519A" font-size="17" font-weight="700">Different inputs</text>
+  <text x="773" y="349" text-anchor="middle" fill="#1A7F37" font-size="17" font-weight="700">Same scores</text>
+</svg>

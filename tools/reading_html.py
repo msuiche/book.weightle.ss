@@ -2,10 +2,12 @@
 from base64 import b64encode
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 from urllib.parse import unquote, urlsplit
+from zipfile import ZipFile
 
 from audit_manuscript import ROOT, SUPPLEMENTS, walk
 from examples import exercise_archive
@@ -35,6 +37,26 @@ def illustrate(match):
         return match[0]
     return (f'<span class="diagram manual" tabindex="0" title="Hover or focus to trace this diagram">'
             f'{match[0]}{art}</span>')
+
+
+def downloads():
+    """Give the printed QR a permanent target when the web edition advances."""
+    def link(version, data, label):
+        payload = b64encode(data).decode('ascii')
+        return (f'<p id="{version}"><a download="Model-Internals-examples-{version}.zip" '
+                f'href="data:application/zip;base64,{payload}">{label} ({version}, ZIP)</a></p>')
+
+    current = revision_label().split()[0]
+    html = '<div id="examples">' + link(current, exercise_archive(), 'Download the examples and field lab')
+    frozen = os.environ.get('BOOK_PRINT_ARCHIVE')
+    if frozen:
+        with ZipFile(frozen) as archive:
+            version = archive.read('REVISION.txt').decode().split()[0]
+            if not re.fullmatch('[0-9a-f]{12}', version):
+                raise ValueError('Invalid print companion revision')
+        if version != current:
+            html += link(version, Path(frozen).read_bytes(), 'Download the first printing’s companion')
+    return html + '</div>'
 
 
 def render():
@@ -83,11 +105,7 @@ def render():
         body = re.sub(r'<img src="(book/[\w./-]+\.svg)"[^>]*>', illustrate, body)
         heading = '<h1>Foreword</h1>' if key == 'foreword' else ''
         if key == 'guide':
-            version = revision_label().split()[0]
-            data = b64encode(exercise_archive()).decode('ascii')
-            body += (f'<p id="examples"><a download="Model-Internals-examples-{version}.zip" '
-                     f'href="data:application/zip;base64,{data}">Download the examples and field lab '
-                     f'({version}, ZIP)</a></p>')
+            body += downloads()
         sections.append(f'<article id="{section}">{heading}{body}<a href="#contents">Contents ↑</a></article>')
     head = HEAD.replace('<!-- book revision -->', revision_label()).replace('</head>', STYLE + '</head>')
     return head + '\n'.join(contents) + '</nav>\n' + '\n'.join(sections) + '</main></body></html>\n'
@@ -111,6 +129,7 @@ nav strong{margin-top:1rem;color:#146846}article{margin:4rem 0;border-top:1px so
 img{max-width:100%;height:auto}table,pre,math[display=block]{display:block;overflow:auto}table{border-collapse:collapse;font:90%/1.45 system-ui}
 th,td{border-bottom:1px solid #cccac0;padding:.6rem;vertical-align:top;text-align:left;min-width:7rem}
 caption{font-weight:600;color:#146846;text-align:left;padding:.4em 0}
+#examples p:target{padding:.65em;border-left:4px solid #146846;background:#e1eadf}
 code{font-size:.88em}pre{padding:1rem;background:#eae8df}figure{margin:1rem 0}
 code .kw,code .op{color:#993653}code .st{color:#116636}code .dv,code .fl,code .bu{color:#095aa8}code .co{color:#58616b}
 </style></head><body><main><h1>Model Internals</h1>

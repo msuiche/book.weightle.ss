@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 464" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1F2328">
+  <title id="title">Where did the callback go?</title>
+  <desc id="desc">At capture a Python hook enqueues a device copy. At decode step 18 row 1 belongs to request A, position 3. Each rank replays a cache update, attention and projection. An all-reduce sums the two partial rows. Adding the skip gives 14, 26. The recorded copy saves this row without another Python callback.</desc>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">Where did the callback go?</text>
+  <g>
+    <text x="16" y="70" fill="#72519A" font-weight="700">Capture</text>
+    <text x="151" y="70">The hook queues a device copy. The graph records that operation.</text>
+  </g>
+  <path d="M14 88H746" stroke="#B2BEC9" data-step="0"/>
+  <g>
+    <text x="16" y="120" fill="#0969DA" font-weight="700">Decode · 18</text>
+    <text x="151" y="120">Row 0: B at 8</text>
+    <rect x="282" y="97" width="263" height="34" rx="5" stroke="#0969DA" stroke-width="2" fill="none" data-step="1"/>
+    <text x="414" y="120" text-anchor="middle" fill="#0969DA" font-weight="700">Row 1: A at 3, input ID 21</text>
+    <path d="M414 132V151 M408 145L414 151L420 145" fill="none" stroke="#0969DA" stroke-width="2"/>
+  </g>
+  <rect x="15" y="154" width="730" height="238" rx="8" stroke="#59636E" stroke-dasharray="6 5" stroke-width="1.5" fill="none"/>
+  <text x="31" y="181" font-weight="700">Graph replay</text>
+  <text x="160" y="181" fill="#59636E">Follow row 1 on both ranks. No Python hook runs here.</text>
+  <g>
+    <g fill="none" stroke="#286D73" stroke-width="2">
+      <rect x="103" y="198" width="247" height="57" rx="5" data-step="2"/>
+      <rect x="103" y="268" width="247" height="57" rx="5" data-step="2"/>
+      <path d="M350 226H386 M380 220L386 226L380 232 M350 296H386 M380 290L386 296L380 302"/>
+    </g>
+    <g fill="#286D73" font-weight="700">
+      <text x="31" y="232">Rank 0</text>
+      <text x="31" y="302">Rank 1</text>
+    </g>
+    <g text-anchor="middle">
+      <text x="226" y="220">Append K,V at 3</text>
+      <text x="226" y="243">Attend and project → [1, 2]</text>
+      <text x="226" y="290">Append K,V at 3</text>
+      <text x="226" y="313">Attend and project → [3, 4]</text>
+    </g>
+  </g>
+  <g>
+    <g fill="none" stroke="#0969DA" stroke-width="2">
+      <rect x="390" y="198" width="130" height="127" rx="5" data-step="3"/>
+      <path d="M520 261H553 M547 255L553 261L547 267" data-step="3"/>
+      <rect x="557" y="198" width="168" height="127" rx="5" data-step="3"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="455" y="238" font-weight="700">All-reduce</text>
+      <text x="455" y="267" fill="#0969DA" font-weight="700">[4, 6]</text>
+      <text x="455" y="295">on each rank</text>
+      <text x="641" y="238" font-weight="700">Add the skip</text>
+      <text x="641" y="267">[4, 6] + [10, 20]</text>
+      <text x="641" y="295" fill="#0969DA" font-weight="700">[14, 26]</text>
+    </g>
+  </g>
+  <g>
+    <path d="M641 325V344 M635 338L641 344L647 338" stroke="#1A7F37" stroke-width="2" fill="none"/>
+    <text x="31" y="370" fill="#1A7F37" font-weight="700">Recorded copy</text>
+    <text x="174" y="370">On rank 0, write [14, 26] to probe row 1.</text>
+    <rect x="557" y="349" width="168" height="30" rx="5" fill="none" stroke="#1A7F37" stroke-width="2" data-step="4"/>
+    <text x="641" y="370" text-anchor="middle" fill="#1A7F37" font-weight="700">Probe row 1</text>
+  </g>
+  <g>
+    <path d="M641 380V409 M635 403L641 409L647 403" stroke="#1A7F37" stroke-width="2" fill="none" data-step="5"/>
+    <text x="16" y="435" fill="#1A7F37" font-weight="700">After replay</text>
+    <text x="151" y="435">Wait for the copy. Join row 1 to A at position 3 before reuse.</text>
+  </g>
+</svg>

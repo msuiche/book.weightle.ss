@@ -77,7 +77,7 @@ Suppose the camera loses sight of the handle or a person enters the workspace. W
 
 I can point to step 61 in the old plan and check the controller trace to see whether the robot took it. I have no such trace for my own curiosity. In the [preface](PREFACE.md) I asked, “How do I count the ones I’ve stopped asking?”
 
-A service could have a perfect record of my questions and still miss half of [the comparison in Chapter 28](part-04-behavioral-validation/28-domain-transfer-closed-services/README.md#the-survey-without-the-probe). If I give up after the first country, who knows I meant to ask about a second?
+A service could have a perfect record of my questions and still miss half of [the comparison in Chapter 28](part-04-behavioral-validation/28-domain-transfer-closed-services/README.md#country-labels-are-paired-stimuli-not-population-estimates). If I give up after the first country, who knows I meant to ask about a second?
 
 For that experiment I can write down both countries and my question before opening the chat. If I get a lecture on critical thinking halfway through, I still have the other half of my experiment in front of me. I can ask the question as written, try a model I control, or go back to the historical sources. I might change my mind about the comparison. I'd like to know what made me change it.
 

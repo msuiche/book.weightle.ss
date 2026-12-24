@@ -1,4 +1,4 @@
-# Appendix E. Glossary at the Breakpoint
+# Appendix E. Diagnostic Lookup at the Breakpoint
 
 The [glossary](../../GLOSSARY.md) defines the terms. If the model just
 did something you didn’t expect, start with the observation. Each case

@@ -45,6 +45,13 @@ from fictional marks. Grade the two parts separately. The word
 
 ## Five replies before scoring
 
+**Field lab · Blind grading.** Cover the column names of `pairs.tsv`
+in [the score stage](../../LAB.md#score) and mark each answer against
+the requested label. Which column changed all the target delimiters
+and broke a protected one? If several columns fit, what else would
+you need to see to distinguish the interventions? Keep the key until
+you've recorded your judgments.
+
 **Illustrative records.** I wrote these five completions so you can
 inspect the whole string. None comes from the Qwen archive. Use one
 request throughout: “Write a Python function `total(xs)` that returns

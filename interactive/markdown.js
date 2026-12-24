@@ -64,6 +64,7 @@ function order(text) {
       if (href === 'EPILOGUE.md') add('epilogue', 'Epilogue', href);
       if (inline.content.startsWith('Part VII ')) add('lab', part, 'LAB.md');
       part = /^(Part [IVX]+ — |Appendices$)/.test(inline.content) ? inline.content : null;
+      if (part?.startsWith('Part III ')) add('map', part, 'MAP.md');
     } else if (part && token.tag === 'h3' && href) {
       const match = href.match(/^(part-[^/]+|appendices)\/(\d+|[a-e])-[^/]+\/README\.md$/);
       if (!match) throw new Error('Unexpected chapter path: ' + href);

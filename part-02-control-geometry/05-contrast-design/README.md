@@ -27,6 +27,13 @@ Keep each question with its rewrites, translations and sampled replies. Fit on o
 
 ## Move the breakpoint, not just the classifier
 
+**Join the evidence first.** A prompt produces eight answers. A grader
+returns eight verdicts. Join on the prompt alone and you can manufacture
+64 observations, even though the model answered only eight times.
+I give each generation an ID and use it to find its own verdict. Then
+I ask how many distinct prompts survived. [Appendix D.1](../../appendices/d-artifact-result-catalog/README.md#d1-four-receipts-three-joins)
+takes that question back through the worker to the file it loaded.
+
 The label *hedging* can be attached to a prompt because some of its sampled responses hedge; to a response prefix because its continuation will hedge; or to a finished response because it contains a caveat. These are three different prediction problems. A post-response probe gets to see what the prefill probe was being asked to predict. In a decoder, the residual row at position $t$ has read the prefix through $t$; the next token comes after that row's execution. A row measured after the first caveat is consequently a poor test of whether the model made the distinction before it began the caveat.
 
 **Archived observation.** In September 2026 we moved the breakpoint. On

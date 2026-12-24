@@ -206,10 +206,11 @@ logit processing in both arms. One useful direction is
 
 $$
 D(s)=D_{\mathrm{KL}}(p(\cdot\mid s)\Vert q(\cdot\mid s))
-=\sum_{v\in V}p(v\mid s)\bigl[\ln p(v\mid s)-\ln q(v\mid s)\bigr],
+=\sum_{v:\,p(v\mid s)>0}p(v\mid s)\bigl[\ln p(v\mid s)-\ln q(v\mid s)\bigr],
 $$
 
-where $V$ is the set of token IDs. This is in nats. It is nonnegative,
+where the sum covers every token ID the reference can emit. This
+set is the **support** of the reference. KL in nats is nonnegative,
 asymmetric, zero for equal distributions, and infinite if the candidate
 assigns zero probability to a token the reference can emit. Reversing the KL
 asks a different question. Log-probabilities for only the emitted token or a
@@ -231,14 +232,27 @@ if present. Replay the identical IDs and attention mask under both models.
 For a single unpadded sequence let `cut` be the first continuation index
 and `end` the exclusive end. Compare `logits[0, cut - 1:end - 1]`: the
 first row predicts the first reference token, the last predicts the last
-reference token, and none predicts a prompt token. Take FP32 `log_softmax`
-over the vocabulary for each row, then sum `exp(logp) * (logp - logq)`
-over tokens in the vocabulary. Sum those row scores across the panel and
+reference token, and none predicts a prompt token. For **finite logits**
+in both runs, take FP32 `log_softmax` over the vocabulary for each row.
+With finite log probabilities, sum `exp(logp) * (logp - logq)` over the
+vocabulary. Sum those row scores across the panel and
 divide by the total number of scored positions. A 128-token continuation
 gets 64 times the weight of a two-token one. If the server accepts several
 stop IDs or strings, trimming at one tokenizer EOS doesn't reproduce its
 stopping rule. This measures reference-path fidelity in a Transformers
 forward pass, not equivalence of production vLLM decodes.
+
+**What if a grammar forbids `off`?** A hard mask can set a logit to
+negative infinity. Normalize each row over its allowed tokens first.
+A row with no allowed token has no distribution to compare. If stock
+forbids `off`, it never draws it. Exclude that entry **before**
+subtracting log probabilities, even if both runs forbid it. Otherwise
+I can get `0 * (-inf)` or `-inf - (-inf)` and lose the whole row to
+a NaN. If stock allows `off` but the candidate forbids it, the row KL
+is **infinite**. Dropping that token from both rows would hide exactly
+the change I wanted to measure. Check the mask or log probabilities
+before exponentiating: rounding a tiny probability to zero doesn’t
+make the token impossible.
 
 Aguiar's RTX 5090 study used teacher forcing on nine documents. Exponentiate
 the mean negative log probability of the actual next tokens and you get
@@ -261,13 +275,30 @@ active dose.
 branches A and B the same first-step probabilities, 0.75 and 0.25. Both
 also agree on what follows A. Only the distribution after B moves.
 
+Here `p` and `q` are already normalized probability rows in the same
+token order. A zero means a truly impossible token. Compare the last
+two checks: the same two distributions exchange roles.
+
 ```python
-from math import log
+from math import inf, log
 
 
 def kl(p, q):
-    return sum(pi * log(pi / qi) for pi, qi in zip(p, q))
+    total = 0.0
+    for pi, qi in zip(p, q, strict=True):
+        if pi == 0:
+            continue
+        if qi == 0:
+            return inf
+        total += pi * (log(pi) - log(qi))
+    return total
 
+
+forced = (1.0, 0.0)
+fair = (0.5, 0.5)
+assert kl(forced, forced) == 0.0
+assert kl(forced, fair) == log(2)
+assert kl(fair, forced) == inf
 
 first = (0.75, 0.25)
 at_start = kl(first, first)

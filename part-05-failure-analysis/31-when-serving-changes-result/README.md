@@ -156,8 +156,9 @@ attributing an answer change to precision.
 
 ## The worker that stops is not necessarily the worker that failed
 
-Under tensor parallelism, ranks each take part in the same layer. The
-implementation partitions matrices or heads and then communicates partial
+Here a **rank** identifies a worker in a group. Under tensor parallelism
+the workers take part in the same layer. The implementation partitions
+matrices or heads and then communicates partial
 results, for example with a reduction. Under pipeline parallelism, stages
 own different layers and pass their activations across a boundary. Expert
 parallelism adds token dispatch and return traffic to expert owners. A
@@ -166,12 +167,18 @@ which entered a different collective or finished loading later. A larger
 timeout changes the time to receive a failure report; it cannot reconcile
 a different operation sequence.
 
-The [Kimi K3 case](../../part-03-model-families/19-kimi-k3/README.md) kept
-collective traces from a two-node TP16 lane that did not start correctly.
-The order and participants at the divergent initialization path pointed
-to different collective sequences, not just slow networking. Moving to
-PP2 with TP8 within each node changed the communication pattern. Compare
-three successive boots:
+**Follow one timeout.** In the first [Kimi K3 startup attempt](../../part-03-model-families/19-kimi-k3/README.md#when-the-distributed-engine-stops-making-progress),
+the error named an expert-parallel group. Before changing the network,
+find the **381-byte** message in Chapter 19’s table. Which eight ranks
+were still waiting for it? What was the other node doing? Then follow
+the remaining three rows. At what point could we load the weights?
+At what point could we actually schedule a request?
+
+Ranks 8–15 were waiting in a CPU broadcast while node 0 had moved on
+to creating other groups. The expert-parallel timeout came later.
+Splitting the model into two pipeline stages with eight tensor-parallel
+workers on each node let us load the weights. It also changed which
+calls had to agree across the network. Compare three successive boots:
 
 - **Boot 7:** all 16 workers loaded weights, then progress stopped. Full
   graph capture was suspected; the silence alone didn't establish it.

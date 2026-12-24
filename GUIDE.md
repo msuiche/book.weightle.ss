@@ -4,19 +4,23 @@ If you're comfortable in a debugger and have never trained a model, start with a
 
 ## Choose a first investigation
 
-**Follow a token.** Start with Chapters 1–3. Then take a short detour to the first sections of [Llama](part-03-model-families/23-llama/README.md#231-derive-grouped-query-geometry-from-a-70b-checkpoint) and [GPT-OSS](part-03-model-families/24-gpt-oss/README.md#241-alternating-attention-windows-and-cache-accounting). In one, predict the width of a key. In the other, count the keys a query can see and compare that with the work the program does. Read Chapters 4–9 with those two decoders in mind. You'll have a familiar machine to compare with the four streams in Chapter 10.
+**Core route.** Read Chapters 1–3 with the [field lab](LAB.md) open. Stop after its checkpoint and trace stages. Compare [Llama](part-03-model-families/23-llama/README.md#231-derive-grouped-query-geometry-from-a-70b-checkpoint) and [GPT-OSS](part-03-model-families/24-gpt-oss/README.md#241-alternating-attention-windows-and-cache-accounting) before the four streams of Chapter 10. In one, predict the width of a key. In the other, count the keys a query can see and compare that with the work the program does. Take the same shipping label through Chapters 4–9. Predict which word will change, then look for the first wrong copy.
 
-**Investigate a behavior.** Work through the two consumers in Chapter 4, then read [the opening of Chapter 25](part-04-behavioral-validation/25-scoring-behavior/README.md#what-did-the-reply-actually-do) before choosing a contrast in Chapter 5. Write down what would count as an answer. Chapters 6–8 take you from a measured difference to a controlled change. Use Chapters 26–28 to test what else changed. If the evidence disagrees, start with the symptom in [Appendix E](appendices/e-glossary/README.md).
+**Before interpreting a score**, try [the five replies in Chapter 25](part-04-behavioral-validation/25-scoring-behavior/README.md#five-replies-before-scoring). Write down what counts as an answer before choosing a contrast in Chapter 5. Use Chapters 26–28 to test what else changed. When observations disagree, [Figure 29.1](part-05-failure-analysis/29-when-direction-is-wrong/README.md#which-breakpoint-comes-next) tells you which breakpoint to try next.
 
 **Implement an activation-space program.** Read Chapters 7 and 9 together. Pick a value whose next reader you can name. Use Chapters 32–33 to follow the bytes in a Weightless GLP file to that value. In Chapters 34–35, run a second request beside the first and decide what the two can safely share. Chapters 36–37 revisit the decision when the alternative is to change the weights or remove part of the network.
 
-**Look up a model.** [Appendix A](appendices/a-architecture-reference/README.md#a6-model-hook-points) identifies the tensor and its consumer. [Appendix B](appendices/b-glp-compatibility/README.md#runtime-feature-matrix) distinguishes what a runtime reads from what anyone has seen it execute. The [subject index](SUBJECT.md) also works backwards from a symptom such as a missing row or a repeated breakpoint.
+**Optional investigations.** Use the [Part III map](MAP.md) to choose a model by the puzzle it poses. [Appendix A](appendices/a-architecture-reference/README.md#a6-model-hook-points) identifies the tensor and its consumer. [Appendix B](appendices/b-glp-compatibility/README.md#runtime-feature-matrix) distinguishes what an engine reads from what anyone has seen it execute. Look up a term in the [glossary](GLOSSARY.md), a symptom in [Appendix E](appendices/e-glossary/README.md), or a topic in the [subject index](SUBJECT.md).
 
 ## Set up the workbench
 
 The **paper** exercises need a pencil. For the **CPU** examples use Python 3.10 or newer. The **local model** in the [field lab](LAB.md) trains from the supplied examples with NumPy. No pretrained weights, credentials or GPU are required. The **advanced** investigations use named checkpoints and engines; check the chapter's hardware and evidence limits before downloading anything.
 
-Extract `Model-Internals-examples.zip` from the reading PDF's attachments, or visit [book.weightle.ss/read.html#examples](https://book.weightle.ss/read.html#examples) for the web edition's download. Keep the directories together. Compare `REVISION.txt` with the revision beneath *First Edition*. For a print copy, the same commit identifies the source in the [book repository](https://github.com/msuiche/book.weightle.ss). A later web edition may contain different measurements or code.
+Scan the code on the back of the title page for the print companion, extract `Model-Internals-examples.zip` from the PDF attachments, or download the current web edition's examples:
+
+[book.weightle.ss/read.html#examples](https://book.weightle.ss/read.html#examples)
+
+Compare `REVISION.txt` with the identifier under *First Edition*. Keep the directories intact. `SOURCES.tsv` lists links by section, table and figure; `SHA256SUMS` identifies the files. The ZIP includes the reading sources and exercises. No repository account is required.
 
 From the extracted directory, create an environment and run the first stage:
 
@@ -28,6 +32,8 @@ python3 part-01-foundations/01-checkpoint-anatomy/code/field_lab.py --through ch
 ```
 
 On Windows, activate with `.venv\Scripts\Activate.ps1` in PowerShell and use `python` in the environment. Paths beginning with `part-` start at the book root. For a command beginning with `code/`, first enter the directory of the chapter that gives it. Work on a copy if you plan to regenerate figures.
+
+**Try a real decoder.** The optional [GPT-2 exercise in Chapter 7](part-02-control-geometry/07-hook-sites/README.md#follow-a-gpt-2-block-into-layernorm) uses PyTorch and Transformers in its own Python 3.12 environment. Fetch the dependencies once. You can then inspect the block return, change a single row and verify the next read offline, without fetching weights.
 
 ## What can I check for myself?
 

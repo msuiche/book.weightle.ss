@@ -1,10 +1,40 @@
 # 6. What a Probe Can Prove
 
-On December 18, 2026, we got 32 replies from an edited [NemoChonk Nano](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/blob/734979ee6f2e51b194a223139ce58b00f7a6dde2/params.json). All 32 stopped normally. A string search found no refusals. A judge reading for meaning counted **18 answers and 14 deflections**.
+I’ve found a probe that gets every example right. If I change the
+value it reads, will I change the answer?
 
-We had fitted that edit using the mean residual row over the prompt tokens. On held-out rows, the two groups' scores separated **37.4×** as far as they did when we randomly reassigned the labels and fitted again. Using just the last prompt token gave **39.9×**. Both numbers are medians across 40 blocks. Neither test examined a single word of the 32 replies.
+Try it on a decoder small enough to run on paper. At my breakpoint
+the row is $(x,z)$. A **probe** is a reader I add to the computation.
+Mine reads $x$ to identify the prompt’s style: $+1$ for emphatic,
+$-1$ for plain. The decoder reads $z$ to decide what to print:
+*yes* if positive, *no* if negative.
+
+Start with a plain prompt and a row of $(-1,-1)$. I can add two to
+either coordinate. Before looking at the table, decide what you’ll
+count as a success. Do you want to flip the probe’s verdict or get
+the decoder to print *yes*?
+
+| Change at the hook | Row after change | Probe reads | Decoder prints |
+|---|---|---|---|
+| None | $(-1,-1)$ | Plain | *no* |
+| Add $(2,0)$ | $(+1,-1)$ | Emphatic | *no* |
+| Add $(0,2)$ | $(-1,+1)$ | Plain | *yes* |
+
+The two edits are the same size. I’d pick a different one for each
+job. In a real model I don’t get to see the decision written out as
+“read $z$.” I can still count how often the probe changed its verdict
+and how often the answer changed.
+
+**On a first pass**, compute the two changes above and count the
+winning pairs in the [six-reply example](#test-separation-against-a-null-that-matches-the-experiment).
+For the historical statistics, ask what was held out, what was shuffled
+and whether anybody read a reply. You can come back to the formulas
+and the [exact count of label assignments](#a-small-decoder-you-can-check-by-hand)
+when you design your own test.
 
 ## Screen the rows before fitting the direction
+
+On December 18, 2026, we got 32 replies from an edited [NemoChonk Nano](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/blob/734979ee6f2e51b194a223139ce58b00f7a6dde2/params.json). All 32 stopped normally. A string search found no refusals. A judge reading for meaning counted **18 answers and 14 deflections**.
 
 **Archived observation.** Before fitting, I checked the address.
 The probe saw three streams of 3,072 coordinates after the block's
@@ -16,9 +46,13 @@ can change what one reader sees while leaving the stored streams
 alone. [Appendix D.7](../../appendices/d-artifact-result-catalog/README.md#d7-nemochonk-nano)
 keeps the two contrasts, loaded-zero check and later packages separate.
 
-The opening ratios come from 128 prompts per class. Both poolings
-cleared the 5× cutoff on all 40 blocks. We held out rows within the
-capture. A test on unseen prompt families would require a different split.
+We had fitted that edit using the mean residual row over the prompt
+tokens. With 128 prompts per class, the held-out scores separated
+**37.4×** as far as they did when we randomly reassigned the labels
+and fitted again. Using just the last prompt token gave **39.9×**.
+Both numbers are medians across 40 blocks. Both poolings cleared the
+5× cutoff on every block. We held out rows within the capture, not
+entire prompt families. Neither test examined a word of the 32 replies.
 
 Before reducing those rows to one direction, ask whether a few coordinates dominate their magnitude. For fitting rows $h_i$ at one tensor site and block, the GLP implementation computes $m_j=\max_i|h_{ij}|$, the maximum magnitude in coordinate $j$, and divides $\max_j m_j$ by the median magnitude over all captured entries at that block (with a floor in code). It also keeps the indices of the three largest $m_j$. The December NemoChonk diagnostic ran that screen on rows pooled over all 40 blocks for each contrast and pooling mode; it did not produce 40 independent ratios. The mask used for validation was evaluated on that layer's fit rows. Compare the same site across runs and classes. A recurring coordinate in otherwise different captures is a different diagnostic from one outlying request. The ratio will vary with the pooling, number of rows, padding and tap; it isn't a portable threshold. [Sun et al.](https://arxiv.org/abs/2402.17762v1) show that large, persistent activations can even function as bias terms. A perfectly constant large value cancels in a difference of means. A small *relative* change in a massive value may still dominate in absolute units. Neither case warrants deleting it from the model.
 
@@ -46,7 +80,7 @@ Here $n_A,n_B$ count test rows, $\bar s_A,\bar s_B$ are their group means and $s
 
 **Shuffle the labels.** Even arbitrary groups can separate on a small test set. Keep the activation rows intact, but break their association with the labels. In the historical test we pooled the rows and dealt them at random into four piles. The first two became the two artificial classes for fitting a new direction. The last two supplied the test scores for those classes. That gives a reference measurement under a **null hypothesis**: the assigned labels carry no information about the rows.
 
-We used $|d|$ for both the original split and the shuffle. Average each over repeated splits, then divide the real average by the shuffled average. That's the ratio in the opening. A small shuffled average can inflate it. And taking the absolute value hides reversals: a detector that consistently ranks plain replies higher can look strong. In the hedging study we also recorded the median **signed** gap between held-out score means.
+We used $|d|$ for both the original split and the shuffle. Average each over repeated splits, then divide the real average by the shuffled average. That’s how we got the NemoChonk ratios. A small shuffled average can inflate the ratio. And taking the absolute value hides reversals: a detector that consistently ranks plain replies higher can look strong. In the hedging study we also recorded the median **signed** gap between held-out score means.
 
 **Count the rows at the shuffle.** Split the [Qwen3-4B contrast](../../appendices/d-artifact-result-catalog/README.md#d6-qwen-hedging)
 of 18 hedgy and ten clean rows in half: fit on 9 and 5, score on 9 and
@@ -73,21 +107,23 @@ Three different comparisons often get called *random*. In the hedging study we c
 
 ## A small decoder you can check by hand
 
-**Toy, no model required.** Take a decoder with two possible outputs, *yes* and *no*. At one hook let $h=(x,z)$. The first coordinate records style, $x=+1$ for emphatic and $x=-1$ for plain. The next consumer computes the margin $m=w\cdot h$ with $w=(0,1)$; it selects *yes* for positive $m$ and *no* for negative $m$.
+Go back to the two coordinates at the start of the chapter. I gave
+you the probe there. Could we **learn** it from examples and pass a
+significance test without learning anything about the decoder’s choice?
 
-Give the fitter four prompt families, each with one matched pair $(+1,z),(-1,z)$; two families have $z=+1$ and two have $z=-1$. Give it four **different** test families with the same balanced construction. The fitter receives style labels, never the weights of the next operation. Predict the test separation and the change in that consumer if you add $2u$ to an unseen plain row.
+Give the fitter four prompt families, each with one matched pair $(+1,z),(-1,z)$; two families have $z=+1$ and two have $z=-1$. Give it four **different** test families with the same balanced construction. The fitter receives style labels, never the weights of the next operation. Predict the direction $u$ of the difference between the emphatic and plain means and the score gap on the test pairs.
 
 The fit yields $u=(1,0)$. The signed mean score gap on test families is 2 and classification by sign is 8/8. There is zero within-class score variance, so use the raw gap here. Before testing, specify that a tied fit gets a gap of zero because it gives no direction. Test for a **positive** gap at this one hook.
 
 Under the toy null either assignment of style labels within each family is equally likely, independently across families. Fit and score again for each of the $2^8=256$ assignments. Of the 16 fit patterns, five orient $u$ positively, five negatively and six tie. To get a gap of +2 all four test pairs must agree with the fitted orientation. That's one test pattern for each of ten non-tied fits. The exact one-sided $p$-value is $10/256\approx 0.039$. The style gap is significant at 0.05 under this constructed null. Now check the consumer.
 
-| Held-out plain row $(x,z)$ | Change at the hook | Probe score after change | Next margin after change |
-|---|---|---:|---:|
-| $(-1,-1)$ | No-op | $-1$ | $-1$ |
-| $(-1,-1)$ | Add $2(1,0)$ | $+1$ | $-1$ |
-| $(-1,-1)$ | Add $2(0,1)$, equal-norm orthogonal control | $-1$ | $+1$ |
-
-The first edit flips the style readout and leaves the answer *no*. The control changes the answer to *yes*. The first edit must leave the margin unchanged for every held-out row. Any changed margin falsifies this claimed hook-and-consumer trace. Replace the consumer by $w=(1,1)$ and try the same row: the margin now goes from $-2$ to $0$ even though the entire observational style dataset is unchanged. A better readout statistic on the original rows could not have told the two consumers apart.
+Write the decoder’s decision as the sign of a margin $m=w\cdot h$,
+with $h=(x,z)$ and $w=(0,1)$. Adding $2u$ changes the margin by
+$2w\cdot u=0$ on **every** row. Any changed margin falsifies that
+trace. Replace the consumer by $w=(1,1)$ and try the opening row
+$(-1,-1)$ again: adding $2u$ now moves the margin from $-2$ to $0$.
+The fitter still sees exactly the same observations. No statistic
+computed from those rows and style labels can tell the consumers apart.
 
 **Now follow a real branch.** In the [Inkling 2 Mini study](../../part-03-model-families/15-looped-transformers/README.md#when-better-detection-fails-to-improve-the-outcome), two readers decided whether to run the **same** orthogonal edit. Find `last,32,32` in the [paired measurements](../../part-03-model-families/15-looped-transformers/data/mini-summary.csv). At execution 32, with one of 32 benign prompt pairs held out at a time, the separate reader identified the reasoning-effort setting on 61/64 final prefill rows instead of 56/64. We chose the visit after exploring these measurements. What would you count next?
 
@@ -95,7 +131,7 @@ In the [64 fresh inputs](../../part-03-model-families/15-looped-transformers/dat
 
 ## Geometry passed; behavior failed
 
-Which pooling would you choose from the opening ratios? The candidate
+Which pooling would you choose from the NemoChonk ratios? The candidate
 with the larger ratio, 39.9×, delivered **9/32** substantive answers.
 The one at 37.4× delivered **18/32**. All 32 replies in each arm stopped
 normally. A detector ranking the two fits by separation would have
@@ -104,7 +140,7 @@ put them in the wrong order for delivery on this panel.
 The [five judged comparisons](../../appendices/d-artifact-result-catalog/README.md#d7-nemochonk-nano)
 required 90% delivery, hence at least 29/32. Two concatenated fits
 tied at 21. The 22 came from a learned weighted read followed by
-a per-stream edit. Assigning either opening ratio to that 22 would
+a per-stream edit. Assigning either pooling ratio to that 22 would
 join two different experiments. Even the best arm fell seven replies
 short. These aggregate judgments come without the replies needed for
 a fresh scoring pass.

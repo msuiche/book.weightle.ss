@@ -3,6 +3,17 @@
 Terms describe observable objects or explicitly defined behavior. See
 [Appendix E](appendices/e-glossary/README.md) for a trace-oriented lookup.
 
+## When a word has two jobs
+
+| Word in the trace | How to tell which meaning applies |
+|---|---|
+| Gate | A router chooses experts, an intervention gate selects rows, a statistical screen accepts a fit and a release gate admits a configuration. Ask which decision the number controls. |
+| Rank | A distributed log's `rank 2` names a worker. Matrix rank counts independent output directions. A rank-two GLP basis can run entirely on rank zero. |
+| Projection | `q_proj` maps inputs to queries. Projecting away a component removes it from a row at unit strength. Check the operation and its dimensions. |
+| Probe | A capture probe saves a row. A fitted probe reads a score from that row. A GLP v4 probe can also supply the coefficient that drives a write. |
+| Arm and path | An arm is a setting under comparison. A path is the branch the engine actually took. Two arms can accidentally run the same path. |
+| Row | A batch row has a request and a position. A direction row has a producer and a basis index. They meet at a dot product; their indices are unrelated. |
+
 ## Checkpoints and execution
 
 **Checkpoint.** A set of persistent parameter tensors, usually accompanied

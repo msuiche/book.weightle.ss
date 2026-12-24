@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 NUMBERED = tuple(map(str, range(1, 38)))
 LETTERED = tuple("ABCDE")
-SUPPLEMENTS = ('GUIDE.md', 'LAB.md', 'SUBJECT.md')
+SUPPLEMENTS = ('GUIDE.md', 'MAP.md', 'LAB.md', 'SUBJECT.md')
 SVG = "{http://www.w3.org/2000/svg}"
 
 

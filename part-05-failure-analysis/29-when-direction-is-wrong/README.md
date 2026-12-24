@@ -47,14 +47,19 @@ The order in the tree saves me a particularly expensive mistake.
 I could spend a week fitting a better vector to the wrong row. One
 before-and-after pair at the next consumer can tell me to stop.
 
-**Field lab · Find the first bad copy.** The edited printer turned
-`pink bag` into `pink book`. Was the new delimiter to blame? In
-[the paired ledger](../../LAB.md#score) hold the first answer token
-fixed while changing the operation on the object prediction. Then hold
-the operation fixed and exchange the delimiter. The sign of the margin
-between `bag` and `book` tells you which change reverses their order.
-An alternative prompt that happens to print correctly wouldn't isolate
-either cause.
+**Field lab · Find the first bad copy.** Run the [score stage](../../LAB.md#score)
+with the default policy. In `pairs.tsv`, find the `colon` request
+where `pink bag` came back as `pink book`. That ledger tells you what
+the printer wrote. It cannot tell you whether the new delimiter was
+to blame.
+
+In `replay.tsv` look up the same prompt and answer slot 3, counting
+the delimiter as slot 1. Expect four records. Hold `prefix_source`
+fixed and compare the `stock` and `edited` operations. Now hold the
+operation fixed and exchange the `reference` and `live` prefixes.
+The margin is the score of the expected word minus that of the actual
+substitute. Which change takes it through zero? The original outputs
+alone cannot supply the two crossed measurements.
 
 ## Read a branch without forcing the decision
 

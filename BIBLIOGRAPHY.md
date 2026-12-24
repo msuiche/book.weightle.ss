@@ -164,6 +164,19 @@ pairs measurements with the engine, comparison and controls that produced them.
   2023. Activation addition at inference time.
 - Andy Zou et al. [“Representation Engineering: A Top-Down Approach to AI Transparency”](https://arxiv.org/abs/2310.01405),
   2023. Monitoring and intervening on internal representations.
+- PyTorch. [`Module.register_forward_hook`](https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module.register_forward_hook).
+  Placement after the module's forward computation and the callback's
+  option to replace its output.
+- Fred Zhang and Neel Nanda. [“Towards Best Practices of Activation Patching in Language Models: Metrics and Methods”](https://arxiv.org/abs/2309.16042),
+  2023. How corruption and metric choice affect localization experiments.
+- TransformerLens contributors. [`HookPoint`](https://transformerlensorg.github.io/TransformerLens/generated/code/transformer_lens.hook_points.html#transformer_lens.hook_points.HookPoint).
+  Named attachment points for hooks on intermediate activations.
+- Zhengxuan Wu et al. [“pyvene: A Library for Understanding and Improving PyTorch Models via Interventions”](https://aclanthology.org/2024.naacl-demo.16/),
+  NAACL 2024. Configurable, shareable interventions, including trainable ones.
+- Jaden Fiotto-Kaufman et al. [“NNsight and NDIF: Democratizing Access to Open-Weight Foundation Model Internals”](https://arxiv.org/abs/2407.14561),
+  2024. Intervention graphs and deferred remote execution.
+  [Chapter 9](part-02-control-geometry/09-weight-edits-lora-quantization/README.md#what-does-a-hook-give-me)
+  compares these interfaces and experiments with the scope of a GLP file.
 
 - John Hewitt and Percy Liang. [“Designing and Interpreting Probes with Control Tasks”](https://aclanthology.org/D19-1275/),
   2019. Probe selectivity and controls for what the probe itself can learn.
@@ -233,10 +246,12 @@ pairs measurements with the engine, comparison and controls that produced them.
 - Open Compute Project. [*Microscaling Formats (MX) Specification*, v1.0](https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf/),
   2023; NVIDIA [Using FP8 and FP4 with Transformer Engine](https://docs.nvidia.com/deeplearning/transformer-engine/examples/fp8_primer.html).
   A format value definition and a kernel's storage layout are separate.
-- Matt Suiche, with Duncan Ogilvie and other contributors.
+- Matt Suiche, original author and editor.
   [*GGUF Layer Projection* specification](https://weightle.ss/spec/).
-  Normative description of operation, stream convention, file identity and
-  reader contract; use pinned implementations for feature coverage.
+  The [version history used in Chapter 33](https://github.com/msuiche/weightless/blob/db4e20c4073775870a24a42c6202f1b16b2a8a17/docs/spec/GLP.md#version-history)
+  credits Duncan Ogilvie with the merged v4 revision. The specification
+  defines the operation, stream convention, file identity and reader
+  contract; check individual implementations for feature coverage.
 - Edward J. Hu et al. [“LoRA: Low-Rank Adaptation of Large Language Models”](https://arxiv.org/abs/2106.09685),
   2021. Additive low-rank weight factorization.
 - Long Ouyang et al. [“Training Language Models to Follow Instructions with Human Feedback”](https://arxiv.org/abs/2203.02155),
