@@ -136,6 +136,7 @@ button:disabled {
   opacity: 0.32;
 }
 button svg,
+.epub svg,
 .find svg {
   width: 20px;
   height: 20px;
@@ -232,14 +233,22 @@ svg.symbols,
 .bar nav .bar-rule {
   margin-inline: 8px;
 }
-.repository {
-  display: grid;
-  place-items: center;
-  width: 40px;
+.bar nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
   height: 40px;
   border-radius: 8px;
 }
-.repository:hover {
+.epub {
+  gap: 7px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--mint);
+}
+.bar nav a:hover {
   background: #ffffff0e;
 }
 #contents {
@@ -1426,6 +1435,9 @@ legend {
   .bar nav .bar-rule {
     margin-inline: 3px;
   }
+  .epub span {
+    display: none;
+  }
   #location {
     max-width: 28vw;
   }
@@ -1531,15 +1543,19 @@ legend {
     z-index: 10;
   }
 }
-@media (max-width: 384px) {
+@media (max-width: 440px) {
   .brand span {
     display: none;
   }
   .bar nav {
-    gap: 5px;
+    gap: clamp(0px, 16vw - 54px, 5px);
   }
-  .bar button {
-    min-width: 40px;
+}
+@media (max-width: 340px) {
+  .bar nav a, .bar nav button {
+    min-width: 0;
+    width: calc((100vw - 52px) / 7);
+    padding: 0;
   }
 }
 @media (max-height: 545px) {

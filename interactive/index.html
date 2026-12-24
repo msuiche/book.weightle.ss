@@ -32,6 +32,9 @@
       <symbol id="i-mark" viewBox="0 0 24 24">
         <path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z" />
       </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </symbol>
       <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" /></symbol>
       <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" /></symbol>
       <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
@@ -74,6 +77,10 @@
         <button id="full" title="Full screen (F)" aria-label="Full screen">
           <svg><use href="#i-expand" /></svg>
         </button>
+        <a class="epub" href="./Model-Internals.epub" download type="application/epub+zip"
+           aria-label="Download EPUB" title="Download EPUB" hidden>
+          <svg aria-hidden="true"><use href="#i-download" /></svg><span>EPUB</span>
+        </a>
         <a class="repository" href="https://github.com/msuiche/book.weightle.ss" target="_blank"
            rel="noopener noreferrer" title="View Model Internals on GitHub" aria-label="View Model Internals on GitHub">
           <img src="./lib/github.svg" width="20" height="20" alt="" />

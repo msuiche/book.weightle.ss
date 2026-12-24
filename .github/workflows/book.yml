@@ -22,27 +22,35 @@ jobs:
           tar -xzf "$RUNNER_TEMP/source.tar.gz" --strip-components=1
           committed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.committer.date)
           echo "BOOK_REVISION=$GITHUB_SHA $committed" >> "$GITHUB_ENV"
-          # The paper QR points to the first printing even after main advances.
+          # Preserve the QR targets in both issued print proofs.
           if [ "$GITHUB_REPOSITORY" = msuiche/book.weightle.ss ]; then
-            pin=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/print-1" --jq '.[] | select(.ref == "refs/tags/print-1") | .object.sha')
-            if [ -n "$pin" ] && [ "$pin" != "$GITHUB_SHA" ]; then
+            pins=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/print-1" \
+              --jq '.[] | select(.ref == "refs/tags/print-1" or .ref == "refs/tags/print-1-corrected") | .object.sha')
+            for pin in $pins; do
+              if [ "$pin" = "$GITHUB_SHA" ]; then continue; fi
               when=$(gh api "repos/$GITHUB_REPOSITORY/commits/$pin" --jq .commit.committer.date)
-              mkdir "$RUNNER_TEMP/printing"
-              gh api "repos/$GITHUB_REPOSITORY/tarball/$pin" | tar -xz --strip-components=1 -C "$RUNNER_TEMP/printing"
-              echo "PRINT_REVISION=$pin $when" >> "$GITHUB_ENV"
-            fi
+              mkdir -p "$RUNNER_TEMP/printing/$pin"
+              gh api "repos/$GITHUB_REPOSITORY/tarball/$pin" | tar -xz --strip-components=1 -C "$RUNNER_TEMP/printing/$pin"
+              printf '%s %s\n' "$pin" "$when" >> "$RUNNER_TEMP/print-revisions"
+            done
           fi
-      - name: Check the manuscript and build both static editions
+      - name: Build the EPUB and both static editions
         run: |
-          if ! command -v pandoc >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends pandoc
-          fi
+          # Match the EPUB writer used for the validated local edition.
+          curl -fsSL https://github.com/jgm/pandoc/releases/download/3.9.0.2/pandoc-3.9.0.2-linux-amd64.tar.gz -o "$RUNNER_TEMP/pandoc.tgz"
+          echo "a69abfababda8a56969a254b09f9553a7be89ddec00d4e0fe9fd585d71a67508  $RUNNER_TEMP/pandoc.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/pandoc.tgz" -C "$RUNNER_TEMP" pandoc-3.9.0.2/bin/pandoc
+          export PATH="$RUNNER_TEMP/pandoc-3.9.0.2/bin:$PATH"
+          python3 -m pip install --only-binary=:all: --target "$RUNNER_TEMP/epub-deps" pillow==13.0.0
           python3 -I tools/audit_manuscript.py
+          PYTHONPATH="$RUNNER_TEMP/epub-deps" python3 -B tools/build_epub.py
           python3 -B interactive/site.py --export
-          if [ -n "${PRINT_REVISION:-}" ]; then
-            export BOOK_PRINT_ARCHIVE="$RUNNER_TEMP/print-1.zip"
-            BOOK_REVISION="$PRINT_REVISION" python3 -B "$RUNNER_TEMP/printing/tools/examples.py" "$BOOK_PRINT_ARCHIVE"
+          if [ -f "$RUNNER_TEMP/print-revisions" ]; then
+            while read -r pin when; do
+              archive="$RUNNER_TEMP/$pin.zip"
+              BOOK_REVISION="$pin $when" python3 -B "$RUNNER_TEMP/printing/$pin/tools/examples.py" "$archive"
+              export BOOK_PRINT_ARCHIVE="${BOOK_PRINT_ARCHIVE:+$BOOK_PRINT_ARCHIVE:}$archive"
+            done < "$RUNNER_TEMP/print-revisions"
             echo "BOOK_PRINT_ARCHIVE=$BOOK_PRINT_ARCHIVE" >> "$GITHUB_ENV"
           fi
           python3 -B tools/reading_html.py
@@ -116,7 +124,7 @@ jobs:
         if: steps.revision.outputs.current == 'true'
         run: |
           set -euo pipefail
-          for file in index.html read.html reader.js favicon.ico lib/strata-front.webp book/README.md book/ACKNOWLEDGMENTS.md book/FOREWORD.md; do
+          for file in index.html read.html Model-Internals.epub reader.js favicon.ico lib/strata-front.webp book/README.md book/ACKNOWLEDGMENTS.md book/FOREWORD.md; do
             tar -xOf book.tar "$file" > expected
             curl -fsS --max-time 20 "https://book.weightle.ss/${file#index.html}" | cmp - expected
           done

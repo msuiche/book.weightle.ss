@@ -2,6 +2,7 @@
 __pycache__/
 .DS_Store
 /Model-Internals.pdf
+/Model-Internals.epub
 /print/20*/
 .env
 .env.*

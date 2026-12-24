@@ -40,10 +40,15 @@ def check(path):
             assert f'<img src="{src}"' in continuous, src
         revision = revision_label()
         assert f'id="{revision.split()[0]}"' in continuous
-        for label in (revision, os.environ.get('PRINT_REVISION')):
-            if not label:
-                continue
-            version = label.split()[0][:12]
+        with ZipFile(root / 'Model-Internals.epub') as epub:
+            assert epub.read('mimetype') == b'application/epub+zip'
+            assert epub.testzip() is None
+            assert f'https://book.weightle.ss/read.html#{revision.split()[0]}' in epub.read('EPUB/content.opf').decode()
+        versions = [revision.split()[0]]
+        for archive in filter(None, os.environ.get('BOOK_PRINT_ARCHIVE', '').split(os.pathsep)):
+            with ZipFile(archive) as frozen:
+                versions.append(frozen.read('REVISION.txt').decode().split()[0])
+        for version in versions:
             match = re.search(fr'id="{version}"><a download="[^"]+" href="data:application/zip;base64,([^"]+)"', continuous)
             assert match, version
             with ZipFile(io.BytesIO(b64decode(match[1], validate=True))) as companion:
@@ -53,6 +58,7 @@ def check(path):
                     digest, name = row.split('  ', 1)
                     assert hashlib.sha256(companion.read(name)).hexdigest() == digest, name
         for edition in (html, continuous):
+            assert 'href="./Model-Internals.epub" download type="application/epub+zip"' in edition
             assert edition.count(f'<span class="revision">{revision}</span>') == 1
             assert 'href="https://github.com/msuiche/book.weightle.ss"' in edition
             assert 'lib/github.svg' in edition

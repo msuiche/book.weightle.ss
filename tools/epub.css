@@ -1,0 +1,67 @@
+/* Reader-selected body font and size, with the Strata accents. */
+:root { color-scheme: light dark; }
+body { margin: 0 5%; line-height: 1.48; overflow-wrap: anywhere; }
+p { margin: .55em 0; }
+h1, h2, h3, h4, caption { line-height: 1.19; text-align: left; break-after: avoid; page-break-after: avoid; hyphens: none; }
+h1 { margin: 1.25em 0 .9em; font-size: 1.72em; border-top: .12em solid #19775c; padding-top: .6em; }
+h2 { font-size: 1.31em; margin: 1.6em 0 .6em; }
+h3 { font: bold 1.05em/1.3 sans-serif; margin: 1.5em 0 .45em; }
+h4 { font-size: 1em; }
+a { color: #135ca5; text-decoration: underline; }
+li { margin: .38em 0; }
+ul, ol { padding-left: 1.5em; }
+blockquote { margin: 1em .25em; border-left: .17em solid #19775c; padding-left: .9em; }
+img { max-width: 100%; height: auto; }
+#cover { margin: 0; padding: 0; }
+#cover-image { text-align: center; }
+#title-page { text-align: center; }
+#title-page h1 { text-align: center; font-size: 2.3em; margin: 1.9em 0 .45em; border: none; padding: 0; letter-spacing: -.025em; }
+#title-page .subtitle { margin: 0 auto 2em; font-size: 1.12em; max-width: 21em; }
+.edition { color: #156549; font: bold .83em sans-serif; text-transform: uppercase; letter-spacing: .12em; }
+.version { font: .8em monospace; }
+.byline { font: bold 1.1em sans-serif; margin-top: 3em; }
+.byline img { width: 1.4em; vertical-align: middle; }
+.companion { margin-top: 2.5em; font-size: .9em; }
+#contents ul, .part ul, .unit-acknowledgments ul { list-style: none; padding: 0; }
+#contents li, .part li { line-height: 1.25; margin-bottom: .65em; }
+#contents a, .part a { text-decoration: none; }
+#contents a[href*="part-"], .part h1 { font-weight: bold; color: #156549; }
+.part h1 { margin-top: 2.25em; }
+.unit-acknowledgments ul { column-width: 12em; }
+.unit-acknowledgments li { margin: .12em 0; break-inside: avoid; }
+.unit-foreword blockquote { font-style: italic; }
+.unit-subject h2 { color: #156549; border-bottom: 1px solid #91aca2; }
+.unit-subject p { text-indent: -1em; margin-left: 1em; text-align: left; }
+#back-cover h1 { display: none; }
+.jacket { text-align: center; margin: 0; }
+.jacket img { max-height: 95vh; width: auto; }
+.plate { margin: 1.5em 0; break-inside: avoid; page-break-inside: avoid; }
+.plate img { width: 100%; }
+.plate p:first-child { text-align: center; break-after: avoid; page-break-after: avoid; }
+.plate p:last-child { font-size: .9em; text-align: left; line-height: 1.36; }
+code, pre { font-family: monospace; font-size: .88em; hyphens: none; }
+pre, pre.sourceCode { padding: .75em; border-left: .18em solid #19775c; background: rgba(100,125,150,.08); line-height: 1.36; text-align: left; }
+pre code, pre.sourceCode code, pre.sourceCode code > span { font-size: 1em; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.equation { margin: 1em 0; overflow-x: auto; break-inside: avoid; page-break-inside: avoid; }
+.equation p { min-width: max-content; text-align: center; }
+table { margin: 1.1em 0; width: 100%; border-collapse: collapse; font: .85em/1.36 sans-serif; overflow-wrap: anywhere; }
+caption { text-align: left; font-size: .95em; font-weight: bold; color: #156549; padding-bottom: .4em; }
+th, td { padding: .5em .35em; vertical-align: top; text-align: left; border-bottom: 1px solid #a9b6bc; }
+th { border-top: 2px solid #19775c; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+.cell-label { display: none; }
+@media (max-width: 38em) {
+  .equation { font-size: .92em; }
+  table.wide, .wide caption, .wide tbody, .wide tr, .wide td { display: block; }
+  .wide thead { display: none; }
+  .wide tr { border-top: 1px solid #91aca2; padding: .4em 0; }
+  .wide td { padding: .16em 0; text-align: left !important; border: none; }
+  .wide .cell-label { display: inline; font-weight: bold; }
+}
+@media (prefers-color-scheme: dark) {
+  :root { background-color: #161d24; color: #e2e8ef; }
+  a { color: #82c4ff; }
+  caption, .edition, #contents a[href*="part-"], .part h1, .unit-subject h2 { color: #7bdbb7; }
+  .plate img { filter: invert(1) hue-rotate(180deg); }
+  pre code span { color: inherit !important; }
+}

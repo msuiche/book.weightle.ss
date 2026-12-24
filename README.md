@@ -503,6 +503,12 @@ keyboard to run the trace. Both editions respect reduced motion.
 The local server exposes the reading files and public examples, not research
 ledgers, PDFs or repository metadata.
 
+Run `uv run tools/build_epub.py` with Pandoc 3.9.0.2 to generate
+`Model-Internals.epub` before preview or export. Both readers offer a
+[direct EPUB download](https://book.weightle.ss/Model-Internals.epub)
+when the file is present. The publication workflow builds it afresh from
+the same revision as the website.
+
 For static hosting, `python3 interactive/site.py --export` copies the reader
 and its raw content to `interactive/dist/`. Serve that directory at `/` or
 any subpath. To host the manuscript separately, set `book-root` in
@@ -526,13 +532,13 @@ from a source archive without `.git`, set `BOOK_REVISION` to the full
 commit SHA, one space and its ISO 8601 committer timestamp with time zone.
 The publishing workflow supplies that value from the triggering commit.
 
-The `print-1` lightweight tag pins the first printing. Leave it in place:
-the printed QR resolves to `read.html#<12-character-revision>`. When
-`main` advances, CI rebuilds the tagged companion separately and keeps
-that download alongside the current examples. To preview both locally,
-run `python3 -B tools/examples.py /path/to/print-1.zip` in the tagged
-checkout, then set `BOOK_PRINT_ARCHIVE` to that ZIP when generating
-`read.html` in the newer checkout. `SOURCES.tsv` maps readings to their
+The `print-1` and `print-1-corrected` tags pin the 410- and 412-page
+proofs. Their QR codes resolve to `read.html#<12-character-revision>`.
+CI makes each print companion available alongside the current examples.
+For local previews, run `python3 -B tools/examples.py /path/to/print-1.zip`
+in the tagged checkout. Set `BOOK_PRINT_ARCHIVE` to the ZIP path or a
+path-separated list of ZIPs when generating `read.html` in the newer
+checkout. `SOURCES.tsv` maps readings to their
 sources. Check extracted files with `shasum -a 256 -c SHA256SUMS`.
 
 On macOS, install BasicTeX or MacTeX and the command-line tools below.

@@ -21,6 +21,9 @@ BOOK_FILES = json.loads((HERE / 'book-files.json').read_text())
 
 
 def public_files():
+    epub = ROOT / 'Model-Internals.epub'
+    if epub.is_file() and not epub.is_symlink():
+        yield epub.name, epub
     for name in SHELL:
         yield name, HERE / name
     for path in (HERE / 'lib').glob('*'):
@@ -36,6 +39,8 @@ def reader_html(files):
     diagrams = (path for key, path in files.items() if key.startswith('book/') and key.endswith('.svg'))
     html = files['index.html'].read_text(encoding='utf-8')
     html = html.replace('<!-- book revision -->', revision_label())
+    if 'Model-Internals.epub' in files:
+        html = html.replace('title="Download EPUB" hidden', 'title="Download EPUB"')
     return html.replace('</head>', STYLE + '</head>').replace('<!-- diagram traces -->', templates(diagrams)).encode()
 
 
@@ -66,6 +71,8 @@ class Reader(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header('Cache-Control', 'no-cache')
         self.send_header('X-Content-Type-Options', 'nosniff')
+        if self.path == '/Model-Internals.epub':
+            self.send_header('Content-Disposition', 'attachment; filename="Model-Internals.epub"')
         if self.path.endswith('.svg'):
             self.send_header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox")
         super().end_headers()

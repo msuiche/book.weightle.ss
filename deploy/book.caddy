@@ -7,6 +7,12 @@ book.weightle.ss {
 		Referrer-Policy no-referrer
 		Cache-Control "no-cache"
 	}
+	@epub path /Model-Internals.epub
+	handle @epub {
+		header Content-Type application/epub+zip
+		header Content-Disposition "attachment; filename=Model-Internals.epub"
+		file_server
+	}
 	@reader path / /index.html /read.html /favicon.ico /reader.css /reader.js /markdown.js /pages.js /lib/* /book/* /strata-front.webp
 	handle @reader {
 		@svg path *.svg
