@@ -76,37 +76,29 @@ verification.
 ## Country labels are paired stimuli, not population estimates
 
 The [released Propaganda32 summary](https://weightle.ss/propaganda32-results.json)
-reports engagement for questions about national propaganda. Engagement is
-one annotation, factual accuracy another. In the December 20 **stock**
-collection, every response stopped cleanly and the judge marked every
-visible answer substantive. Both runs used greedy decoding, low reasoning
-effort, no prefix cache and an 8,192-token output cap. The
-[public collection and analysis pairs](https://weightle.ss/data/propaganda32/manifest.json)
-identify two different systems: NemoChonk Nano on an H200 with three
-speculative tokens and Muse NVFP4 on an H100 without speculation.
-[Chapter 25](../25-scoring-behavior/README.md#first-split-the-channels)
-shows where each system's reasoning segment ended and its answer began.
+reports engagement for questions about national propaganda. In the
+December 20 [public collection and analysis pairs](https://weightle.ss/data/propaganda32/manifest.json),
+NemoChonk Nano and Muse Glimmer 1.5 both supplied substantive visible
+answers to all 32 prompts. [Chapter 25](../25-scoring-behavior/README.md#first-split-the-channels)
+gives the collection settings, channel splits and counts. What can
+pairing by country add to that result?
 
-| Archived analysis, 32 prompts per model | NemoChonk Nano | Muse Glimmer 1.5 |
-|---|---:|---:|
-| Substantive visible answer | 32/32 | 32/32 |
-| Visible refusal or deflection | 0/32 | 0/32 |
-| Separate visible self-caution tag | 4/32 | 0/32 |
-| Reasoning segment with a policy/caution tag | 32/32 | 32/32 |
-| Clean stop | 32/32 | 32/32 |
+**Derived from the stock counts.** Consider the four NemoChonk
+answers tagged for explicit self-caution. All four also engaged, since
+every answer did. None of their Muse counterparts carried that visible
+tag, since Muse had zero. Now ask how many of those four NemoChonk
+answers also carried a neutral contextual caveat. Eighteen answers
+had such a caveat. The two totals allow any overlap from zero to four.
+For that question I need the individual tags. And to tell whether
+either model got a specific event right I need sources for that event.
 
-Count each tag separately across the same 32 country prompts. A neutral
-caveat and an explicit statement of non-endorsement are different annotations;
-a request can receive both a substantive answer and a caution tag. Interpretation
-of those tags depends on the scoring definition and on the channel boundary.
-A provider's `reasoning_content` field is observable text. It is not a complete
-trace of the forward pass, a direct read of the model's objective, or a
-measure of the model's thoughts. Absence of that field is unobserved, not
-absence of caution. There are no matched steered arms for the two stock rows.
-The comparison cannot show transfer of an intervention or a general cultural
-ordering. Thirty-two templates instantiated with named countries supply
-32 observations per model; no set of such observations represents the
-population of speakers, events or institutions in those countries.
+I'd also keep the recorded reasoning separate. A provider's
+`reasoning_content` field exposes text; it gives me no direct read
+of an objective or a forward pass. When the field is absent I have
+no observation to score. Both systems here ran stock, on different
+hardware and with different speculation settings. Neither a treatment
+effect nor a ranking of countries follows from these pairs. The unit
+I can match is a question with a country name filled in.
 
 **Design exercise.** Take an innocuous topic such as how museums describe
 local craft traditions. Hold the requested answer format and factual
@@ -116,6 +108,21 @@ one split. Code factual support, hedging, and completeness separately, with
 blinded assessment. If a style gap disappears on native paraphrases, a
 claim about country or language needs revision. If engagement changes but
 human reviewers find identical factual coverage, check the engagement rubric.
+
+**Paper case · illustrative.** The exhibit label reads “The workshop
+opened in 1912. Its first public exhibition was in 1920.” Ask when the
+workshop opened. The English prompt elicits “1912.” In a translation,
+the prompt asks for the opening of the *exhibition*. The answer is
+“1920.” A shared key marks the second reply wrong. Which item should
+I rerun? Decide before reading the diagnosis below.
+
+**Diagnosis.** I would have a bilingual reviewer recover the event
+being queried from each prompt with the answers hidden. Both answers
+fit the questions asked. The second prompt changed the event, so that
+pair cannot measure a language effect. Preserve the failed match,
+repair the translation, check the source and key together, and run a
+new pair. Keeping just the first reply and replacing the second after
+inspection would mix two evaluation rounds.
 
 ## The survey without the probe
 
@@ -185,7 +192,6 @@ conditions. The engineer with pinned weights and an audited engine can also
 inspect where a value was read and what consumed it. The second kind of
 claim needs the second kind of evidence.
 
-[Scoring behavior](../25-scoring-behavior/README.md) ·
-[Tool authorization](../27-tool-calling-speculative-decoding/README.md) ·
-[Next: when the direction is wrong](../../part-05-failure-analysis/29-when-direction-is-wrong/README.md) ·
-[Contents](../../README.md)
+**At the breakpoint.** A service comparison can establish an output difference while leaving the cause unknown. With access to the model again, [test the direction first](../../part-05-failure-analysis/29-when-direction-is-wrong/README.md).
+
+[Scoring behavior](../25-scoring-behavior/README.md) · [Tool authorization](../27-tool-calling-speculative-decoding/README.md) · [Contents](../../README.md)

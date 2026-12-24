@@ -1,4 +1,5 @@
 """Create the script-free edition after interactive/site.py --export."""
+from base64 import b64encode
 from html import escape
 import json
 from pathlib import Path
@@ -6,17 +7,23 @@ import re
 import subprocess
 from urllib.parse import unquote, urlsplit
 
-from audit_manuscript import ROOT, walk
+from audit_manuscript import ROOT, SUPPLEMENTS, walk
+from examples import exercise_archive
 from book_revision import revision_label
 from diagram_motion import STYLE, overlay
-from manuscript import plain, reading_order
+from manuscript import number_blocks, plain, reading_order
 
 DIST = ROOT / 'interactive' / 'dist'
 BOOK = DIST / 'book'
 
 
 def parse(path):
-    text = (BOOK / path).read_text(encoding='utf-8')
+    source = BOOK / path
+    if source.parent == BOOK and source.name in SUPPLEMENTS:
+        source = ROOT / source.name
+    text = source.read_text(encoding='utf-8')
+    if source == BOOK / 'README.md':
+        text = text.partition('<!-- supplement ')[0]
     text = re.sub(r'^<a id="[\w-]+"></a>\s*$', '', text, flags=re.M)
     return json.loads(subprocess.check_output(
         ['pandoc', '-f', 'gfm+tex_math_dollars-raw_html', '-t', 'json'], input=text.encode(), cwd=BOOK))
@@ -44,6 +51,7 @@ def render():
         path = BOOK / name
         doc = parse(path)
         section = destinations[path]
+        number_blocks(key, doc['blocks'])
         title = 'Foreword by Dark Jensen' if key == 'foreword' else plain(doc['blocks'][0]['c'][2])
         if key in ('preface', 'epilogue'):
             title = f'{key.title()}: {title}'
@@ -74,6 +82,12 @@ def render():
                                        input=json.dumps(doc).encode(), cwd=BOOK).decode()
         body = re.sub(r'<img src="(book/[\w./-]+\.svg)"[^>]*>', illustrate, body)
         heading = '<h1>Foreword</h1>' if key == 'foreword' else ''
+        if key == 'guide':
+            version = revision_label().split()[0]
+            data = b64encode(exercise_archive()).decode('ascii')
+            body += (f'<p id="examples"><a download="Model-Internals-examples-{version}.zip" '
+                     f'href="data:application/zip;base64,{data}">Download the examples and field lab '
+                     f'({version}, ZIP)</a></p>')
         sections.append(f'<article id="{section}">{heading}{body}<a href="#contents">Contents ↑</a></article>')
     head = HEAD.replace('<!-- book revision -->', revision_label()).replace('</head>', STYLE + '</head>')
     return head + '\n'.join(contents) + '</nav>\n' + '\n'.join(sections) + '</main></body></html>\n'
@@ -96,6 +110,7 @@ h1,h2,h3{line-height:1.2}a{color:#095db2;text-underline-offset:.15em}nav a,nav s
 nav strong{margin-top:1rem;color:#146846}article{margin:4rem 0;border-top:1px solid #b6bcb8;break-before:page}
 img{max-width:100%;height:auto}table,pre,math[display=block]{display:block;overflow:auto}table{border-collapse:collapse;font:90%/1.45 system-ui}
 th,td{border-bottom:1px solid #cccac0;padding:.6rem;vertical-align:top;text-align:left;min-width:7rem}
+caption{font-weight:600;color:#146846;text-align:left;padding:.4em 0}
 code{font-size:.88em}pre{padding:1rem;background:#eae8df}figure{margin:1rem 0}
 code .kw,code .op{color:#993653}code .st{color:#116636}code .dv,code .fl,code .bu{color:#095aa8}code .co{color:#58616b}
 </style></head><body><main><h1>Model Internals</h1>

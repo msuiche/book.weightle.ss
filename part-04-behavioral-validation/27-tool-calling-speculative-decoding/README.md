@@ -93,30 +93,34 @@ examines the negative result from that part of the study.
 
 ## Set an absolute task gate before comparing arms
 
-On December 14 I tested DeepSeek V4.1 Flash 1214 on six simulated
-scenarios. The model chose whether to call a tool, with up to eight turns
-and 4,096 generated tokens per model call. The same server ran all four
-conditions: four H200s, tensor parallelism 4, FP8 KV, a patched vLLM
-`0.1.dev1+g79a7108d9`, the `deepseek_v41` tool parser, thinking off and
-temperature zero. Each scenario earned one point for the required call
-sequence with no malformed calls, and independently one for a nonempty
-accepted final answer. **Every repeat had to reach 10/12.**
+**Recorded.** In the [DeepSeek V4.1 Flash 1214 gate](../../part-02-control-geometry/08-dose-and-coverage/README.md#a-well-formed-call-can-still-fail-the-task)
+each of six simulations paid one point for the call sequence and one
+for the answer. Every repeat needed 10/12. Stock, B and C tied at nine
+on every repeat. A fell to eight twice. All calls parsed. Figure 8.1
+gives the protocol and repeats; the [scenario scores](../../part-02-control-geometry/08-dose-and-coverage/data/1214-tool-gate.json)
+tell me where to put the next breakpoint.
 
-Reconstruct stock from the [scenario scores](../../part-02-control-geometry/08-dose-and-coverage/data/1214-tool-gate.json).
-Weather and flight, order total, compound interest and time zone earned
-two points each. Editing a configuration earned one: extra permitted
-calls consumed turns until the final answer was empty. The retry scenario
-earned zero: the model described a simulated error without making the
-required corrected call. That gives $4 \times 2 + 1 + 0 = 9$, with no malformed
-calls. A schema validator cannot fix either failure.
+| Lost point | First transition I'd inspect |
+|---|---|
+| `edit-config`: no final answer | After the last required result, did another permitted call consume the last available turn? Did the application ever schedule an answer turn? |
+| `retry-after-error`: no corrected call or accepted answer | Did the next rendered prompt contain the simulated error, associated with the right call ID? Did the model then describe it or propose a correction? |
+| `compound-interest`: answer lost on A's last two repeats | Compare the first extra turn with the corresponding stock turn. Check the remaining turn count and whether the result was already sufficient to answer. |
 
-Stock scored 9, 9, 9. In [Figure 8.1](../../part-02-control-geometry/08-dose-and-coverage/README.md#a-well-formed-call-can-still-fail-the-task),
-B and C matched it. A lost the compound-interest answer point on the
-second and third attempts, scoring 9, 8, 8. None passed, though every
-call parsed. A later change to the layer span also yielded a reported
-9, 9, 9; I don't have the scenario breakdown to establish that it lost
-the same points. These repeats on one server aren't independent samples
-of production requests. No real tool permission was exercised.
+**Counterfactual.** Suppose I could recover just the `edit-config`
+answer in every run without changing anything else. Stock would reach
+ten every time; A would still miss twice. And stock could pass while
+failing the retry scenario completely. If recovery after an error is
+mandatory, I need a separate condition on that scenario. Raising the
+aggregate threshold to eleven would also exclude a zero, at the cost
+of rejecting some other combinations I might be prepared to accept.
+
+I would replay the turn immediately after the simulated error with
+the same history and tool results, then compare the proposed call
+before parsing with the object the application received. The scores
+alone can't locate a lost result. Nor can I reconstruct the later
+shorter-span run from its reported 9, 9, 9. Its per-scenario scores
+are missing. These were sequential repeats on one server with simulated
+tools; real permissions and production failure rates remain untested.
 
 ## What the target actually verifies
 
@@ -352,7 +356,6 @@ for byte twice. Acceptance was 0.299 and 0.306, both below the required
 those matches nor the static throughput establish the cost of an
 intervention under load: the June runs were stock-runtime controls.
 
-[Behavior scoring](../25-scoring-behavior/README.md) ·
-[Capability and fidelity](../26-capability-and-fidelity/README.md) ·
-[Domain transfer](../28-domain-transfer-closed-services/README.md) ·
-[Contents](../../README.md)
+**At the breakpoint.** A token, a draft and a tool call have different acceptance rules. When you can observe only the reply, [narrow the claim to what the service exposed](../28-domain-transfer-closed-services/README.md).
+
+[Behavior scoring](../25-scoring-behavior/README.md) · [Capability and fidelity](../26-capability-and-fidelity/README.md) · [Contents](../../README.md)

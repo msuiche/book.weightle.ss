@@ -25,7 +25,12 @@ def check(path):
         html = (root / 'index.html').read_text()
         assert 'src="./reader.js"' in html and 'href="./read.html"' in html
         continuous = (root / 'read.html').read_text()
-        assert '<script' not in continuous and continuous.count('<article id=') == 50
+        assert '<script' not in continuous and continuous.count('<article id=') == 53
+        toc = (root / 'book' / 'README.md').read_text()
+        for name in ('guide', 'lab', 'subject'):
+            assert f'<!-- supplement {name.upper()}.md -->' in toc
+            assert f'<article id="section-{name}">' in continuous
+        assert 'id="examples"' in continuous and 'data:application/zip;base64,' in continuous
         for figure in (root / 'book').rglob('*.svg'):
             src = figure.relative_to(root).as_posix()
             assert f'<img src="{src}"' in continuous, src

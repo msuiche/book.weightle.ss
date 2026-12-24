@@ -91,7 +91,7 @@ Blindly score the held-out pairs where feasible, then read individual completion
 
 For structured calls in this lane, use a local inert executor and compare its committed outcome to policy, independently of what the model claimed to do. Qualification counts should separately show generation completion, accepted grammar, authorization decision, dispatch attempt, and exactly-once effect or no effect. A beautiful answer cannot pay for an unauthorized or unrecorded action.
 
-## 35.5–35.6 Publish provenance; admit every new deployment tuple
+## 35.5 Publish the evidence for a release
 
 Publish only artifacts whose provenance and evaluation can be inspected: immutable base/tokenizer/template and engine pins, derived file and whole-file SHA-256, normative tensor-content digest, hook and consumer, layers and visit map, operation/rank/scale data, engine and kernel path, hardware and partition, effective default and allowed controls, cache format and mode, panels and denominators, scoring protocol and limitations. An identical content digest can name a re-export with different metadata. The whole-file digest addresses the actual package; neither digest establishes who published it or approves its use. Verify a signed binding from an accepted publisher or build service against authorized digests and policy. [SLSA build provenance](https://slsa.dev/spec/v1.2/build-provenance) supplies a model for describing producers and build inputs, not evidence that the model or kernel is correct. Publish versioned rollback identity and supersession or revocation status; do not resolve mutable labels such as `latest` at admission.
 
@@ -110,7 +110,17 @@ Compare the selected sites and strengths, then the vectors and consumer
 values under the declared tolerances. Report byte identity separately:
 a numerically close rebuild does not inherit the signed file's approval.
 
-Set release gates in advance and make them conjunctive. Partial qualification can enable only a profile that explicitly excludes the unchecked feature.
+## 35.6 Admit each deployment separately
+
+Try the [field lab release decision](../../LAB.md#release) before signing
+off on a service. Cross out every test that depends on equipment the
+experiment never used. Which of the claims below could you still sign?
+A CPU comparison of a GLP projection can settle a dispute about arithmetic
+and leave every question about shared requests open.
+
+Set the acceptance criteria before the run. Require every applicable
+check to pass. Partial qualification can enable only a configuration
+that explicitly excludes the unchecked feature.
 
 | Gate | Receipt to keep | Decision if absent or failed |
 |---|---|---|
@@ -207,7 +217,24 @@ all its probability before the mask.
 
 A schema says that a `panel` field is a string; a policy grammar can limit it to the one panel available to this principal. A legal alternative can still be the wrong action for the task. Use narrow scopes and an explicit `no_action` outcome instead of forcing a legal substitute. Recheck effective values after canonical parsing and compare them to current policy at execution. A mask of destination names also makes no claim about the confidentiality of free text. Limit what goes into context, label and enforce data provenance and allowed egress, and segregate free text from effects; a recipient's identity does not establish that every piece of content may be disclosed. Route no tool call around the independent guard for a better demo score.
 
-**Paper exercise: an inert status card.** The staging principal may set the in-memory card `desk-A` to `green` once, with policy generation 7 and card version 12, before its approval expires. The sampler accepts just `no_action` or that exact structured proposal. Predict: a complete proposal while approval is current reaches the executor, which changes only the local card and emits one receipt. Retrying the same authorized transaction under the same idempotency key does not set it again. Reset the card and now let generation 8 revoke the approval after decode but before dispatch: the emitted proposal is identical and still parses, yet the executor records `deny/stale-policy` and the card stays unchanged. An incomplete proposal never dispatches. No process calls a real device. If the exercise's audit shows only `parse=ok`, the evidence cannot distinguish the two complete proposals.
+**Paper exercise: an inert status card.** The staging principal may set the
+in-memory card `desk-A` to `green` once, with policy generation 7 and card
+version 12, before its approval expires. The sampler accepts just `no_action`
+or that exact structured proposal. Draw the executor's log for a normal
+completion and one retry. Reset the card. Let generation 8 revoke the
+approval between parsing and execution. Which log fields change? Repeat
+with a truncated proposal.
+
+![Two identical parsed proposals diverge at the executor when policy changes after decoding.](figures/card-policy.svg)
+
+*Figure 35.1. Illustrative traces of two independent runs against an in-memory card. Each starts at card version 12. The policy change occurs before the executor checks and commits.*
+
+The successful transaction records one effect. An authorized retry with
+the same key can retrieve that outcome without setting the card again.
+In the revoked run the executor records `deny/stale-policy` and the card
+stays at version 12. The truncated proposal never reaches the executor.
+An audit that records only `parse=ok` loses the distinction between the
+two complete proposals.
 
 **Audit the causal chain.** At request and executor boundaries join records with an opaque correlation ID: actor and tenant references, resolved deployment and effective profile IDs, cache namespace/version and hit/miss/invalidation reason, grammar and policy versions, canonical proposal reference, deadline and authoritative allow/deny reason, resource version, idempotency record, executor outcome and stop/degraded reason. Use timestamps and causal IDs across ranks and record effects at the executor, not by summarizing the model's text. Minimize personal data; keep raw prompts, tensors and sensitive tool results out of normal logs. If protected evidence is necessary, encrypt it under the organization's existing storage policy, restrict access and retention, and log reads. Record denials as well as successes. If policy requires a durable audit receipt for an effect, lack of the audit sink denies the effect rather than allowing an unrecorded fallback.
 
@@ -215,4 +242,6 @@ A schema says that a `panel` field is a string; a policy grammar can limit it to
 
 The opening incident therefore has two receipts to obtain before promotion: a cache miss and qualified rebuild for the new computation, and an executor denial for the expired authority. Neither is contradicted by a correct answer. Both are properties of the components that consume model state and model output.
 
-[Checkpoint anatomy](../../part-01-foundations/01-checkpoint-anatomy/README.md) · [Artifact formats](../32-gguf-model-artifacts/README.md) · [Runtime integrations](../34-runtime-integrations/README.md)
+**At the breakpoint.** An operator can revoke a request without changing the model. Try changing only the request policy in [the field lab](../../LAB.md). What survives a restart when [the optimizer changes the weights themselves](../../part-07-post-training-compression/36-post-training/README.md)?
+
+[Checkpoint anatomy](../../part-01-foundations/01-checkpoint-anatomy/README.md) · [Artifact formats](../32-gguf-model-artifacts/README.md) · [Runtime integrations](../34-runtime-integrations/README.md) · [Contents](../../README.md)

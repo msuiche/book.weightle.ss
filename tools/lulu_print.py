@@ -15,7 +15,6 @@ from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.sax.saxutils import escape
-from zipfile import ZIP_DEFLATED, ZipFile
 
 import pikepdf
 import pymupdf
@@ -29,7 +28,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
 
-from audit_manuscript import reader_files
+from examples import exercise_archive
 from book_revision import revision_label
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -219,16 +218,6 @@ def front_matter(file, revision):
     c.save()
 
 
-def exercise_archive():
-    # Keep relative paths intact: the examples read their data beside the chapter.
-    buffer = io.BytesIO()
-    with ZipFile(buffer, 'w', compression=ZIP_DEFLATED) as archive:
-        for path in sorted(reader_files()):
-            if path.suffix != '.md':
-                archive.write(path, path.relative_to(ROOT))
-    return buffer.getvalue()
-
-
 def prepare_reading_pdf(args, tmp):
     opening = tmp / 'opening.pdf'
     front_matter(opening, revision_label())
@@ -384,10 +373,10 @@ def cover_back(c):
         (439, ['Suppose I ask for the strongest argument against an idea',
                'I’m fond of. What good is a second opinion if the model',
                'has learned that the best way to please me is to agree?']),
-        (354, ['I started Weightless to turn the experiment around.',
-               'I can keep my question exactly as I wrote it, change how',
-               'the model responds, and undo that change without',
-               'retraining it. I want you to have that freedom, too.']),
+        (354, ['I started Weightless so I could ask the same question,',
+               'change how the model answers, and check what else',
+               'changed. I designed a file format called GLP so you',
+               'could try the experiment on your own machine.']),
     ]
     for y, lines in paragraphs:
         for i,s in enumerate(lines):

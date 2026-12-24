@@ -15,6 +15,7 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 NUMBERED = tuple(map(str, range(1, 38)))
 LETTERED = tuple("ABCDE")
+SUPPLEMENTS = ('GUIDE.md', 'LAB.md', 'SUBJECT.md')
 SVG = "{http://www.w3.org/2000/svg}"
 
 
@@ -122,7 +123,8 @@ def main():
     links = 0
     total_words = 0
     public = set(reader_files())
-    for path in [toc, *expected, ROOT / "ACKNOWLEDGMENTS.md", ROOT / "FOREWORD.md",
+    for path in [toc, *expected, *(ROOT / name for name in SUPPLEMENTS),
+                 ROOT / "ACKNOWLEDGMENTS.md", ROOT / "FOREWORD.md",
                  ROOT / "BIBLIOGRAPHY.md", ROOT / "GLOSSARY.md", ROOT / "FIGURES.md", ROOT / "AUTHOR.md"]:
         if path not in public:
             errors.append(f"not included in the reader: {path.relative_to(ROOT)}")

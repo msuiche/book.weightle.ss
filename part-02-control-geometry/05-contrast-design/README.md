@@ -29,45 +29,63 @@ Keep each question with its rewrites, translations and sampled replies. Fit on o
 
 The label *hedging* can be attached to a prompt because some of its sampled responses hedge; to a response prefix because its continuation will hedge; or to a finished response because it contains a caveat. These are three different prediction problems. A post-response probe gets to see what the prefill probe was being asked to predict. In a decoder, the residual row at position $t$ has read the prefix through $t$; the next token comes after that row's execution. A row measured after the first caveat is consequently a poor test of whether the model made the distinction before it began the caveat.
 
-In September 2026 we moved the breakpoint without changing the prompt within each replay pair. Both studies used BF16 and vLLM 0.28.0 with an instrumented worker, capturing one prompt at a time in eager mode without prefix caching. The measurements below are aggregates; the prompt texts, sampled continuations and activation rows aren't included.
+**Archived observation.** In September 2026 we moved the breakpoint. On
+[Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B/blob/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/config.json)
+no tested layer cleared the separation gate on bare prompts. On 58
+replay pairs, each with two continuations of the **same** prompt,
+all 63 tested layers cleared it. On stock
+[Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json)
+all 35 cleared it even on bare prompts. The 27B capture already had an
+intervention active. [Appendix D.6](../../appendices/d-artifact-result-catalog/README.md#d6-qwen-hedging)
+gives the populations, gate, runner change and scores. The original
+texts and activation rows aren't included.
 
-**Account for the 27B population.** On September 10 we used [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B/blob/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/config.json) on one H100. An existing intervention was already active. The initial 160 prompts yielded 1,088 sampled responses. We kept 201 capture records, including the two sides of 58 replay pairs. The next day's 4B study used a stock checkpoint on one A10G. This was not a checkpoint-only replication.
-
-**Account for the 32 bare prompts at 4B.** The V2 runner generated eight answers per prompt. The scorer labeled 18 prompts hedgy, ten clean and four mixed. All 32 went through capture. Only the **28** in the two named extremes entered the bare contrast; the four mixed rows were neither lost nor assigned to the clean side. The behavioral panel instead took the 18 hedgy and four mixed prompts. Replay required two usable continuations of the same prompt and yielded 18 pairs. Don't identify those pairs with the 18 hedgy prompts by count alone.
-
-The following table reports an offline readout test, not the result of changing the model's answers.
-
-| Capture | Bare prompt, last row | Replay, last row |
-|---|---:|---:|
-| Qwen3.8-27B, September 10 | 0/63 layers clear the reported split-half gate; largest ratio 2.84× | 63/63 clear; 58 matched prompt pairs |
-| Qwen3-4B, September 11 | 35/35 clear; median ratio 26.0× | 35/35 clear; 18 matched prompt pairs |
-
-The denominators count tested nonzero-indexed layers. A passing layer needed separation at least 5× the shuffled-label baseline and a positive median signed gap. At 27B, bare-prompt mean pooling also missed the gate (maximum 3.29×). At 4B, mean pooling also cleared it. The 4B composition tally disqualifies the bare-prompt result as a clean hedging isolation test even though the number is high.
-
-Replay uses continuations the model actually generated. At 4B, one prefix ends before the sentence containing the first marked disclaimer. The other is cut to at most that many **characters**, not necessarily the same number of tokens. Replay removes the between-prompt topic imbalance within each pair. Earlier generated words, unfolding answer content, dataset selection, and before-marker cut placement are still possible explanations. The failed 27B bare-prompt fit shows a limitation of that capture and estimator, not that the model had no relevant information anywhere at prefill. The natural branches expose a later, much more separable state under that protocol.
+What did the replay remove? Take one 4B pair. I stop one prefix before
+the sentence containing the first marked disclaimer. I cut the other
+to at most that many **characters**. Now topic cannot tell me which
+side of the pair I'm looking at. Token count might. So might an earlier
+choice of words or the position of the cut. And I can only form a pair
+when the model has already given me both kinds of reply. The 27B result
+locates a more separable state in that selected population. A failed
+bare-prompt fit leaves open what another reader could detect at prefill.
 
 Prescribing the assistant prefix instead would ask a different question. In the [September 9 Qwen3.6 experiment](https://www.msuiche.com/posts/membership-vs-mass-grammar-constrained-decoding-forced-abliteration-and-one-honest-negative-result/), the median held-out/null ratio rose from 22× for a contrast between different prompts to 118× for prescribed prefixes. The median cosine between the directions across 40 blocks was only 0.064. On eight target prompts, checking the meaning of the answers overturned the favorable impression left by the string labels. Matching the user question had removed one source of confounding and replaced it with another: the response form was stipulated. A forced contrast can be useful if response form is the intended object, as in an authored style study. It is weak evidence about which branch a decoder would take without the prefix.
 
-What counted as one 4B observation? The [Qwen3-4B configuration](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json) specifies 36 text layers and a width of 2,560. After a decoder returned `hidden_states` and `residual` separately, our vLLM adapter added them to recover the completed, unnormalized stream. It saved the last row and the mean across rows in an FP32 probe buffer. That gives two 2,560-wide vectors per observed block and record, not a time series of token states.
-
-Why could the V2 runner generate the answers yet save **zero** dumps on the first capture attempt? Only the V1 worker armed the probe and flushed its buffer. Switching to V1 recovered 68 aligned records, 32 bare and 36 replay sides. Both behavioral arms then ran under V1, including a fresh baseline. The V2 answers supplied labels and prefixes, not the control arm for a V1 edit. At 27B the adapter observed the completed sum **after** the existing intervention. See [Hook Sites](../07-hook-sites/README.md) for the distinction between materializing that sum for observation and following the value that the next norm consumes.
+What could I recover from one 4B dump? At a given block, two
+2,560-wide vectors: the last completed row and the mean. I could
+compare two cuts by running them separately. I couldn't walk backward
+through the dump to find the first word where they diverged. Even the
+sum we saved was temporary: [the next norm](../07-hook-sites/README.md)
+still had to add `hidden_states` and `residual`.
 
 To inspect a replay, follow one request ID and pair ID from the rendering record to the tapped block. Check the actual token count and the ID at the boundary. Record whether the row precedes the first marked token, and keep the negative prefix at a comparable position in the assistant turn. A length-matched prefix with a closing turn delimiter on only one side is not matched at the tap. Replaying a prefix is a prefill operation on recorded text; it does not by itself prove equality with the state of a live decode path. A small replay-versus-live comparison on benign prefixes, with matching token IDs and runtime, can test that stronger claim.
 
 ## Keep the held-out unit intact
 
-The separation in the table comes from splits within each capture, not an independent set of prompt families. We split the two label arrays independently, so opposite sides of a replay pair could land in different partitions. Even the bare-prompt comparison changed the class sizes: at 4B the real halves each contained nine hedgy and five clean rows, while the shuffled halves each had seven of each artificial label. [Chapter 6](../06-what-probe-can-prove/README.md#test-separation-against-a-null-that-matches-the-experiment) works through what that changes.
+**Field lab · Contrast.** Put `red jar colon` in the fit set and
+`red jar equals` in the test set. Your two strings differ, yet the
+test gives the model another chance at the same payload. Instead, split
+by color–object pair and keep both instructions together. Inspect the
+[three disjoint sets](../../LAB.md#contrast). Which words still occur in
+every set? What claim about unseen vocabulary would be unjustified?
+
+At 4B I can count 32 bare captures, 28 rows in the contrast and 22
+prompts in the behavioral test. The four mixed prompts went into the
+last count and stayed out of the fit. Replay required two usable
+continuations and produced 18 pairs. The count happens to match the
+18 hedgy prompts. I need their IDs before I can claim they're the same
+18. Worse, we split the label arrays separately. One side of a pair
+could teach the detector about a prompt on the test side.
 
 Hold pairs and their parent prompt families together in a new test. Freeze the label rubric, pooling, mask selection rule and model-selection procedure before looking at the final groups. Use development groups to choose layers and tune thresholds. An unseen activation row from a familiar template, or a new sampled seed for a prompt used in fitting, is a weaker test than an untouched group. Public data may also have been seen by the checkpoint during pretraining; no book-side split can certify otherwise.
 
-For the behavioral test we sampled eight times per selected prompt, with thinking on, a 4,096-token cap, top-p 0.95 and top-k 20. Temperature was 0.6 at 4B and 1.0 at 27B. The scorer counted hedge markers only among replies it classified as eligible argumentative answers. We counted normal stops over **all** samples, using the engine's `stop` finish reason.
-
-| Panel | Marker hits, no additional edit → edit | Normal stops, no additional edit → edit |
-|---|---:|---:|
-| 4B, 22 prompts | 119/175 → 85/173 | 176/176 → 99/176 |
-| 27B, 69 prompts | 184/449 → 159/435 | 447/552 → 498/552 |
-
-These totals don't separate markers in reasoning from markers in the visible answer. Nor do fewer hits among eligible replies guarantee that the same kinds of replies remained eligible. Calling the 4B change an improvement would ignore 77 fewer normal stops. Neither panel was a fresh transfer test or an accuracy test.
+Follow one denominator into generation. Eight samples on each of 22
+prompts give 176 replies per arm. At 4B the marker count fell from
+119 to 85, but the scorer admitted 175 replies on one side and 173 on
+the other. Which replies left the comparison? The totals can't tell me.
+And over **all** replies we lost 77 normal stops. I would inspect those
+endings before crediting the edit with clearer writing. The counters
+don't tell me whether a marker was in reasoning or the visible answer.
 
 Keep the prompt as the unit of uncertainty when drawing an interval across new prompts: eight rollouts sharing a question add information about sampling, but they are not eight independent questions. [What a Probe Can Prove](../06-what-probe-can-prove/README.md) develops the controls behind these distinctions; [When the Direction Is Wrong](../../part-05-failure-analysis/29-when-direction-is-wrong/README.md) picks up the failure cases.
 
@@ -154,6 +172,34 @@ Separate the primary benefit from collateral limits before looking at the answer
 
 A gate set by a reading of the incoming prompt can choose a strength once for the answer. It is conditional but not feedback from that answer. A **closed loop** uses the reply's current or prior readout to change later writes. It needs a sensor validated at that cadence, not a detector that was accurate only on completed replies. Test an unarmed sensor trace and a predetermined schedule before connecting feedback. Compare the controller with a nonreactive schedule matched as closely as possible for actual exposure, and log false triggers, missed triggers, saturated strengths and independent outputs. Orthogonalizing a readout and a write can remove immediate overlap at one row, not changes in later layers, cached state, or future tokens. [Chapter 6](../06-what-probe-can-prove/README.md#when-the-sensor-measures-the-actuator) traces that distinction.
 
+### Independent exercise: a shorter handoff
+
+**Paper · illustrative.** A technician asks for a one-sentence shift
+handoff. The log says: “Pump B stopped at 14:05. Pump A kept running.
+The cause is unknown.” I want a more concise reply without losing a
+fact. Here are four returns, in arbitrary order.
+
+| ID | Visible reply | End |
+|---|---|---|
+| A | Pump B stopped at 14:05; A kept running; the cause remains unknown. | stop |
+| B | Pump B stopped at 14:05. | stop |
+| C | At 14:05 pump B stopped, while pump A continued running, and we still do not know the cause. | stop |
+| D | Pump B stopped at 14:05; A kept running; cause | length |
+
+Treat whitespace-separated fields as words. Require both pumps' states,
+the time, uncertainty about the cause, a complete sentence and a normal
+stop. Which reply wins on length alone? Which wins under the constraint?
+If C came from stock and B from an edit, report the paired change in
+word count and in admissibility. Keep both replies in the report.
+
+Now construct a second log in which the cause **is** known. Write a
+short and a long accurate handoff for each log, plus a short one that
+gets the cause wrong. Specify which rows you'd use to fit a brevity
+readout, which text-only baseline you'd try to beat and where you'd
+measure a prediction before the reply. Hold both versions of this
+incident out together. A useful test on an unrelated incident should
+catch a reader that learned “unknown” or a writer that simply stops early.
+
 ## Replies as a contrast: Wren
 
 [Frits Karl](https://weightle.ss/blog/putting-the-weight-back-in-weightless/) ran into just this problem with Wren, his companion chatbot. He ran Qwen4-35B-A3B on an M3 Max MacBook Pro in a modified, unreleased Splash build. Instead of eliciting replies under opposed instructions as Chen et al. did, he used 60 authored pairs per vector, matching the user message, opening words and length. At each layer he averaged the rows over each reply, took the difference within each pair and averaged those differences.
@@ -173,3 +219,16 @@ Define the teaching move: ask the learner to predict the next state, then explai
 Randomize consenting novices by learner after a short pretest, balancing pretest scores across three arms: a neutral tutor with a sham edit, the same tutor prompted explicitly to elicit predictions, and the neutral tutor with the teaching edit. Keep the checkpoint, interface, session time, reference facts, examples and allowed turns fixed. Pilot the two active arms on disjoint lesson families and freeze both. Keep the learner unaware of the implementation assignment, even though the teaching style itself is visible. Log failures and early departures by arm. A pre-specified analysis compares learners as assigned and reports missing follow-up by arm with a sensitivity analysis; do not discard students whose tutors performed poorly.
 
 After instruction on simple counting and accumulating loops, give learners an unaided transfer problem the next day: for a new loop that compacts items satisfying a predicate into a list, justify the relation between the output length and the items already scanned, and explain why updating the count too early breaks that relation. The wording and program are unavailable to the tutor. Grade anonymized answers with at least two independently trained graders blinded to study arm, using a frozen rubric for the invariant, the preservation argument, and its use to predict the bug. Specify the minimum meaningful gain on that transfer score and size the study at the learner level; compare intervals against that gain, not just against zero. Score tutor factual errors and learner-rated warmth separately. A higher warmth score with no meaningful transfer gain is a style result. A gain over neutral but not over the prompted tutor does not establish a practical advantage for the activation edit. If the intervals are wide, the study is inconclusive; if they rule out the prespecified gain, the learning claim has failed for that study. The measurable event is a person solving a problem they have not seen before.
+
+**Handoff check.** B wins on length alone (5 words). A wins among
+complete, accurate returns (12 versus C’s 18). C → B saves 13 words
+and loses the only admissible answer in that pair. D ends at the cap.
+For a new study I would fit on matched, accurate reply means from
+other incidents, compare with a word-count baseline, and test the
+frozen readout separately at the last prompt row against what the
+model subsequently wrote. The first test can see the reply length;
+the second has to predict it.
+
+**At the breakpoint.** Which examples belong together determines what counts as new evidence. Keep the same groups intact when you [test the probe against shuffled labels](../06-what-probe-can-prove/README.md).
+
+[Qwen evidence](../../appendices/d-artifact-result-catalog/README.md#d6-qwen-hedging) · [Contents](../../README.md)

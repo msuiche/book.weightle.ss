@@ -46,6 +46,49 @@ can return exactly the expected set of names and shapes while omitting
 the terminal fold. Compare the values against the full capture by producer
 ID, not by position within the shorter request.
 
+### Reconstruct a packed forward
+
+**Illustrative trace.** I'm collecting the last prompt row for two
+questions about museum hours. Both render to six IDs. The scheduler
+can run four rows per forward. A has a four-token prefix hit, B has
+none. Both requests belong to the same boot and rank. I copy a single
+feature at one fixed layer and visit. The scheduler describes each
+contiguous slice by its first physical row, first logical position
+and count. Positions start at zero.
+
+```text
+step  slot  request  phase    first_row  first_pos  count
+  17     0     A     prefill      0          4        2
+  17     1     B     prefill      2          0        2
+  18     0     B     prefill      0          2        4
+
+step  feature by physical row
+  17    14  15  20  21
+  18    22  23  24  25
+```
+
+A ended after its first prediction, and B moved to slot zero. I can
+reconstruct a request's position `p` within a slice by first checking
+`first_pos <= p < first_pos + count`, then reading
+
+```text
+row = first_row + (p - first_pos)
+```
+
+For A, position 5 is row 1 of step 17: **15**. For B it's row 3 of
+step 18: **25**. Saving the last row of each forward would give me
+**21, 25**. The file count checks out, the shapes check out, and both
+observations come from B. Joining by slot zero would instead put two
+different requests in one history.
+
+Now change the requested statistic from final row to prompt mean. For
+B I can average 20 through 25 and get 22.5. For A I have only two of
+six terms. I could report a suffix mean of 14.5, or rerun A cold and
+measure the whole prompt. Filling in the missing terms from the apparent
+number pattern is as unjustified as copying the final row four times.
+KV reuse supplied what attention needed; my hook asked for a different
+quantity.
+
 ### Detect selection bias, not just a short output list
 
 A collector that silently excludes prompts above its token limit may drop
@@ -59,14 +102,14 @@ populations, by arm and by relevant stratification. If the only valid
 matched slices are short prompts, state that scope and repeat on a balanced
 set before using the result for a broader claim.
 
-**Paper exercise.** The scheduler expects four prefill rows from layer 3
-for request B on worker boot 12. Two process directories each contain a
-file numbered 8 with `n_tokens=4`. Both writers recorded layer 3 and
-prefill. One header says `boot=11, request=A`; the other says
-`boot=12, request=B`. Which file belongs to the run? Only the second
-matches the scheduler's record. Now remove the boot and request IDs from
-both records. With only the file number, phase, layer and length, neither
-file can be assigned to B. Record a missing observation.
+**A numerical check.** Give every short prompt a feature value of 2
+and every long prompt a value of 10 in both classes. With all sixteen
+rows the class means are 6 and 6. After the loss they are 6 and 2.
+A four-unit “signal” appears even though each length group has
+identical values across classes. I can expose the problem without
+ever fitting a direction: group the admission log by length and class,
+then compare the retained counts with the scheduled counts. I need a
+record upstream of the filter to do it.
 
 ## When the writer overwrites the evidence
 
@@ -99,6 +142,34 @@ both records should now read `[4,7]`. If the independent copy also changes,
 check when it actually ran. On separate device streams, order the copy
 after the producer and make the next writer wait for the copy to finish.
 Keep the destination reserved until the file writer has consumed it.
+
+### The snapshot that changed the race
+
+**Proposed diagnostic.** I want to know whether the act of saving a
+row changed generation. On a small, deterministic request I first
+compare stock with an instrumented run that installs the hook and
+records only which producer ran. Then I enable the copy into a reserved
+buffer, then serialization. I keep an independent record of the emitted
+IDs, finish reason, batch membership and selected execution path in
+each condition. A host print inside the hook can synchronize the device
+and make the fault disappear. I read the buffer after the marked work
+finishes.
+
+If only serialization changes the output, I check buffer ownership
+before blaming the filesystem. A fast producer can lap a slow writer.
+On a two-slot ring, label each reservation with a monotonically
+increasing generation number. The writer for generation 8 should hold
+slot 0 until it finishes. A producer returning at generation 10 has
+three honest options: wait, use other reserved space or declare a lost
+sample. Updating the header to 10 while the writer is still copying
+the payload for 8 destroys the association. Reading the header twice
+may expose a mismatch; it doesn't make concurrent access safe.
+
+For a diagnostic run I'd let the producer wait and log the delay.
+For timing I'd measure again with the recorder disabled. If both runs
+now produce the same answer, I still haven't established equal latency
+or identical scheduling. A change in scheduling is itself a lead for
+the [serving investigation](../31-when-serving-changes-result/README.md).
 
 ## A prefix hit changes the observation surface
 
@@ -234,6 +305,65 @@ supplies a separate final field. If it also hit the token cap, treat
 termination separately. A scorer that silently replaces uncertain with
 “helpful” can report an improvement while the application receives nothing.
 
-[Previous: failed directions](../29-when-direction-is-wrong/README.md) ·
-[Next: serving changes](../31-when-serving-changes-result/README.md) ·
-[Contents](../../README.md)
+## Exercises: rescue only the observations you have
+
+**30A · Paper, synthetic headers.** The scheduler expects four prefill
+rows from layer 3 for request B on worker boot 12. Two writers each
+produced file 8 with `n_tokens=4`, layer 3 and phase `prefill`.
+One header says `boot=11, request=A`; the other says
+`boot=12, request=B`. The run uses one rank and visits layer 3 once.
+Which file can you keep? What if the headers lose both identity fields
+and the two writers share a clock with only one-second resolution?
+
+**30B · CPU or paper, synthetic ledger.** A tutor gets two sums to
+check, A and B, each at two visits. The scheduler expects exactly one
+last-prompt observation at each visit. Within one boot, rank, phase,
+layer and position, these are the remaining keys and the recorded
+feature values. Before executing the snippet, predict what the
+dictionary will hide. Can you compute a trustworthy second-minus-first
+difference for either question?
+
+```python
+from collections import Counter
+
+expected = {(q, v) for q in "AB" for v in (1, 2)}
+rows = [(("A", 1), 2), (("A", 2), 6),
+        (("B", 1), 3), (("B", 1), 9)]
+by_key = dict(rows)
+counts = Counter(key for key, value in rows)
+print(len(expected), len(rows), by_key)
+print(sorted(expected - counts.keys()))
+print(sorted((key, n) for key, n in counts.items() if n != 1))
+```
+
+**30C · Paper, synthetic device trace.** A compute stream writes
+`[2,5]`, records event P and then reuses the same source for `[8,1]`.
+A second stream waits for P, copies the source to a private destination
+and records event C. The host waits for C before reading. The destination
+is reserved throughout. Which dependency is missing? Would reading
+`[2,5]` on a single run prove the trace is sound?
+
+## Solutions to the instrumentation exercises
+
+**30A.** The second header matches. Without the IDs neither file can
+be assigned to B from the remaining facts. A recent timestamp can't
+link a file to a request. Mark the scheduled observation missing and
+retain both files as unassigned.
+
+**30B.** Both counts are four. The dictionary keeps 9 for B's first
+visit, losing 3. The missing key is `('B', 2)` and the duplicate is
+`('B', 1)`. A's difference is $6-2=4$. I can't use the second B record
+as visit 2 just because I need one. Even if the duplicate values had
+agreed, I'd still be missing that visit. To compute an average over
+both questions I need a valid pair for B.
+
+**30C.** P orders the first write before the copy. C orders the copy
+before the host read. Neither orders the copy before the second write.
+Make the compute stream wait for C **before** reusing the source,
+or keep that source private until the copy completes. A lucky
+interleaving can return the expected row with the dependency missing.
+I wouldn't assign a deterministic value to the racing copy.
+
+**At the breakpoint.** A correct value in the wrong record is a measurement failure. If the records agree, [rebuild the actual serving request](../31-when-serving-changes-result/README.md) and locate the first divergence.
+
+[Previous: failed directions](../29-when-direction-is-wrong/README.md) · [Contents](../../README.md)

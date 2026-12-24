@@ -4,11 +4,59 @@ The file inspector says `GGUF 3`. The server says `unsupported GLP version 4`. B
 
 [Chapter 32](../32-gguf-model-artifacts/README.md) followed a descriptor to a byte span. Here the span carries an operation's data, not the model's parameters. Follow it through three boundaries: from the file into a typed apply plan, from that plan onto the tensor the next operation consumes, then from that tensor into request state another token may inherit. The [Weightless specification](https://github.com/msuiche/weightless/blob/db4e20c4073775870a24a42c6202f1b16b2a8a17/docs/spec/GLP.md) is the format authority; the examples below use invented coordinates, not model-derived directions.
 
+## Why I designed GLP
+
+If I give you a core dump, I can point at a register and tell you what
+I found there. If I give you a patch, you need to know where it goes
+and what the program will do with it. A steering vector has something
+of both about it. It comes from an observation. The moment you try to
+use it, somebody has to choose an instruction.
+
+I designed the **GGUF Layer Projection (GLP)** format for Weightless
+because I wanted to send you the patch without sending you a second
+copy of the model. I also wanted you to be able to disagree with my
+implementation. A file that only my own loader could interpret would
+make a poor test of either of us.
+
+Take the pair of numbers `(1, 0)`. Save them, checksum them, load them
+into two engines and give both engines the activation `(2, 3)`. One
+engine adds the vector. The other removes the component along it.
+At strength one you read `(3, 3)` on one machine and `(0, 3)` on the
+other. Both engines loaded every bit I sent you. I left out the verb.
+
+Now specify projection. Give each engine a skip value `(2, 1)` and
+a pending write `(0, 2)`. The first engine projects the write and then
+adds the skip. The second adds them and projects the result. You'll read
+`(2, 3)` and `(0, 3)`. This time I left out the address. A tensor name
+in one implementation makes a lousy address in another.
+
+Those two mistakes explain a good deal of the format. **Activation-space
+programming** gives us the question: can we specify a change to a live
+computation precisely enough to reproduce it elsewhere? GLP records the
+operation, operands and logical boundary for a family of such changes.
+The adapter resolves that boundary in a particular program. The scheduler
+decides which calls belong to your request. The observer checks whether
+the next operation read what we predicted.
+
+### A port that passes its first test
+
+**Paper investigation.** The two engines above agree when you change
+the skip to `(0, 1)`. Could a test suite containing ten thousand such
+rows establish that they use the same site? Find the smallest change
+to the input that would distinguish them. Keep the write fixed.
+
+Your control left the skip perpendicular to the direction. Neither
+order changes its contribution. Put a one in the skip's first coordinate
+and the engines disagree by one there. A useful conformance test excites
+the path that a plausible incorrect implementation would miss. The
+[field lab](../../LAB.md#artifact) repeats the handoff with a file you
+produce yourself. Keep its before-and-after rows alongside the file.
+
 ## What the file can describe
 
 [GGUF](https://github.com/ggml-org/ggml/blob/57e2c2ca2a7cae756b1c4dfafa0cdfef9051d234/docs/gguf.md#file-structure) is a typed directory with an aligned data section. The metadata type selects how to read the next value; a tensor descriptor gives a name, extents, storage type and an offset relative to the data section. In a model file those names normally bind weights to operations. A control-vector file reuses the same directory but contains operands for an activation edit. There is no executable graph in either kind of directory. In particular, the bytes behind `direction.3` are neither a replacement weight nor an instruction to subtract anything.
 
-GGUF Layer Projection (GLP) gives some of that data a second contract: interpret this row as a particular operation at a particular model boundary. Call the result of validation and binding an **apply plan**. In this chapter that means the agreed version and mode, checkpoint and tensor site, selected layer/row coordinates, verified payloads and resolved strengths and other apply parameters. It is a runtime object, not a serialized GGUF record. An adapter still has to turn the logical site into a graph edge, place the operands where the backend can read them and decide which token rows the plan governs. A GGUF inspector, a GLP loader and an adapter can therefore give three different answers about the same file, each within its own contract.
+Call the result of validation and binding an **apply plan**. It identifies the version and mode, checkpoint and tensor site, layer and row coordinates, verified payloads, resolved strengths and other parameters. The reader constructs this object in memory. An adapter still has to turn the logical site into a graph edge and place the operands where the backend can read them. A GGUF inspector, a GLP loader and an adapter can therefore give three different answers about the same file.
 
 In [Chapter 5’s grounded-tutor exercise](../../part-02-control-geometry/05-contrast-design/README.md#grounded-tutor-cross-the-label-with-the-shortcut),
 a warm reply and a plain reply report the same occupancy counts. Open
@@ -45,11 +93,30 @@ Each direction is a separate one-dimensional F32 tensor of the same width. `dire
 
 ### Legacy input is additive, not an approximate projection
 
-A legacy control vector without `glp.mode` means **add**. A project-only consumer must reject it; it must also reject an explicit but unsupported operation rather than fall back. For a new GLP file the operation and specification version are declared. Consider $h=(2,3)$, a unit direction $d=(1,0)$ and a strength of one. Addition gives $h+d=(3,3)$; projection gives $h-(h\cdot d)d=(0,3)$. Both have the right shape and finite values. No downstream type check will detect this mistake.
+A legacy control vector without `glp.mode` means **add**. A project-only consumer must reject it; it must also reject an explicit but unsupported operation rather than fall back. For a new GLP file the operation and specification version are declared. In the opening example both results have the right shape and finite values. No downstream type check will catch a loader that silently chooses the wrong verb.
 
 More generally $h'=h-\alpha(h\cdot d)d$ scales the component along a unit $d$ by $1-\alpha$ while preserving the perpendicular component. Strength one removes that component; a strength greater than one overshoots and reverses its sign. Scaling the stored $d$ by $\alpha$ would scale the update quadratically, so the projective path keeps strength separate. The ordinary additive path can put strength into the increment.
 
 For rank $k$, the file specifies a sum of $k$ updates evaluated against the original input. If $d_{L,j}$ is basis row $j$ of layer $L$, its ordinary coefficient is $h\cdot d_{L,j}$. Its effective strength is the resolved base strength times `glp.dir_scales[j]` times `glp.layer_scales[L]`. The file's `glp.alpha_default` is F32; the optional scale lists are strings (comma-separated floats and comma-separated `L:m` pairs, respectively). Missing multipliers are one. Under rank greater than one, `glp.orthonormal=true` is a claim to verify against the Gram matrix, not permission to accept nonorthogonal rows. Orthonormal rows do not change one another's linear readout when updated; that is why separate row multipliers have a clear meaning. A producer writes the final basis. A conforming reader verifies it rather than changing its gain or dropping a row it cannot use.
+
+### Which parts of the program can travel?
+
+Suppose you want the assistant to use short answers only on the small
+screen in a car. Two displays share a server. The car requests a
+particular intervention; the desk does not. At the first shared prefix
+both displays send the same text. You need three independent records.
+
+| Record | Example of what travels in it | What an independent reader can check |
+|---|---|---|
+| GLP file | A named site, operation and direction for a pinned base | Reconstruct the update on a supplied input row without access to the server. |
+| Request and worker trace | Effective strength, token positions, graph, batch owners and cache generation | Identify the first changed read for the car and check that the desk got its own state. |
+| Evaluation | Pairs of answers, units, omissions, lengths and a fixed rubric | Check whether shorter answers still give the correct distance and unit. |
+
+A change from “Turn in 500 metres” to “Turn now” saves characters and
+fails the task. No new field called `concise` in a GGUF header could
+settle that question. Conversely, a reviewer who only reads the replies
+cannot tell which graph ran. This is why I want independent tools for
+reading the format, tracing execution and grading the result.
 
 ### A list of files is not a stack of projectors
 
@@ -215,4 +282,6 @@ To test a new reader, compare **intermediate values** before comparing the final
 
 The [December 13, 2026 v4 contributor report](https://github.com/msuiche/weightless/pull/35#issuecomment-7682150156) records two local kernel/oracle comparisons: maximum absolute error of $5.41\times10^{-8}$ against NumPy for UnbiasedStrata CUDA at L36 of Qwen3.8-Flash-Next (`IQ3_S`, 10,240-wide rank-two concatenated row), and $2.98\times10^{-8}$ for `nanoattention` Metal on M1 Max with the Qwen4-35B-A3B MLX four-bit path (8,192-wide rank two). These are reported errors for oblique ReLU fixtures, not a comparison of end-to-end logits on the same checkpoint, and not a parity guarantee for vLLM or SGLang. The report also describes ExLlamaV3 experiments; engine and quantization support must be checked in the intended build. A parity result can establish that two computations agree at a boundary while leaving the question of downstream quality entirely open.
 
-[Artifact layout](../32-gguf-model-artifacts/README.md) · [Same shape, different hook sites](../../figures/05-hook-site-comparison.svg) · [Capability and fidelity](../../part-04-behavioral-validation/26-capability-and-fidelity/README.md) · [Runtime integrations](../34-runtime-integrations/README.md) · [Production trust boundaries](../35-production-runbooks-trust-boundaries/README.md)
+**At the breakpoint.** The file can describe an intervention even when the graph never runs it. [Follow a request](../34-runtime-integrations/README.md) to the first operation that must see the result.
+
+[Artifact layout](../32-gguf-model-artifacts/README.md) · [Same shape, different hook sites](../../figures/05-hook-site-comparison.svg) · [Capability and fidelity](../../part-04-behavioral-validation/26-capability-and-fidelity/README.md) · [Production trust boundaries](../35-production-runbooks-trust-boundaries/README.md) · [Contents](../../README.md)

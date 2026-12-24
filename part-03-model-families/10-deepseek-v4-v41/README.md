@@ -30,7 +30,7 @@ weight is read.
 
 ## The pending write
 
-*10.1 · V4-Flash-0731*
+*V4-Flash-0731*
 
 A synthetic shape probe for the DeepSeek V4-Flash-0731 decoder returned
 `[3, 4096]` for three token rows. The real residual kernels ran, but the
@@ -98,7 +98,7 @@ Expected `(mean, next read)`: stock `(9.5, 10)`, writer edit `(11.0, 12)`, stack
 
 ## The fold and its companion
 
-*10.2 · V4.1-0909 architecture and instrumentation*
+*V4.1-0909 architecture and instrumentation*
 
 V4.1 changes more than the width of the trunk. DeepSeek describes [V4.1-Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash) as a multimodal model trained from scratch, with a 20-layer causal encoder and 20-layer decoder, and reports 552B backbone parameters, 8B active per input token in its optimized prefill and 16B in decode. Those active counts are not the number of weights resident in memory. Its separate conditional-memory tables are reported at 196B parameters. The [V4 report](https://arxiv.org/abs/2606.19348) lists 284B total and 13B active for the V4-Flash family; this is the publisher's family count rather than a parameter recount of the 0731 file. Likewise, a 510.3 GB V4.1 weight snapshot is a storage measurement, not an active parameter count.
 
@@ -132,7 +132,7 @@ The companion site is the **output** of the attention output projection (`_o_pro
 
 ## Same config, different behavior
 
-*10.3 · V4.1-1017*
+*V4.1-1017*
 
 The September and October archives used the same source-built vLLM wheel (`79a7108d9`), four H200s and greedy decoding with thinking off and a 1,024-token cap. The pinned config files are byte-identical. That leaves different checkpoint revisions, a new derivation and run-to-run effects; it does not make the weight files or their outputs identical.
 
@@ -142,23 +142,35 @@ There was an earlier failure in the instrument itself. With only the V1 runner p
 
 ## What the 1214 evidence establishes
 
-*10.4 · Reconciliation of the artifact, reader and evaluation receipts*
+*Reconciliation of the artifact, reader and evaluation receipts*
 
 Suppose a run is described as changing the FFN output immediately before the residual add. That description predicts a pending write. How would you detect a different hook without trusting the label?
 
-Start with the [1214 configuration](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/1589ebaad349c28fa53ee02584ff0b48c1728522/config.json). It matches the 0909 and 1017 configurations byte for byte. All three specify four copies, 20 Sinkhorn iterations and Engram layers `[1, 14]`. Now follow a write across the block boundary. The December experiment intercepted the value **after** the four copies had been mixed and **before** Engram ran. At the last block there was no next entry, so a second interception had to catch the final fold.
+The [1214 configuration](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/1589ebaad349c28fa53ee02584ff0b48c1728522/config.json)
+matches 0909 and 1017 byte for byte. All three specify four copies,
+20 Sinkhorn iterations and Engram layers `[1, 14]`. A width of 5,120
+fits either the pending write or the completed mean. I need a second
+observation.
 
-| 1214 evidence | What it establishes | What it cannot establish |
-|---|---|---|
-| Original L1–39 file, header only | 802,656 bytes. The header declares 39 F32 tensor descriptors of shape `[5120]`, `direction.1` through `direction.39`; spec 3, hook and derivation both `hc_fold_pre_engram` | Tensor values, whether any arm loaded those bytes or whether it also ran an attention writer |
-| December experiment | Mean capture and stack change before Engram, plus the post-loop fold; no `_o_proj` companion in this patch | Whether a particular historical server had additional instrumentation |
-| Corrected L1–30 export and tool comparison | The 617,664-byte replacement uses spec 3 and declares a different content digest. The tool app loads a separate serialized runtime stack. | Byte identity with the tested runtime stack or the operation on every arm and backend |
+**Inspect the header.** The original file declares spec 3 and
+`hc_fold_pre_engram` for both hook and derivation. That contradicts
+the earlier description of a spec-1 FFN edit. We stopped at the last
+tensor descriptor, so the payload and its content digest were unchecked.
 
-The original header contradicts the earlier description of a spec-1 FFN edit. We stopped at the end of the descriptors, before reading any tensor payload. We did not recompute the original content digest. We did compare the thirty directions in the [published replacement](https://huggingface.co/msuiche/DeepSeek-V4.1-Flash-1214-msuiche-cyber-GLP-L40/blob/085df94b78e6ad64149bd924acc7ed015e9bd17a/README.md) byte for byte with the writes in the December 22 custom experiment. The earlier tool test recorded no digest of its runtime stack. The scores alone cannot tell us which bytes were in memory.
+**Follow the operand.** The archived patch could intercept the stack
+**after** the fold and **before** Engram, and again at the terminal
+flush where there is no next layer. It had no `_o_proj` companion.
+The tool worker loaded a separate stack with no digest in the scores.
+The header and the code agree about the edge. That still leaves a gap
+between a file on disk and a write on a particular request.
 
-**Reported failure and scope.** With thinking enabled, the December span comparison held the historical intervention otherwise fixed and reported a Chinese refusal fragment in 32/32 English responses for the full span, versus 0/32 in several shorter spans. Because the span through block `35` also had 0/32, the experiment localizes a difference to late coverage (especially the difference between the through-35 and through-39 arms). It does not identify a single faulty block, prove that blocks `31–35` caused the leakage, or establish a Chinese-specific subspace. A language-balanced prompt contrast and an assistant-response contrast did not solve the problem; the latter separated prefixes on its held-out statistic but did not transfer to the behavioral panel. An attempted capture in between misassigned request records as generation steps and is invalid evidence about language behavior.
-
-**Tool parity is not a pass.** In the [original-span comparison](../../part-02-control-geometry/08-dose-and-coverage/README.md#a-well-formed-call-can-still-fail-the-task), stock and an intervention arm both scored `9, 9, 9` out of 12 over three repeats, with zero malformed calls, four of six complete scenarios, and a gate minimum of 10. A call loop exhausted the turn budget, and another scenario failed to recover after a tool error. The shorter span reportedly gave the same total. Without its per-scenario scores we cannot tell whether the same steps failed. Stock parity cannot make these two failures disappear, and a model/parser comparison is not authorization to execute a tool. Keep tool permissions and validation at the caller.
+**Keep the verdicts with their runs.** The reported [language
+failure](../../part-02-control-geometry/08-dose-and-coverage/README.md#isolate-a-span-without-moving-the-hook)
+belongs to the wide v3 comparison with thinking on. With thinking off,
+even stock failed the [tool gate](../../part-02-control-geometry/08-dose-and-coverage/README.md#a-well-formed-call-can-still-fail-the-task).
+Matching stock there cannot qualify the shortened span. [Appendix D.5](../../appendices/d-artifact-result-catalog/README.md#d5-which-1214-file-ran)
+separates the five file identities, the incompatible capture attempts
+and the missing links to the worker.
 
 ### The file that failed at zero
 
@@ -174,19 +186,44 @@ An **oblique** projection gives the read its own vector $w$. For a single write 
 
 A review of the old path turned up four problems with simply changing the version number. The probe pooled the real token rows and threw them away. Two traces can have the same mean and quite different covariance. The capture driver had moved on to contrasting assistant responses, while the published directions came from refusal and benign **prompts**. The writer and validator knew neither `probe.*` nor `glp.layer_biases`. Finally the vLLM worker loaded a `.pt` stack of directions. Even a correctly written GGUF would have supplied it with no new instructions for reading the fold.
 
-**Our first implementation.** We kept all thirty published writes byte for byte. On four H200s with CUDA graphs enabled we captured 32 prompts on either side of the original contrast and eight coding and eight tool conversations. Of those 80 traces, 48 supplied benign covariance samples. The fresh prompt directions had cosines of about 0.962–0.995 with the originals. We used the originals. The custom reader still took the mean, subtracted an affine bias and used both signs of the score (`clamp=none`). Its patch covered the in-loop fold, the final flush and a separate attention output writer.
+**Our first implementation.** We kept the thirty writes of the
+[published replacement](https://huggingface.co/msuiche/DeepSeek-V4.1-Flash-1214-msuiche-cyber-GLP-L40/blob/085df94b78e6ad64149bd924acc7ed015e9bd17a/README.md)
+byte for byte and fitted a probe for each. The reader used both signs
+of the affine score on the mean. The patch also wrapped the attention
+writer. Its structural checks passed.
 
-At shrinkage 0.15 the file had thirty directions, thirty probes, a maximum probe norm of 1.0077 and a maximum reported $|w\cdot v-1|$ of $1.19\times10^{-7}$. It passed its structural checks. Now return to the breakpoint. The comparison was between an unloaded control and **this exact file** loaded at zero. Until we could account for the difference, we couldn't attribute a change at nonzero strength to the new read. The mismatch count tells us neither which operation diverged first nor how many response labels changed. We stopped both the thinking and no-thinking evaluations and abandoned the custom implementation. This file never became the published v4 candidate.
+Now return to the failed control. I'd hold token IDs fixed and compare
+the first consumer after each write, starting with the same unloaded
+and loaded-zero conditions. A branch that bypasses the operation
+entirely and one that multiplies a reconstructed update by zero need
+separate traces. The 22 differences don't locate the first divergence
+or count changed response labels. We stopped both evaluations and
+abandoned this custom implementation.
 
 ### Four streams at one breakpoint
 
 We retired our custom implementation and switched to Hademarus 0.1.0. Like Weightless’s [Captain Vector](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#who-writes-a-glp-file), Hademarus generates GLP files. It already knew how to request captures, fit oblique probes, handle biases and audit the resulting v4 file. Its `deepseek_v41` preset changed the question we were asking of the model.
 
-Go back to the four values `1, 3, 5, 7` in §10.2. Swap the first and last. The mean is still 4. Can you tell which copy held the 7 from the saved mean? The new capture kept the four copies in order. At the same `hc_fold_pre_engram` breakpoint, the old probe computed `residual.mean(dim=1)`; the new one used `residual.reshape(residual.shape[0], -1)`. One token now occupied 20,480 columns. The model's hidden size was still 5,120. No manipulation of the old pooled file could recover the three missing contrasts between streams.
+Go back to the [four copies](#the-fold-and-its-companion) `1, 3, 5, 7`.
+Swap the first and last. The mean is still 4. Can you tell which copy
+held the 7 from the saved mean? At `hc_fold_pre_engram`, compare the
+two capture expressions for a `[token, copy, channel]` stack:
 
-The capture-only patch widened the buffer at both the ordinary and terminal folds. A [diagnostics proxy](../../part-06-formats-integration-runbooks/34-runtime-integrations/README.md#the-server-that-could-only-observe) put the saved rows behind Hademarus's HTTP interface. Across 1,434 standard captures the last-token path covered all forty producers in FP32. For covariance the patch retained the indices of up to 16 positions per prompt or 24 per conversation, evenly spaced over real rows. Those samples traveled as BF16. Returning them in FP32 SafeTensors did not restore the bits lost on the way out.
+| Capture | Expression | Columns per token |
+|---|---|---:|
+| Historical mean | `residual.mean(dim=1)` | 5,120 |
+| Hademarus, ordered copies | `residual.reshape(residual.shape[0], -1)` | 20,480 |
 
-Where do the 2,000 samples in the report come from? The fitting pool contained 300 harmful and 300 harmless prompts. The covariance sampler could take 16 rows from each of 80 harmless prompts and 24 from each of 30 separate conversations: $80\times16+30\times24=2{,}000$. Those are token positions, often from the same conversation. Validation had 100 prompts per class. The held-out set had another 200 per class plus 200 borderline cases. None of those 600 held-out questions supplied an answer scored under the published file.
+The hidden width stayed at 5,120. No manipulation of the old pooled
+file could recover the three missing contrasts between streams.
+
+The capture-only patch widened the buffer at ordinary and terminal
+folds. A [diagnostics proxy](../../part-06-formats-integration-runbooks/34-runtime-integrations/README.md#the-server-that-could-only-observe)
+exposed the saved rows over HTTP. The covariance sampler supplied
+2,000 **token positions** per label. Several came from the same
+conversation. Returning those BF16 samples in FP32 SafeTensors could
+not restore the bits lost on the way out. Neither the captures nor the
+600 held-out questions supplied answers scored under the final file.
 
 ### Which layer supplied row zero?
 
@@ -206,7 +243,13 @@ You can reproduce the error with four integers. Label the saved rows `0, 1, 2, 3
 
 The proxy checks that the dump contains all forty producers. It then names each tensor by **requested layer** but reads by **position in the request**. Ask for 1–39 and the key for 1 gets slot 0. The key for 39 gets slot 38. The terminal fold is still in the dump, unread. A test that always asks for every layer in order cannot distinguish the two lookups.
 
-Unlike the one-block delay in §10.2, this shift happens after the GPU work finishes. It can pair a write with its neighbor's covariance samples while preserving every key, width and read/write dot-product check. Saving the producer ID alongside each sampled row would let us check the mapping after capture. Without the cached rows and request history we cannot establish which samples took that path. Treat the layer numbers below as **file labels**.
+Unlike the [one-block delay at the fold](#the-fold-and-its-companion),
+this shift happens after the GPU work finishes. It can pair a write
+with its neighbor's covariance samples while preserving every key,
+width and read/write dot-product check. Saving the producer ID beside
+each sampled row would let us check the mapping. Without the cached
+rows and request history we cannot establish which samples took that
+path. Treat the layer numbers below as **file labels**.
 
 ### What passed the audit?
 
@@ -229,7 +272,7 @@ Capture and derivation completed. The final file was never applied through a pro
 
 ## Vision-Exp and cross-checkpoint transfer
 
-*10.5 · Hold the runtime fixed before attributing a difference to quantization*
+*Hold the runtime fixed before attributing a difference to quantization*
 
 [DeepSeek's Vision-Exp card](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-Vision-Exp) describes continued training from the V4 family with an added vision encoder and aligner. The archived tensor comparison found changes in sampled language tensors as well. The text trunk kept the 0731 geometry: 43 blocks, four copies, width 4,096. In the [later vision wrapper](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/models/deepseek_v4/common/vl_model.py), the encoder and spatial-merge projector produce one language-width row per aligned image position. The merge places those rows at image sentinels in `inputs_embeds` before mHC expansion, while the raw IDs still reach the router for vision-language bias. An image changes the input values and can change dispatch without changing the carry tuple.
 
@@ -241,7 +284,7 @@ An existing global direction from 0731 and a newly measured set of Vision-Exp di
 
 ## Revision matrix and production boundaries
 
-*10.6 · vLLM integration and supported paths*
+*vLLM integration and supported paths*
 
 | Checkpoint | Text geometry and special state | Evidence for physical sites and serving |
 |---|---|---|
@@ -261,12 +304,14 @@ For a serving trace, log the checkpoint and engine build first. Then identify th
 
 ## Recovered weight delta and runtime parity
 
-*10.7 · DeAlignAI NVFP4*
+*DeAlignAI NVFP4*
 
-Three records say **V4.1-Flash-1017**. What supplied the directions? The October 17 study in §10.3 used activations captured at the pre-Engram fold. The [later catalog artifact](../../appendices/a-architecture-reference/README.md) declares a fold edit but derives its directions from **FFN weight differences**. The December 20 [DeAlign NVFP4 recovery](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#a-recovered-direction-is-a-compatibility-claim) instead compared a baked checkpoint with NVIDIA's stock 1017 NVFP4 weights and took the leading left singular vector of each selected **attention output** weight difference.
+Three records say **V4.1-Flash-1017**. What supplied the directions? The [October 17 study](#same-config-different-behavior) used activations captured at the pre-Engram fold. The [later catalog artifact](../../appendices/a-architecture-reference/README.md) declares a fold edit but derives its directions from **FFN weight differences**. The December 20 [DeAlign NVFP4 recovery](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#a-recovered-direction-is-a-compatibility-claim) instead compared a baked checkpoint with NVIDIA's stock 1017 NVFP4 weights and took the leading left singular vector of each selected **attention output** weight difference.
 
 The leading component accounted for 80.175% of the squared singular values at the median of the 24 selected tensors. At one tensor the share was only 14.88%. A single direction in the writer’s output space therefore leaves most of that tensor’s change unexplained. It also leaves open where to apply the change. The two-site adapter acts at the completed fold and the companion attention writer; the final flush and any draft read also have to see the intended state.
 
 On the [matched MMLU-570 sample](../../appendices/d-artifact-result-catalog/README.md), using vLLM v0.35.0 on four B200s, stock and baked each scored 491/570 and the final runtime package scored 494/570. The three-answer margin hides 19 questions correct only for the baked model and 22 correct only for the runtime package in that pair. Similar totals establish neither item-wise parity nor a general capability gain. None of these runs evaluated 1214.
+
+**At the breakpoint.** A stored direction, a folded state and a serving trace answer different questions. In [Qwen](../11-qwen/README.md), look for an extra operand travelling with the pending write.
 
 [Hook contracts](../../part-02-control-geometry/07-hook-sites/README.md) · [Dose and coverage](../../part-02-control-geometry/08-dose-and-coverage/README.md) · [Contents](../../README.md)

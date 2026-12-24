@@ -39,12 +39,15 @@ def plain(value):
 
 def reading_order(toc):
     yield 'preface', ROOT / 'PREFACE.md'
+    yield 'guide', ROOT / 'GUIDE.md'
     for kind, value in walk(toc['blocks']):
         if kind != 'Header':
             continue
         level, _, title = value
         name = plain(title)
         if level == 2 and (name.startswith('Part ') or name == 'Appendices'):
+            if name.startswith('Part VII '):
+                yield 'lab', ROOT / 'LAB.md'
             yield 'part', name
         elif title and title[0]['t'] == 'Link':
             path = ROOT / unquote(title[0]['c'][2][0])
@@ -52,7 +55,7 @@ def reading_order(toc):
                 yield 'epilogue', path
             elif level == 3 and path.name == 'README.md':
                 yield path.parent.name.split('-')[0], path
-    for name in ('BIBLIOGRAPHY', 'GLOSSARY', 'FIGURES', 'AUTHOR'):
+    for name in ('BIBLIOGRAPHY', 'GLOSSARY', 'FIGURES', 'SUBJECT', 'AUTHOR'):
         yield name.lower(), ROOT / (name + '.md')
 
 
@@ -82,6 +85,29 @@ def index(docs, work):
                     figures[original] = name
         anchors[path] = ('book-' + key, local)
     return anchors, figures
+
+
+def number_blocks(key, blocks, *, print_edition=False):
+    """Number visible heads after slug generation so published fragments stay valid."""
+    if not re.fullmatch(r'\d+|[a-e]|lab', key):
+        return
+    prefix = key.lstrip('0').upper()
+    section = table = 0
+    for kind, value in walk(blocks):
+        if kind == 'Header' and value[0] == 2:
+            section += 1
+            number = f'{prefix}.{section} '
+            if not plain(value[2]).startswith(number):
+                value[2][:0] = [node('Str', number.strip()), {'t': 'Space'}]
+        if kind == 'Table':
+            table += 1
+            label = f'Table {prefix}.{table}'
+            if print_edition:
+                # Use the repeating longtable head, so a page break cannot orphan the number.
+                cell = value[3][1][0][1][0][-1][0]['c']
+                cell[:0] = [latex(r'{\scriptsize\sffamily\color{BookBlue}' + label + r'}\newline{}', True)]
+            else:
+                value[1][1] = [node('Plain', [node('Str', label)])]
 
 
 def size_table(table):
@@ -143,6 +169,8 @@ def rewrite(value, path, anchors, figures):
                 # The reading PDF packages exercise files separately from page destinations.
                 return node('Span', [content[0], rewrite(content[1], path, anchors, figures)])
             content[2][0] = '#' + dest
+            if path.name == 'SUBJECT.md':
+                content[1].append(latex(r'~\pageref*{' + dest + '}', True))
     value['c'] = rewrite(content, path, anchors, figures)
     return value
 
@@ -159,6 +187,7 @@ def assemble(work: Path):
             out.append(latex(r'\BookDivider{' + title + '}{' + subtitle + '}'))
             continue
         _, blocks = docs[path]
+        number_blocks(key, blocks, print_edition=True)
         if key == 'author':
             out.append(latex(r'\begingroup\hypersetup{urlcolor=black}'))
         if key in ('preface', 'epilogue'):

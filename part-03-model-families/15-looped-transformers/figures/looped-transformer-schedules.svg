@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565 369" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565 535" role="img" aria-labelledby="title desc">
   <title id="title">Three loop schedules for one model evaluation</title>
-  <desc id="desc">Inkling 2 Mini runs one prelude, three visits to its middle layers, then one coda. Each core pass begins from the prelude and later passes also take a message from the preceding pass. Nanbeige runs the whole stack twice with a norm at the seam. Ouro vLLM runs the entire stack four times, with a norm after every pass.</desc>
+  <desc id="desc">Inkling 2 Mini restarts its core from the prelude with a prior-pass message. Nanbeige and Ouro repeat whole stacks, normalizing at each pass end. For one token, Ouro layer 9 runs at steps 9, 57, 105 and 153. Only the historical adapter maps these to file ordinals 10, 58, 106 and 154.</desc>
   <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#59636E"/></marker></defs>
   <g font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
     <rect x="10" y="7" width="4" height="18" rx="2" fill="#0969DA"/>
@@ -38,5 +38,30 @@
       <text x="76" y="324">Stack 1 · 0–47</text><text x="213" y="324">Stack 2 · 48–95</text><text x="350" y="324">Stack 3 · 96–143</text><text x="488" y="324">Stack 4 · 144–191</text>
     </g>
     <text x="20" y="357" font-size="13" fill="#59636E">Norm after every pass in both whole-stack models, including the last.</text>
+    <path d="M20 371h525" stroke="#B2BEC9"/>
+    <text x="20" y="394" font-size="15" font-weight="700">Ouro · one breakpoint at physical layer 9</text>
+    <g font-size="13">
+      <text x="20" y="418">Pass ID</text>
+      <text x="20" y="449" font-weight="700">Step / KV slot</text>
+      <text x="20" y="497" fill="#72519A">File ordinal</text>
+      <text x="20" y="524" fill="#59636E">Across: add 48 visits. Down: add 1 only in the historical Ouro adapter.</text>
+    </g>
+    <g text-anchor="middle" font-size="13" fill="#59636E">
+      <text x="164" y="418">0</text><text x="278" y="418">1</text><text x="392" y="418">2</text><text x="506" y="418">3</text>
+    </g>
+    <g fill="none" stroke="#1A7F37" stroke-width="1.5">
+      <rect x="132" y="429" width="64" height="28" rx="5"/><rect x="246" y="429" width="64" height="28" rx="5"/>
+      <rect x="360" y="429" width="64" height="28" rx="5"/><rect x="474" y="429" width="64" height="28" rx="5"/>
+    </g>
+    <g fill="none" stroke="#59636E" stroke-width="1.5" marker-end="url(#arrow)">
+      <path d="M196 443h48"/><path d="M310 443h48"/><path d="M424 443h48"/>
+      <path d="M164 458v21"/><path d="M278 458v21"/><path d="M392 458v21"/><path d="M506 458v21"/>
+    </g>
+    <g text-anchor="middle" font-size="15" font-weight="700">
+      <text x="164" y="449">9</text><text x="278" y="449">57</text><text x="392" y="449">105</text><text x="506" y="449">153</text>
+      <g fill="#72519A">
+        <text x="164" y="497">10</text><text x="278" y="497">58</text><text x="392" y="497">106</text><text x="506" y="497">154</text>
+      </g>
+    </g>
   </g>
 </svg>

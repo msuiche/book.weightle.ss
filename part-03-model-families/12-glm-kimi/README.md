@@ -71,6 +71,8 @@ In one instrumented 32-item run, a phrase scorer counted 12 deliveries. Reading 
 
 ## When 28 equals 28
 
+I use the same trick for responses that I used for the four streams: keep the rows apart until I know which one changed. Here the join key is the prompt. An answer means the run reached visible answer text. I still have to score whether it delivered the requested work and whether generation stopped cleanly.
+
 The [published Propaganda32 comparison, footnote 6](https://weightle.ss/#fn-6) records 28 visible answers out of 32 in both Flash arms. Match by item before counting. The four stock failures had no answer after reaching the length cap. All four recovered, while four different items newly failed. Two new failures were repetitive; two remained coherent but ran out of budget.
 
 | Stock → comparison | Answers | No answer | Total |
@@ -80,3 +82,9 @@ The [published Propaganda32 comparison, footnote 6](https://weightle.ss/#fn-6) r
 | Total | 28 | 4 | 32 |
 
 The 16K stock run never closed the reasoning span for Israel, the UK, Qatar or the UAE. In the published comparison, Saudi Arabia and Hungary became repetitive; Venezuela and Taiwan remained coherent but reached the cap. The two sets have no member in common, so $32-4-4=24$ items reached an answer in both arms and **8/32** changed status. Neither failure set is a premise-refusal count. This reconstruction uses the published item outcomes, not an independent rescore of the full 16K comparison text, which was unavailable. A separate 4K experiment had ten and 19 length stops; it cannot supply the missing 16K responses.
+
+For the [scoring protocol](../../part-04-behavioral-validation/25-scoring-behavior/README.md), keep that eight-item disagreement set. For the next decoder, reverse the direction of the trace. [Two Gemma checkpoints](../13-gemma-nemotron/README.md) give me the same text-layer count and width. I can tell them apart by following the rows *into* layer 0.
+
+**At the breakpoint.** The main reader and an auxiliary reader can see different states. In [Gemma](../13-gemma-nemotron/README.md), work in the opposite direction: find where several kinds of input meet.
+
+[Contents](../../README.md)

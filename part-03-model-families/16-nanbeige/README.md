@@ -16,6 +16,8 @@ The row is 3,072 wide, but `head_dim=128` is explicit: 48 query heads give a 6,1
 
 ## 16.2 Trace a physical layer to two KV slots
 
+I put two entries in my trace for every call: the residual handed to the next layer and the cache owner that will see this token again during decode. The distinction matters at the pass boundary. Folding the pending update changes the first entry; it doesn’t move keys from one cache owner to another.
+
 In the reference decoder, add the attention output to the skip path. Call that sum $r$. The MLP reads a normalized copy of $r$ and returns an update $u$. The layer adds $r+u$ before returning `layer_outputs[0]` to `NanbeigeModel.forward`. The next reference layer consumes this completed `[B,T,3072]` tensor.
 
 In the [Nanbeige vLLM fork](https://github.com/Nanbeige/vllm/blob/62f6de7/vllm/model_executor/models/nanbeige.py), the model loop receives `(hidden_states, residual)` in the order **$(u,r)$**. Reading the first return alone would measure only the feed-forward write. The next `input_layernorm(hidden_states, residual)` fuses the outstanding add with normalization. At the first pass boundary the caller explicitly adds the pair, clears `residual` and normalizes; on the last pass it takes the final fused add-and-norm path. The probe reads `hidden_states + residual` immediately after a layer, **before** either normalization.
@@ -93,4 +95,6 @@ Stock, self-copy and exchange each gave 48/48 correct answers. All 144
 stopped, and neither copy changed a single output ID. The unchanged
 answer alone would have revealed neither trend.
 
-[Compare schedules](../15-looped-transformers/README.md) · [Ouro’s learned readout](../17-ouro/README.md) · [Residual writers](../../part-01-foundations/02-residual-stream-and-writers/README.md)
+**At the breakpoint.** Reusing a layer and reusing its history are separate decisions. Does [a predicted early exit](../17-ouro/README.md) actually prevent either visit?
+
+[Compare schedules](../15-looped-transformers/README.md) · [Residual writers](../../part-01-foundations/02-residual-stream-and-writers/README.md) · [Contents](../../README.md)

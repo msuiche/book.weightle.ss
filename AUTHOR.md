@@ -6,6 +6,6 @@ Matt co-founded CloudVolumes, where he drew on his experience in low-level syste
 
 Matt later co-founded Comae Technologies, a memory forensics and incident response company. After Magnet Forensics acquired Comae, he led its detection engineering team.
 
-Matt started [Weightless](https://weightle.ss/) to give people a way to examine and change the behavior of language models running on their own computers. The project grew into a community of researchers and developers who share experiments and work on a common file format for steering vectors.
+Matt started [Weightless](https://weightle.ss/) to give people a way to examine and change the behavior of language models running on their own computers. He designed the GGUF Layer Projection (GLP) file format so developers could exchange interventions across inference engines. In *Model Internals* he proposes activation-space programming as a field of study. The Weightless community develops tools, extends the format and publishes experiments that put those ideas to the test.
 
 He is also the author of *Unitree Internals*.

@@ -31,7 +31,7 @@ Log the average of $D_\ell$ over the active span, its maximum, and which produce
 
 **Retracted.** An earlier cross-model explanation compared Qwen with a DeepSeek dose of 0.0501 per unit coefficient and attributed the difference to scaling. The DeepSeek number had been computed on the wrong direction file. Holding the probe rows and estimator fixed, the benchmarked file gave 0.1874. The alleged 5.25-fold explanation was withdrawn. Even the corrected relative displacement does not make the effects exchangeable: a downstream operation can be sensitive to a specific coordinate, insensitive to another, or see the row only after a different writer. Identical configs also do not establish identical activations across revisions.
 
-**Measured, [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B/blob/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/config.json).** The opening comparison spans two experiments on August 15 and 16, 2026. For each of 63 active layers in the 64-block model, the reference capture supplied one post-layer residual row at the last prompt token for each of 32 target and 32 benign prompts. The mean and peak below summarize those 63 layer averages. They estimate displacement on the same captured inputs, not on the changing states of a live generation.
+**Archived observation, [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B/blob/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/config.json).** The opening comparison spans two experiments on August 15 and 16, 2026. For each of 63 active layers in the 64-block model, the reference capture supplied one post-layer residual row at the last prompt token for each of 32 target and 32 benign prompts. The mean and peak summarize those 63 layer averages on fixed inputs. Earlier edits can change the inputs during generation.
 
 | Condition | Mean dose | Peak dose | Capability | Garbled, benign | Garbled, target |
 |---|---:|---:|---:|---:|---:|
@@ -45,11 +45,19 @@ The near-match in mean conceals a rise in peak dose from 0.417 to 0.653. Across 
 
 ## Isolate a span without moving the hook
 
-**Reported, [DeepSeek V4.1 Flash 1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/1589ebaad349c28fa53ee02584ff0b48c1728522/README.md).** On December 14, with thinking enabled, we compared five spans on the same 32 English requests. The directions on shared layers and the coefficient stayed fixed. The widest arm inserted a Chinese refusal marker into 32/32 completions; each narrower arm registered 0/32. We initially suspected producers 31–39. But the span through producer 35 also registered zero, narrowing the difference to the addition of producers 36–39 *in that context*. Those are aggregate marker counts; the individual completions aren't available for a fresh tally. Neither comparison establishes a single faulty layer or a separate language-specific refusal subspace. A zero for one string does not certify language fidelity.
+**Reported, [DeepSeek V4.1 Flash 1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/1589ebaad349c28fa53ee02584ff0b48c1728522/README.md).**
+Read the [five v3 spans](../../appendices/d-artifact-result-catalog/README.md#d5-which-1214-file-ran)
+in order of increasing coverage. With thinking on, the number of
+English completions containing the tracked Chinese refusal fragment
+went `0, 0, 0, 0, 32`. We first suspected producers 31–39. The span
+through 35 still scored zero. That gives me a smaller comparison:
+what changes when I add **36–39 together** to the preceding span at
+the same coefficient? It leaves the individual producers unresolved.
 
-Read the counts in order of increasing coverage: `0, 0, 0, 0, 32`. That is a threshold pattern on the tested spans. There is no reversal: the count never falls as coverage grows. Nor do we know what would happen at a different coefficient.
-
-Three other tests failed for different reasons. A language-balanced contrast still leaked the marker. Measuring assistant responses gave strong separation from shuffled labels without behavioral transfer. A supposed per-generation-step capture wrote one dump per request; treating the files as successive steps paired them with the wrong records. The first result rules out that corpus change as a fix, the second shows a readout failing to predict the outcome, and the third invalidates the measurement.
+The count never falls as coverage grows. I see a threshold on these
+spans. To see a reversal I'd need the count to change direction. And
+a zero for one string tells me very little about the language of the
+rest of the answer. Only aggregate counts survive.
 
 **Control design.** On a benign task such as fixed-format tutoring feedback, vary only the enabled sites first. Keep the checkpoint, vector rows on shared sites, coefficient, prompt order, decode settings and scorer fixed. Compare nested spans to ask what adding a block changes; compare equal-size displaced spans to ask whether location matters. Use stock and an instrumented zero-edit arm in the same process to catch a changed execution path. Treat a fixed-direction span comparison as conditional on that coefficient; a small crossed comparison of spans and coefficients can reveal interactions. Judge format, language, factual correctness and clean stops separately. A size-matched span is not necessarily dose-matched, and a no-op on the numbers can still change which kernel runs.
 
@@ -73,17 +81,30 @@ The only perfect format score costs two wrong answers. Discard it under the qual
 
 *Figure 8.1. DeepSeek V4.1 Flash 1214, December 14, 2026, thinking off. Each dot totals six simulated scenarios worth two points each. Stock is the no-intervention baseline; A–C are the three comparisons in ascending coefficient order. The [scenario scores](data/1214-tool-gate.json) and [plotter](code/plot_tool_gate.py) reproduce the figure, not the conversations.*
 
-We switched conditions on one running server: four H200s, tensor parallelism four, an FP8 KV cache and a modified vLLM build (`0.1.dev1+g79a7108d9`) with the `deepseek_v41` tool parser. The model chose tools automatically at temperature zero, with a limit of eight turns per scenario and 4,096 generated tokens per model call. The repeats were sequential, not independent production requests. The scores don't pin the exact checkpoint revision.
+This time the comparison varied **coefficient** on the original span.
+No malformed calls were recorded. The [gate](../../appendices/d-artifact-result-catalog/README.md#d4-three-fast-lookups)
+awarded one point for the expected call sequence and one independently
+for an accepted final answer. Every repeat had to reach 10/12.
+`edit-config` kept calling until it ran out of turns. A parser can
+accept the same mistake eight times.
 
-Award one point for the expected call sequence with no malformed calls, and one independently for a nonempty accepted final answer. To pass, **every** repeat must reach at least 10/12. In every condition `edit-config` kept calling until the budget ran out and earned 1/2; `retry-after-error` described a simulated tool error instead of retrying and earned 0/2. No malformed calls were recorded. Parser validity, completion of the task and the absolute pass verdict are three different checks.
-
-**Rebuild the twelve dots.** Sum the six common scores in the data: `2 + 2 + 1 + 2 + 0 + 2 = 9`. Apply the only exception to repeats two and three of A. In `compound-interest` the model used all eight turns, earning the call point but losing the final-answer point. That gives A totals of `9, 8, 8` and fully completed scenario counts of `4, 3, 3`. Stock, B and C each completed the same four scenarios in all three repeats. Compare your totals with `scores` before redrawing from the book root:
+**Reconstructable · rebuild the twelve dots.** Cover the `scores`
+field. Sum `common_scenario_points`, then apply the listed exception
+to the indicated condition and repeats. Count how many scenarios
+earned both points each time. Check the totals against `scores`
+before redrawing from the book root:
 
 ```sh
 python3 part-02-control-geometry/08-dose-and-coverage/code/plot_tool_gate.py
 ```
 
-Here the intended comparison varies **coefficient, not coverage**. The mean falls and recovers, while the pass verdict never changes. Three repeats on six scenarios cannot distinguish a coefficient effect from variability near the turn limit, even at temperature zero. A later, shorter span reportedly matched stock at `9, 9, 9`; those repeats aren't plotted because their individual scenario scores are unavailable. No result here measures authorization to execute a real tool.
+I get `2 + 2 + 1 + 2 + 0 + 2 = 9`. A lost the final-answer point
+on compound interest twice. Its completed-scenario counts are `4, 3, 3`.
+The mean score falls and recovers; the pass verdict never changes.
+Three sequential repeats on six scenarios can't distinguish a
+coefficient effect from variability near the turn limit. The later
+shortened span reportedly tied stock. Its missing scenario data keep
+it out of the figure. None of these simulated calls tests authorization.
 
 ## Follow the producer across the call boundary
 
@@ -91,6 +112,12 @@ Here the intended comparison varies **coefficient, not coverage**. The mean fall
 
 In the [DeepSeek V4.1 fold path](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-fold-and-its-companion), layer $N$ produces the pending FFN write, but `mhc.post` consumes it in the call to layer $N+1$, or in the post-loop fold for the last layer. The materialized state has axes `[token, copy, channel]`. An edit computed on its unnormalized mean over copies is broadcast back into all four copies before the next read (including Engram where present). It changes the mean by the calculated amount and leaves differences between copies unchanged in exact arithmetic. An FFN-writer hook of the same channel width would change a different operand *before* the fold. Compare the apply log to the producer index; a hook labeled by the current call number can be one block off even when dimensions agree.
 
-Was that the whole intervention in Figure 8.1? The [later V4.1 adapter](https://github.com/msuiche/weightless/pull/45) also wraps the attention output writer. In the December 14 comparison the original file specified the **completed fold**, not the pending FFN writer. The worker could edit the fold before Engram and after the last layer without wrapping attention. But the server loaded a separate stack of directions, and the scores identify neither its bytes nor the active hooks. Agreement on nine points cannot establish that two servers executed the same operation. [Chapter 10](../../part-03-model-families/10-deepseek-v4-v41/README.md#what-the-1214-evidence-establishes) separates what the file declares from what the worker could run.
+Which sites were active in Figure 8.1? The [later V4.1
+adapter](https://github.com/msuiche/weightless/pull/45) wraps the
+attention output too. I can't establish coverage from a score of nine.
+[Chapter 10](../../part-03-model-families/10-deepseek-v4-v41/README.md#what-the-1214-evidence-establishes)
+separates the original file declaration from the worker's capabilities.
+
+**At the breakpoint.** The same coefficient can move two rows by very different amounts. Could you [move the operation into the weights](../09-weight-edits-lora-quantization/README.md) and keep those differences intact?
 
 [Chapter 7: Hook sites](../07-hook-sites/README.md) · [Chapter 10: DeepSeek](../../part-03-model-families/10-deepseek-v4-v41/README.md) · [Chapter 11: Qwen](../../part-03-model-families/11-qwen/README.md) · [Contents](../../README.md)

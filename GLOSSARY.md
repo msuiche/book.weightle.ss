@@ -77,10 +77,16 @@ not establish one specific variant.
 layer or block outputs to construct a residual-path read. This is separate
 from attention over token positions inside a mixer.
 
-**Engram and PLE.** Engram is DeepSeek's conditional lookup memory, with
-short token history addressing static learned tables. PLE is a per-layer
-embedding input; its lookup and injection are architecture-specific. A
-neural weight table, gathered history and KV page have different lifetimes.
+**Engram.** DeepSeek's conditional lookup memory. A short token history
+addresses static learned tables. The table, the gathered history and
+request KV pages have different lifetimes.
+
+**PLE.** In the [Qwen Flash-Next runtime](part-03-model-families/11-qwen/README.md#flash-next-the-mlp-write-travels-with-its-gates),
+*position-learning enhancement* looks up n-grams of token IDs. In
+[Gemma 4 E2B and E4B](part-03-model-families/13-gemma-nemotron/README.md),
+*per-layer embeddings* combine a token lookup with a projection of the
+input embedding and feed an extra skip write. Check the lookup key
+and the first consumer before comparing the two.
 
 **MoE and active parameters.** A mixture of experts uses a router to select
 and weight a subset of learned subnetworks, sometimes alongside shared
@@ -281,6 +287,18 @@ A p-value is the probability, assuming that model, of a result at least
 as extreme in the specified test. It gives neither the size of an
 effect nor the probability that the hypothesis is true.
 
+**Stock, passive zero and armed zero.** Stock runs the ordinary engine
+without the observer or edit. Passive zero installs the observer and
+bypasses the edit. Armed zero executes the edit path with zero effective
+strength. A zero setting that bypasses the operation cannot test arithmetic
+on the armed path. [Compare dispatch on identical inputs](part-01-foundations/03-measurement-without-distortion/README.md#put-the-controls-on-the-same-input).
+
+**Candidate and random control.** The candidate executes the proposed
+nonzero intervention. A random control uses an unrelated random axis
+at the same sites and positions. Compare realized displacement as well
+as coefficient. Shuffling the labels in a probe fit tests a different
+question; it leaves the live model untouched.
+
 **No-op.** A configuration predicted to preserve outputs or execution. State
 which (logits, token IDs, finish reasons, runtime cost) was tested. Algebra,
 bitwise equality, and model-level behavior are different checks.
@@ -353,5 +371,13 @@ identity relative to a trusted expected value, not a claim of correctness.
 the cited inspection or experiment; reported means another source makes the
 claim; illustrative means a deliberately constructed example; inferred means
 a proposed explanation from evidence, not an independent measurement.
+
+**Evidence labels.** A *reproducible* check can be rerun. A
+*reconstructable* result can be derived from available parts. *Source
+inspection* follows code or declarations. An *archived observation*
+describes a recorded experiment whose full rerun inputs are missing.
+An *illustrative* example uses constructed values. These labels apply
+to individual claims: the [1214 scores](appendices/d-artifact-result-catalog/README.md#d4-three-fast-lookups)
+can be summed again without access to the conversations.
 
 [Appendix E](appendices/e-glossary/README.md) · [Contents](README.md)

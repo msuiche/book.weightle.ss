@@ -171,6 +171,7 @@ function splitParagraph(node, remaining, top, emit) {
 function tableChunk(block, start, stop) {
   const table = $('table', block);
   const copy = table.cloneNode(false);
+  if (table.caption) copy.append(table.caption.cloneNode(true));
   copy.append(table.tHead.cloneNode(true));
   const body = copy.createTBody();
   for (let i = start; i < stop; i++) body.append(table.tBodies[0].rows[i].cloneNode(true));
@@ -205,7 +206,7 @@ function paginateChapter(chapter) {
     if (node.matches('.table-wrap')) {
       const table = $('table', node),
         rows = table.tBodies[0].rows;
-      const header = table.tHead.getBoundingClientRect().height + 32 + size * 0.8;
+      const header = table.tHead.getBoundingClientRect().height + (table.caption?.offsetHeight || 0) + 32 + size * 0.8;
       let start = 0;
       while (start < rows.length) {
         const firstHeight = rows[start].getBoundingClientRect().height;

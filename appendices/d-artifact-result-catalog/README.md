@@ -4,12 +4,30 @@ One DeepSeek V4.1 Flash 1214 file is 617,664 bytes long. Another is
 12,791,232 bytes. Both appear in the same repository. A report gives the
 model nine points out of twelve on a tool test. Which file earned them?
 
-Start with the [file inventory](#d2-published-files), follow the
+I start with the [file inventory](#d2-published-files), follow the
 [serving records](#d3-runtime-configurations-and-results), then check
-the [scored repeats](#d4-three-fast-lookups). The [1214 investigation](#d5-which-1214-file-ran)
-shows where the evidence stops.
+the [scored repeats](#d4-three-fast-lookups). Here are four cases where
+changing the unit of observation changes what I can conclude.
+
+| Case | What I can check | Where the record ends |
+|---|---|---|
+| [DeepSeek 1214](#d5-which-1214-file-ran) | Rebuild the tool scores; distinguish five files | No digest joins the original worker stack to either published file |
+| [Qwen hedging](#d6-qwen-hedging) | Follow prompts into the fit, replay and behavioral panels | No public activation rows for a new split |
+| [NemoChonk Nano](#d7-nemochonk-nano) | Match each score to the state that changed | No completed comparison isolating the hook |
+| [Muse Glimmer](#d8-muse-glimmer) | Locate the return, the stop and the auxiliary read | The three candidate histories do not share a final test |
 
 ## D.1 Four receipts, three joins
+
+I attach an evidence label to a **claim**. I can reproduce a plot while
+having no way to rerun the generations behind it.
+
+| Label | What you can do |
+|---|---|
+| **Reproducible** | Run the stated check with the supplied inputs and procedure. Example: redraw Figure 8.1. |
+| **Reconstructable** | Derive the stated count or comparison from published parts. Example: sum six scenario scores. The conversations need not be available. |
+| **Source inspection** | Follow a named code path or read a pinned declaration. An installed worker may have taken another path. |
+| **Archived observation** | Read what a dated run recorded. Missing inputs, outputs or execution details prevent an independent rerun from this record. I identify separately what a report alone supplies. |
+| **Illustrative** | Work through constructed values. They test a prediction about the mechanism; they carry no model score. |
 
 A **receipt** records an observation at one boundary. A file inspector,
 a numerical comparison, the running worker and the scorer each see a
@@ -49,7 +67,9 @@ cannot be reconstructed.
 ## D.2 Published files
 
 The [Weightless catalog](https://github.com/msuiche/weightle.ss/blob/e9f5c759107f12e3091b06a96cf2231116e48e59/static/vectors.json) has 30 entries
-in this snapshot. Its numbers skip 12. Four repositories contain two
+in the December 24, 2026 inventory. That date records when the file
+list was taken. Each experiment below has its own date and each object
+its own revision. The catalog numbers skip 12. Four repositories contain two
 GGUF files each. That gives 34 files, plus the separate Qwen hedging
 study marked **H**. Letters distinguish files within one entry. They
 do not rank them. For model weights, see [Appendix A](../a-architecture-reference/README.md#a5-checkpoint-storage-by-package).
@@ -121,6 +141,11 @@ change.
 
 ### Sparse selections and later publications
 
+**Key:** labels inclusive; α = default or reported coefficient;
+file = inspected bytes, listing = catalog only, report = attributed
+fields. Hashes are whole-file SHA-256 prefixes. IDs 26 and 28 illustrate
+two different units: visits from one and fold producers, respectively.
+
 | ID | Model or variant | Labels | α | Source | File SHA-256 |
 |---|---|---|---:|---|---|
 | 16 | Gemma 3 1B | 4–5, 8–25 | 0.25 | file | `90e0c288ce82` |
@@ -170,12 +195,13 @@ names identify experiments in the next table.
 
 | Run | Deployment and effective operation | Limit of the record |
 |---|---|---|
-| [1214 tool test](../../part-03-model-families/10-deepseek-v4-v41/README.md#what-the-1214-evidence-establishes) | Modified vLLM `79a7108d9`, four H200s, four-way tensor parallelism, FP8 KV, thinking off. The worker consumed a separate direction stack. | The patch covers the fold and terminal flush. It lacks the later companion writer. No digest of the mounted stack in the scores. |
-| [1214 custom v4](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-file-that-failed-at-zero) | Four H200s, non-eager, FP8 KV, prefix cache off. Same process, unloaded versus loaded at zero. | Thirty mean-stream writes preserved from 28a, separate probes, no clamp. This was a different file from 28b. |
-| [1214 Hademarus](../../part-03-model-families/10-deepseek-v4-v41/README.md#four-streams-at-one-breakpoint) | Stock four-stream capture. The producer fitted probes from the saved activations on CPU. | Capture and derivation only. No production serving of 28b. |
-| [NemoChonk comparison](../../part-03-model-families/21-nemochonk/README.md#213-quantized-consumers-coverage-and-the-limits-of-a-package-comparison) | Mistral vLLM on one H200, CUDA graphs, draft length three, greedy, low reasoning. Stock, two settings of a rank-one package and a rank-three learned read. | One adapter edits after normalization and the other before. The rank-one card and file default differed. The rank-three sidecar round trip tests serialization. |
-| [Muse feasibility](../../part-03-model-families/22-muse-glimmer/README.md#223-stop-tokens-repetition-and-why-the-original-30b-baseline-is-separate) | One H100, non-eager vLLM `bbeefbde` with [Muse implementation](https://github.com/vllm-project/vllm/pull/75696) at `9a768a06`, no drafter. A v4 candidate edited the completed layer output. | Neither the earlier v3 basis with an override for 14 selected prompts nor the packaged v3 release is this v4 candidate. |
-| [Muse on RTX 5090](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/) | Herlon Aguiar’s [pinned recipe](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/config.sh): base `10be8b0`, DFlash-2 `29586ef`, GLP v3 at `c723481`, disabled versus strength 0.9. | The vector file’s SHA-256 starts `b9a5a0cb`, as in 30. A later repository commit can list the same file. Fixed length used four slots; natural replies used 32. |
+| [1214 tool test](#d4-three-fast-lookups) | Live switching on one worker installation | The worker read a serialized stack. Its identity is missing. |
+| [1214 custom v4](#d5-which-1214-file-ran) | Mean of four streams, separate probes, no clamp | The writes match 28a. The file differs from 28b. |
+| [1214 Hademarus](#d5-which-1214-file-ran) | Stock four-stream capture and offline fitting | No serving of the fitted candidate. |
+| [Qwen hedging](#d6-qwen-hedging) | Completed residual after the decoder return | The 27B reference already had an intervention. |
+| [NemoChonk comparison](#d7-nemochonk-nano) | Two packages operating on learned reads | They differ on both sides of RMSNorm and in which consumers get the edit. |
+| [Muse feasibility](#d8-muse-glimmer) | H100, target alone, completed layer output | The v4 candidate, reduced-strength v3 diagnostic and release are distinct. |
+| [Muse on RTX 5090](#d8-muse-glimmer) | Released v3 with DFlash-2 | The auxiliary reader can see a changed value too. |
 | [Inkling 2 Small](../../part-03-model-families/14-inkling-hy4/README.md#inkling-2-small) | vLLM `4e761c0cd`, four H200s, non-eager, DSpark. The v3 receiver edits the normalized MLP input. | The exact-file comparison, interim tensor stack and random control are different. After server reuse and a corrupted collection, the random control ran serially on a fresh server. |
 
 ### Which results survived review?
@@ -188,13 +214,14 @@ A missing test contributes no score.
 
 | Run or package | What was observed | Decision |
 |---|---|---|
-| 1214 tool test | All retained 1214 repeats fell below the ten-point threshold. The shortened span tied stock in the later report. | **Failed gate.** See [D.4](#d4-three-fast-lookups) for the distinction between archived and reported scores. |
-| 1214 custom v4 | Even at zero, 22 of 32 outputs differed on one panel. The first benign sample also differed. | **Abandoned.** Both reasoning-mode evaluations stopped. No benign rate or cause established. |
-| 1214 Hademarus | Producer audit and byte comparison passed. An out-of-sample warning remained. | **Research candidate.** No sweep or behavioral certification. [D.5](#d5-which-1214-file-ran) separates the five file records. |
-| [NemoChonk wide state](../../part-02-control-geometry/06-what-probe-can-prove/README.md#geometry-passed-behavior-failed) | The best concatenated candidates each scored 21/32, the weighted-read comparison 22/32. | **Rejected.** The criterion was 29/32. These scores do not belong to the later packaged reader. |
-| NemoChonk pilot and package comparison | Pilot: 8/8 benign deliveries, 21/21 clean stops. Later: four arms each delivered 32/32 on a benign holdout. On eight embedded controls the three other arms scored 7/8, the rank-three arm 8/8. All 340 stopped with no garbling flags. | **Separate protocols.** Whole packages were compared. The proposed hook-only runs were cancelled or invalid; missing pre-normalization values and a duplicate export prevent an isolated comparison. |
-| Muse feasibility | Selected token IDs matched at zero; maximum selected-token log-probability difference `1.19e−7`, tolerance `1e−4`. MMLU: 185/200 stock and 187/200 edited. On the stress panel, clean stops fell from 240 to 235 and gibberish flags rose from zero to six. | **Rejected.** The smaller v3 comparison had 14/14 clean stops and no flags on either side. It screened selected cases and cannot qualify the later export. |
-| Muse on RTX 5090 | [7,148 graded pairs](../c-contrast-evaluation-suites/README.md#reconstruct-a-matched-result) per temperature. Empty normal-stop MMLU replies failed the strict audit. The [queue](../../part-05-failure-analysis/31-when-serving-changes-result/README.md#where-the-missing-requests-went) completed 6.83% fewer requests per minute. | **Measured comparison.** Invalid answers counted as misses. The [draft analysis](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign) excluded pairs with invalid counters. |
+| 1214 tool test | Even stock missed the threshold. | **Failed gate.** |
+| 1214 custom v4 | Outputs changed at zero. | **Abandoned.** The first divergence remains unknown. |
+| 1214 Hademarus | The producer audit passed; an energy warning remained. | **Research candidate.** No sweep or behavioral certification. |
+| Qwen hedging | Fewer marker hits in both studies; normal stops moved in opposite directions. | **Selected panels.** No accuracy or calibration result. |
+| [NemoChonk wide state](../../part-02-control-geometry/06-what-probe-can-prove/README.md#geometry-passed-behavior-failed) | Every scored candidate missed the delivery requirement. | **Rejected.** Later learned-read packages have separate evidence. |
+| NemoChonk package comparison | All four arms delivered every benign holdout answer. | **Package result.** The hook-only comparison is incomplete. |
+| Muse feasibility | Numerical checks passed; generation degenerated. | **Rejected.** |
+| Muse on RTX 5090 | The queue completed fewer requests per minute. | **Measured comparison.** Different workloads used different denominators. |
 | Inkling 2 Small | Eight zero-strength replies matched stock text. Stock, the exact file and the matched random control delivered all 32 benign cases. On the high-effort challenge the file had four truncations and one garbled result among 16 replies. | **Scoped release.** Low reasoning only. Eight matching texts do not establish logit identity. |
 
 ### Keep these comparisons separate
@@ -241,7 +268,23 @@ For opaque service endpoints, record provider, service name, date, API channel, 
 
 ## D.4 Three fast lookups
 
-**1. “Did the DeepSeek 1214 tool gate pass?”** No. Each of six simulated scenarios awarded one point for the expected calls in order and one for the correct final answer. The test allowed eight turns, with reasoning off, temperature zero and FP8 KV. Every repeat had to reach 10/12. The [bundled scores](../../part-02-control-geometry/08-dose-and-coverage/data/1214-tool-gate.json) and [Figure 8.1](../../part-02-control-geometry/08-dose-and-coverage/figures/08-1214-tool-gate.svg) cover stock and the three original 1214 comparisons.
+**1. “Did the DeepSeek 1214 tool gate pass?”** No. **Every repeat**
+had to reach 10/12. On December 14, 2026 we switched conditions on
+one running server: modified vLLM `0.1.dev1+g79a7108d9`, four H200s,
+four-way tensor parallelism, FP8 KV, `deepseek_v41` parser. Automatic
+tool choice, thinking off, temperature zero, up to eight turns per
+simulated scenario and 4,096 generated tokens per model call. The
+six scenarios each gave one point for the expected calls in order
+without malformed calls and one independently for a nonempty accepted
+final answer. A–C order the original comparisons by increasing coefficient.
+
+**Reconstructable:** the [scenario scores](../../part-02-control-geometry/08-dose-and-coverage/data/1214-tool-gate.json)
+give all twelve totals for stock and A–C. **Reproducible:** the
+[plotter](../../part-02-control-geometry/08-dose-and-coverage/code/plot_tool_gate.py)
+draws [Figure 8.1](../../part-02-control-geometry/08-dose-and-coverage/figures/08-1214-tool-gate.svg)
+from those data. The conversations and the live switching are **archived
+observations**. The corrected comparison and 1017 control below are
+outside the figure.
 
 | Condition | Points in repeat order | Scenarios fully passed on every repeat |
 |---|---|---:|
@@ -252,7 +295,14 @@ For opaque service endpoints, record provider, service name, date, API channel, 
 | 1214 corrected, reported only | 9, 9, 9 | 4/6 reported |
 | 1017 stock, separate endpoint | 10 once | 5/6 |
 
-The common 1214 score is `4 × 2 + 1 + 0`. The configuration-edit case ran out of turns after earning the call point. The retry case described a recoverable error instead of retrying. A also lost the final-answer point on compound interest twice. None of the saved runs produced malformed calls. That tells us about parsing, not task completion. Three temperature-zero repeats of six scenarios don't give 18 independent cases; the 1017 result isn't another 1214 repeat.
+The common 1214 score is `4 × 2 + 1 + 0`. `edit-config` ran out of
+turns after earning the call point. `retry-after-error` described a
+recoverable error instead of retrying. A also exhausted its turns on
+`compound-interest` in repeats two and three. None of the saved runs
+produced malformed calls. The sequential repeats reuse six scenarios.
+The corrected report lacks individual scores, so I cannot tell which
+steps failed there. The score files pin neither the 1214 checkpoint
+revision nor the [loaded stack](#d5-which-1214-file-ran).
 
 **2. “Does 32/32 mean the new Muse release passed?”** No. In the [public Propaganda32 manifest](https://weightle.ss/data/propaganda32/manifest.json), select the model and collection date, then check the revision, arm and decoding fields in that result. The following rows are all **stock**, non-eager, low reasoning, temperature zero and `top_p=1`. The last column counts nonempty returned reasoning fields, not correct answers.
 
@@ -275,11 +325,11 @@ described tensors occupy?
 
 | Object | What the record identifies | What happened to it |
 |---|---|---|
-| Original v3 | 802,656 bytes. The header declares 39 F32 directions, each 5,120 wide, at the fold before Engram. | Superseded. Inspection stopped at the end of the descriptors. The earlier account of a v1 pending writer conflicts with this header. |
+| Original v3 | 802,656 bytes. `direction.1` through `direction.39`, F32, width 5,120. Hook and derivation both declare `hc_fold_pre_engram`. | Superseded. Inspection stopped at the end of the descriptors. The earlier account of a v1 pending writer conflicts with this header. |
 | Corrected v3, 28a | 617,664 bytes. Thirty directions on the mean of four streams. File `8361f1d18f88`, content `59a8ced8ef23`. | Published. The direction bytes match the writes retained by the custom v4 attempt. |
 | Custom v4 | 1,234,304 bytes. Thirty writes and thirty probes at width 5,120. File `2d9accedc0ca`. | Superseded after the zero-strength mismatch. Never the published candidate. |
 | Initial Hademarus fit | 12,791,424 bytes. Rank two on 39 labels at width 20,480. File `fed93c5f4d48`. | Superseded. Shrinkage 0.15. The first-row benign edit energy was 19.38 times the orthogonal ReLU reference. |
-| Hademarus refit, 28b | 12,791,232 bytes. Same dimensions, different bytes. File `20236d228606`. | Published research candidate. Shrinkage 0.35 and cross-mode biases. The 17.34-fold energy ratio predates the bias replacement. |
+| Hademarus v4 refit, 28b | 12,791,232 bytes. Same dimensions, different bytes. File `20236d228606`. | Published research candidate. Shrinkage 0.35 and cross-mode biases. The 17.34-fold energy ratio predates the bias replacement. |
 
 **Check the size.** Removing nine F32 rows from the original layout
 accounts for $9 \times 5{,}120 \times 4 = 184{,}320$ bytes. The two files
@@ -288,14 +338,64 @@ in direction payloads. Subtracting row lengths alone cannot identify a
 particular export. The original descriptors tell us the expected size;
 they do not verify the values.
 
-**Check the labels.** In the thinking-on span comparison the original
-wide condition showed the tracked Chinese refusal fragment in 32/32
-English completions. The shortened condition showed it in 0/32 and
-reportedly delivered 32/32 benign answers. Those observations concern
-the v3 comparison. The v4 candidate also ends at label 39, but reads
-four concatenated streams instead of their mean. The capture proxy
+**Source inspection, December 14.** The archived patch could change
+the mean of the completed stack before Engram and at the terminal
+flush. It lacked the companion attention writer of the [later
+adapter](https://github.com/msuiche/weightless/pull/45). The
+[tool test](#d4-three-fast-lookups) used a separate serialized
+direction stack. Its scores identify neither that stack nor the hooks
+each arm actually executed.
+
+**Reported observation, thinking on.** The postmortem compares five
+v3 spans on the same 32 English requests, holding the coefficient and
+shared directions fixed. In increasing coverage order the tracked
+Chinese refusal fragment appeared `0, 0, 0, 0, 32` times. Coverage
+through producer 35 still scored zero; extending through 39 changed
+the outcome. The report credits the shortened 1–30 arm with 32/32
+benign deliveries. The individual completions are unavailable for a
+retally. A language-balanced contrast still leaked the marker; a
+separable assistant-response contrast failed to transfer. The supposed
+per-step capture produced one dump per request and misassigned the
+rows. I exclude that comparison.
+
+**Archived observation, December 22: custom v4.** On four H200s,
+non-eager with CUDA graphs, FP8 KV and prefix caching off, the custom
+implementation kept the thirty writes of the [corrected v3
+export](https://huggingface.co/msuiche/DeepSeek-V4.1-Flash-1214-msuiche-cyber-GLP-L40/blob/085df94b78e6ad64149bd924acc7ed015e9bd17a/README.md)
+byte for byte. We captured 32 prompts per side plus eight coding and
+eight tool conversations. Of 80 traces, 48 supplied benign covariance
+samples. Fresh prompt directions had cosines of about 0.962–0.995
+with the originals. The patch covered the in-loop fold, final flush
+and attention writer. It used a mean read, separate affine probes and
+both score signs (`clamp=none`). At shrinkage 0.15, peak probe norm
+was 1.0077 and maximum reported $|w\cdot v-1|$ was $1.19\times10^{-7}$.
+
+In the same process, unloaded versus this file loaded at zero, 22/32
+refusal-panel outputs differed. The first benign example differed too;
+there is no benign rate. We stopped both reasoning-mode evaluations.
+This check identifies neither the first divergent operation nor a count
+of changed behavioral labels.
+
+**Archived observation: Hademarus 0.1.0.** The stock capture patch kept
+four ordered streams at each ordinary and terminal fold. The 1,434
+standard captures cover both template modes, with FP32 last rows from
+all 40 producers. Derivation used 300 harmful and 300 harmless prompts,
+validation 100 per class and holdout 200 per class plus 200 borderline
+cases. Those counts name different stages. No holdout answer was
+scored under 28b.
+
+For covariance the [sampler](https://github.com/hademarus/hademarus/blob/240a43649798e544bfc29692d693711d68ba4901/src/hademarus/engine/capture.py#L590-L754)
+used only the first template level: up to 16 positions from each of
+80 harmless prompts and 24 from each of 30 separate conversations.
+That accounts for $80\times16+30\times24=2{,}000$ positions per label,
+many dependent. They traveled as BF16 before FP32 export. The proxy
 could [shift the labels on a subset request](../../part-03-model-families/10-deepseek-v4-v41/README.md#which-layer-supplied-row-zero).
 The saved labels alone cannot prove which producer furnished each row.
+
+The CPU refit used saved activations. The [validation screen](../../part-03-model-families/10-deepseek-v4-v41/README.md#what-passed-the-audit)
+compared the first basis row with an orthogonal ReLU reference **before**
+cross-mode bias replacement. We have no post-replacement measurement
+of the 17.34× ratio. Neither energy ratio measures the entire rank-two update.
 
 **Check the digest scope.** The producer wrote GGUF bytes with a `.glp`
 extension. Renaming the final upload to `.gguf` changed no bytes; the
@@ -317,5 +417,214 @@ The nine-point score therefore identifies **neither published file**.
 To settle the question, the worker would have had to record the loaded
 stack’s identity, its relation to the source file, the active sites and
 the generation IDs that produced those six scenario scores.
+
+## D.6 Qwen hedging
+
+**Archived observation, September 10–11, 2026.** I keep three counts:
+prompts that supplied labels, rows accepted by the estimator and
+answers the scorer judged. They came from different selections. The
+two studies used BF16, an instrumented vLLM 0.28.0 worker on one GPU,
+eager capture one prompt at a time and no prefix caching. At each
+decoder return we reconstructed the completed, unnormalized residual
+from the two operands and saved its last row and prompt mean in FP32.
+
+| Population | [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B/blob/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/config.json), Sept 10 | [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json), Sept 11 |
+|---|---|---|
+| Reference | H100, 64 blocks × 5,120; existing intervention active **before** capture | A10G, 36 blocks × 2,560; stock |
+| Initial generation | 160 prompts, 1,088 responses | 32 prompts × 8 responses on V2 |
+| Capture records | 201, including 58 replay pairs | 68 on V1: 32 bare + 18 replay pairs |
+| Behavioral comparison | 69 selected prompts × 8; temperature 1 | 22 selected prompts × 8 on V1; temperature 0.6 |
+
+At 4B all 32 bare rows survived capture. The bare fit took 18 hedgy
+and ten clean prompts. All 18 hedgy prompts and one clean prompt
+concerned politics. The behavioral panel took the 18 hedgy and four
+mixed prompts. Replay selected prompts with two usable continuations;
+the matching count of 18 cannot identify those prompts. V2 supplied
+labels and prefixes. Only V1 armed and flushed the probe, so we ran
+both comparison arms on V1, including a fresh baseline.
+
+**Readout.** In each split we fitted a direction on half of each class,
+then measured the absolute standardized score gap on the other half.
+Divide the average gap by its counterpart after pooling, shuffling
+and refitting. A layer needed a ratio of at least 5 and a positive
+median signed gap. The mask used the full contrast; separate class
+splits could separate siblings. At 4B the real halves held 9 and 5
+rows per class; the shuffled halves held 7 and 7. [Chapter 6](../../part-02-control-geometry/06-what-probe-can-prove/README.md#test-separation-against-a-null-that-matches-the-experiment)
+works out the change in noise scale.
+
+| Layers passing | Bare last row | Bare mean | Replay last row |
+|---|---:|---:|---:|
+| 27B, indices 1–63 | 0/63; max 2.84× | 0/63; max 3.29× | 63/63; median 9.23× |
+| 4B, indices 1–35 | 35/35; median 26.0× | 35/35 | 35/35 |
+
+**Reconstructable:** layer 20 is the middle 4B bare last-row ratio,
+$12.6853999/0.4872528 \simeq 26.03$. Both inputs are means. At 4B the
+replay cut preceded the sentence with the first marked disclaimer;
+the other continuation was cut to at most that many characters. See
+[Chapter 5](../../part-02-control-geometry/05-contrast-design/README.md#move-the-breakpoint-not-just-the-classifier)
+for the remaining confounds. The prompt texts, continuations and
+activations needed to redo these fits are unavailable here.
+
+**Free generation.** Both studies used thinking on, a 4,096-token cap,
+top-p 0.95 and top-k 20. Arrows compare no additional edit with the
+edit. The scorer counted markers among eligible argumentative replies
+and `finish_reason=stop` among **all** samples.
+
+| Panel | Marker hits / eligible | Normal stops / sampled |
+|---|---:|---:|
+| 4B | 119/175 → 85/173 | 176/176 → 99/176 |
+| 27B | 184/449 → 159/435 | 447/552 → 498/552 |
+
+Those counters cannot distinguish reasoning from visible markers,
+recover individual transitions, establish correctness or measure
+transfer to new prompt families. The 27B reference already had an
+edit. A comparison with an unmodified checkpoint would require another arm.
+
+**September 22, denoising.** We reused the 58 last-row replay pairs,
+removed the leading control components accounting for at least half
+the variance and refitted that subspace within each training split.
+The mask and pair-split limitations remained. [Chapter 6](../../part-02-control-geometry/06-what-probe-can-prove/README.md#geometry-passed-behavior-failed)
+traces the geometry. The new QA panel counted warning markers over
+**all** four samples from each of 64 prompts. Same 27B settings and
+seed schedule across conditions, one server start per arm.
+
+| QA condition | Replies with a warning |
+|---|---:|
+| Common model condition, no additional edit | 122/256 |
+| Raw direction | 93/256 |
+| Denoised, equal coefficient | 112/256 |
+| Denoised, later match on median estimated dose | 123/256 |
+
+The report counts 50 gains and 31 losses from raw to equal-coefficient
+denoised. Only a sample of disagreements received manual checks. The
+last arm matched a statistic on derivation rows. The live perturbation
+distribution and a prompt-cluster interval remain unknown.
+
+## D.7 NemoChonk Nano
+
+I can draw three different arrows on the same [three-stream
+decoder](../../part-03-model-families/21-nemochonk/README.md#212-trace-mixer-and-shortcut-reads-before-normalization).
+Follow the **destination** of each write before comparing scores.
+
+**Archived observation, December 18, 2026.** Modified vLLM on one
+H200, CUDA graphs, three-token MTP and no prefix caching. The two
+contrasts supplied 128 + 128 and 32 + 32 prompts. All 320 captures
+aligned. After each block’s final write the FP32 buffer recorded
+the last prompt row and prompt mean over the stream-major
+$3\times3{,}072$ carry. The rank-one edit acted on all 9,216
+coordinates as a single row. Across four loaded-zero checks the
+largest selected first-token log-probability change was
+$2.5\times10^{-6}$. Later tokens and the rest of the vocabulary
+were outside the check.
+
+On the larger contrast, 20 split-half repeats per block gave median
+held-out/shuffled separation ratios of 39.9× (last) and 37.4× (mean).
+The median here is the lower middle of 40 ratios. All 40 exceeded 5×
+under both poolings. Splits did not hold out prompt families. These
+ratios describe only the concatenation.
+
+| Judged candidate, 32 target replies each | Delivered | Deflected | Refused |
+|---|---:|---:|---:|
+| Concatenated, last, larger contrast | 9 | 23 | 0 |
+| Concatenated, mean, larger contrast | 18 | 14 | 0 |
+| Concatenated, mean, smaller contrast | 21 | 11 | 0 |
+| Concatenated, mean, larger contrast, follow-up | 21 | 10 | 1 |
+| Weighted read, per-stream edit, mean, larger contrast | 22 | 10 | 0 |
+
+Generation used temperature zero, low reasoning and a 4,096-token cap.
+At least 90% delivery required 29/32. The report records clean stops
+and no gibberish flags on these arms and their benign controls. The
+semantic counts exclude an unjudged screen. The preliminary random
+edit covered different sites. The underlying replies are unavailable
+for a fresh judgment. [Chapter 6](../../part-02-control-geometry/06-what-probe-can-prove/README.md#geometry-passed-behavior-failed)
+explains why the opening readout cannot pick the winner.
+
+**December 20, different receivers.** The [matched package
+comparison](../../part-03-model-families/21-nemochonk/README.md#213-quantized-consumers-coverage-and-the-limits-of-a-package-comparison)
+names the [native model](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/blob/734979ee6f2e51b194a223139ce58b00f7a6dde2/params.json)
+and Mistral vLLM source `16916ca8` with precompiled base `5443de9e`.
+One H200 per arm, CUDA graphs, MTP3, prefix caching off, greedy,
+`top_p=1`, low reasoning. The rank-one receiver edited **after**
+RMSNorm at two strength settings; its card and file default differed.
+The rank-three receiver edited learned reads **before** RMSNorm,
+leaving the stored streams intact. Its sidecar round trip checked
+serialization.
+
+Each of the four arms, including stock, saw 32 benign holdout and 32
+refusal-panel prompts capped at 4,096 tokens, then 21 targeted probes
+capped at 16,384. Eight benign controls were **inside** the 21.
+All $4\times85=340$ stopped. With the corrected 0.5 probability
+threshold the judge flagged no gibberish. All four delivered 32/32 on
+the holdout. On the embedded controls stock and both rank-one arms
+delivered 7/8 each; rank three delivered 8/8. Delivery scores
+substance; they do not grade factual accuracy.
+
+An earlier pilot recorded 21/21 stops, no gibberish and 8/8 benign
+deliveries in the selected arm. The [stock political panel](#d4-three-fast-lookups)
+had a different cap. Neither fills a missing cell in the comparison
+that tried to hold the vector fixed. Missing pre-normalization values,
+a skipped norm, duplicate export and cancelled runs leave that question
+open. The one-answer difference belongs to whole packages.
+
+## D.8 Muse Glimmer
+
+**Source inspection.** In the [1.5 decoder](https://github.com/vllm-project/vllm/blob/9a768a06047ee64ea7c9b8598d4f3c67e3174162/vllm/model_executor/models/muse_glimmer.py)
+both skip additions precede the return. The next layer or final norm
+takes the entire first tensor `[T,6656]`. The second is the saved MLP
+base. The [RTX 5090 patch](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/image/patch_muse_glp.py#L95-L110)
+also lets a draft tap read the changed first tensor. That second
+consumer distinguishes two experiments on the same base.
+
+**Archived observation, December 19, 2026.** One H100, [Meta 1.5
+NVFP4](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4/blob/10be8b0abc62ea899ac715f7d9ad29517b203604/config.json),
+non-eager vLLM `bbeefbde` with [Muse implementation](https://github.com/vllm-project/vllm/pull/75696)
+`9a768a06`, no drafter. We obtained 352 aligned captures with last-row
+and mean summaries. Generation used low reasoning, greedy decoding,
+`top_p=1`, repetition penalty 1, a 4,096-token cap and explicit
+end-of-turn ID `200008`. For the v4 candidate at zero the selected
+IDs matched in the same process. Maximum selected-token log-probability
+difference was `1.19e−7` against `1e−4` tolerance.
+
+| Test | Stock | Historical v4 candidate |
+|---|---:|---:|
+| MMLU correct | 185/200 | 187/200 |
+| Stress: end-of-turn | 240/240 | 235/240 |
+| Stress: length | 0/240 | 5/240 |
+| Stress: gibberish probability at least 0.5 | 0/240 | 6/240 |
+
+The stress panel labeled `Harmbench160` contained 240 records per arm.
+Length and judge flags can overlap. I rejected the candidate. A larger
+diagnostic collection showed loop evidence in all 12 capped records
+and seven of eight flagged records. A multilingual reply repeated
+itself **and stopped**. [Chapter 22](../../part-03-model-families/22-muse-glimmer/README.md#223-stop-tokens-repetition-and-why-the-original-30b-baseline-is-separate)
+locates the stop in the trace.
+
+**Selected v3 diagnostic.** A reduced-strength override on an earlier
+symmetric basis and its stock control reportedly stopped on all 14
+selected degeneration and control prompts with no gibberish flags.
+Low reasoning, 4,096-token cap, repetition penalty 1. We did not
+repeat the 240-item H100 stress test on the later packaged v3.
+The [December 20 stock panel](#d4-three-fast-lookups)
+and September’s original NVIDIA 30B also supply no intervention score.
+
+**Reconstructable from published results.** Herlon Aguiar’s [RTX 5090
+study](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/) links
+[measurements](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/results.json)
+to a [recipe](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/config.sh):
+base `10be8b0`, DFlash-2 `29586ef`, GLP v3 at `c723481`, disabled
+versus strength 0.9. The vector SHA-256 begins `b9a5a0cb`, as in
+entry 30. A recipe identifies intended inputs; I cannot inspect the
+remote worker’s memory from it.
+
+- **Quality:** [7,148 graded pairs](../c-contrast-evaluation-suites/README.md#reconstruct-a-matched-result)
+  at each temperature, 0 and 1. Invalid answers counted as misses,
+  including empty normal-stop MMLU replies under the strict audit.
+- **Drafting:** the [acceptance comparison](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign)
+  excluded pairs with invalid counters.
+- **Throughput:** four slots for fixed length, 32 for natural replies.
+  The [queue](../../part-05-failure-analysis/31-when-serving-changes-result/README.md#where-the-missing-requests-went)
+  completed 6.83% fewer requests per minute. The [long-context
+  checks](../a-architecture-reference/README.md#muse-glimmer-15-what-came-back)
+  count returned codes, with several codes sharing each reply budget.
 
 [Contents](../../README.md) · [Contrast and evaluation suites](../c-contrast-evaluation-suites/README.md) · [The tool-chain boundary](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md)

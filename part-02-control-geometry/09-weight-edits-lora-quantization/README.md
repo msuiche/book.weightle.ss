@@ -35,9 +35,58 @@ An in-memory patch to a weight is still a weight edit, even if the process exits
 
 **Try a loop.** The same matrix runs three times. Change its stored coefficient and every visit reads that coefficient. Ask for a change only on visit two and the engine must distinguish visits. After the intervention, visit three can still receive a different input. Turning off the hook cannot undo the previous visit, any more than it can retract an emitted token or repair a cached prefix. [Chapter 15](../../part-03-model-families/15-looped-transformers/README.md#follow-the-changed-row-to-its-next-reader) follows such a value across a real invocation boundary.
 
+![A saved weight edit changes both calls. A GLP operation bound to the first call changes only its product.](figures/two-patches.svg)
+
+*Figure 9.1. Two patches, one answer. The numbers are illustrative. Each call starts with fresh state. The engine selects the first call; a GLP reader alone cannot choose the request.*
+
+### What belongs in an activation-space program?
+
+I designed **GGUF Layer Projection (GLP)** for Weightless to carry the part
+of an activation-space program two implementations can agree on before
+either has seen a request. To see where that agreement ends, try writing
+down the second patch in the language of a debugger.
+
+| Question | Our one-call patch | Who can settle it? |
+|---|---|---|
+| Which value? | The completed output of the multiplication, before the next read | A named site in the file and the adapter that resolves it |
+| Which operation? | Project along the single axis with strength one third | The file describes the operation; a request may override the strength |
+| Which invocation? | The first call for this request only | The runtime tracks ownership and counts visits |
+| Did it work? | Read 6 before the edit, 4 at the consumer and 6 on a fresh second call | A trace from the executing program |
+
+The multiplication is a stand-in for a model operation. GLP has a vocabulary
+of supported hook points. It can't address an arbitrary multiplication in
+an arbitrary program. A reader that cannot find the promised boundary has
+to refuse the program there.
+
+**Paper exercise.** Two requests, A and B, run together. The engine packs
+B first and A second. Both products are 6. Only A asked for the edit.
+Predict the ordered pair of values at the consumer. Now predict it again
+after B finishes and A moves into the first slot for its second call.
+Write down the request and visit beside each answer.
+
+A correct trace reads `(6, 4)` and then `(6)`. An implementation that
+edits slot zero on every invocation gives `(4, 6)` and then `(4)`.
+Testing A alone on its first call would have passed in both programs.
+That is the kind of bug I want the field of ASP to make easy to describe,
+reproduce and catch. [Chapter 34](../../part-06-formats-integration-runbooks/34-runtime-integrations/README.md#two-requests-for-the-same-muse-prefix)
+takes the same problem into a serving engine.
+
 The rule for choosing a request or visit belongs to the execution environment unless the format and adapter explicitly encode it. [Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md#who-writes-a-glp-file) separates the generator, the file and the consumer. Now replace the scalar multiplication with the writer from the opening trace. Under what conditions could we compile the intervention into its weights?
 
 ## What can be baked into one writer?
+
+**From one number to a row.** A matrix is a collection of writers, one
+per output coordinate. Multiply each row by the same input and add its
+bias. To halve the first output for every input, halve the first row
+*and* the first bias. To halve it for A alone, keep both intact and
+scale the value after the computation. The [field lab](../../LAB.md#weights)
+lets you inspect the two ways of computing a score on identical inputs.
+
+A matrix has **rank one** if its outputs all lie on one line and at
+least one output is nonzero. For instance, the rule that maps `(x, y)`
+to `(x + y, 2x + 2y)` always returns a multiple of `(1, 2)`. Two output
+coordinates, one independent direction. A correction can have rank one
+even when the matrix it changes has thousands of independent directions.
 
 Treat activations as column vectors in this section. An affine writer $w=Wz+b$ reads $z\in\mathbb{R}^{M}$, has weight $W\in\mathbb{R}^{H\times M}$ and bias $b\in\mathbb{R}^H$, and emits a width-$H$ update. Let $d$ be a unit vector in that output space and set $P=I_H-\alpha dd^\top$, where $\alpha$ is the projection-subtraction strength. In exact arithmetic,
 
@@ -151,6 +200,18 @@ Moving a scalar or choosing more sites does not repair a mismatch in the state e
 
 ## A recovered direction is a compatibility claim
 
+Try recovering the change from two checkpoints. Suppose the difference
+between the matrices sends `(x, y)` to `(3x, y)`. On a circle of unit
+inputs the longest result has length 3, along the first axis. The other
+axis gives length 1. These stretches are the **singular values**.
+A **singular value decomposition** (SVD) finds the corresponding
+perpendicular input and output axes even when the matrix rotates them.
+
+Keeping just the first stretch accounts for $9/(9+1)=0.90$ of the
+squared size of this matrix. Now feed it only `(0, 1)`. The approximation
+returns zero on every call and misses the entire change. Which inputs
+does your model actually send through this writer?
+
 An SVD of a matrix difference $\Delta W$ writes it as $U\Sigma V^\top$. The leading left-singular vector identifies an output-space axis; the corresponding right-singular vector describes which inputs drive that component. With singular values $\sigma_i$, $\sigma_1^2/\sum_i\sigma_i^2$ is the share of squared Frobenius norm explained by the best rank-one matrix approximation. It is not the share of activation movement explained on a request distribution. A runtime direction alone does not carry the right-side factor. Even a truly rank-one difference need not have the special input factor $d^\top W$ imposed by the isolated-writer identity. High energy earns a candidate to test, not a replacement checkpoint.
 
 **Which matrix did we subtract?** In the December DeAlign NVFP4 comparison, recovery covered 24 selected attention-output tensors. The median leading-component energy was `0.80175` (range `0.1488–0.8911`). The [stock configuration](https://huggingface.co/nvidia/DeepSeek-V4.1-Flash-1017-NVFP4/raw/3ae9c0d3fbbea5370bd06e679d22044db15883f1/config.json) excludes attention from the NVFP4 expert recipe. To check one writer, I located `layers.11.attn.wo_b` in each shard index, read the first eight bytes of the indicated shard for the header length, then read just that many header bytes. Both stock and baked headers describe an E4M3 `.weight` of shape `[5120, 8192]` and an E8M0 `.scale` of shape `[160, 256]`. Divide the corresponding dimensions: each scale covers `32 × 32` elements. The headers establish neither the scale values nor the layout of every other tensor.
@@ -159,7 +220,7 @@ Recovery cast the stored `.weight` elements to FP32 and subtracted them **withou
 
 ![DeepSeek V4.1 fold projection and separate attention output writer, with the completed stream read before the next memory injection.](../../figures/04-deepseek-hyperconnections.svg)
 
-*Figure 9.1. Logical sites in the V4.1 two-site adapter. The fold changes accumulated state; the companion changes an attention write. This is not a picture of the October negative trace or proof of the separate 1214 evaluation path. See [Chapter 10's physical mapping](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-fold-and-its-companion).*
+*Figure 9.2. Logical sites in the V4.1 two-site adapter. The fold changes accumulated state; the companion changes an attention write. This is not a picture of the October negative trace or proof of the separate 1214 evaluation path. See [Chapter 10's physical mapping](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-fold-and-its-companion).*
 
 **Follow row 12.** The [vLLM 0.35 adapter](https://github.com/msuiche/weightless/pull/45) materializes the fold at the next layer boundary, computes a projection from the unnormalized mean over four copies and sends the correction to every copy before the next read. It also wraps the attention output writer, which can deposit a component even when the incoming fold is clean. Recovery labeled the direction from `layers.11.attn.wo_b.weight` as row 12. The attention installer counts from one, so that row reaches physical attention block 11. The fold indexes by FFN producer, so the same row reaches the fold completing producer 12, normally on entry to block 13. The final producer instead needs a post-loop flush. These counters belong to this adapter, not a general rule for renumbering GLP files. DSpark's auxiliary read must see the changed state too. The adapter rejects an armed specialized decode path that bypasses those hook methods.
 
@@ -199,7 +260,7 @@ the 48 layers in this ideal rank-one calculation.
 
 ![A row with coordinate 10 along the unit direction loses 9. The dot and scale and the subtraction each cost 13,312 FLOPs at width 6,656.](figures/asp-cost.svg)
 
-*Figure 9.2. My calculation using the dimensions of Aguiar's Muse setup. The left bracket counts stored directions; the right counts work repeated for each row. As a control, put zero in place of 0.9. The output should equal the input even if the engine still runs both operations.*
+*Figure 9.3. My calculation using the dimensions of Aguiar's Muse setup. The left bracket counts stored directions; the right counts work repeated for each row. As a control, put zero in place of 0.9. The output should equal the input even if the engine still runs both operations.*
 
 **Follow the dispatch.** The Muse loader pads the FP32 direction stack
 to `[52, 2, 6656]`: two slots for every layer, with zeros in unused
@@ -286,4 +347,6 @@ In the second trace the matrix changed in memory but the reloaded
 weights did not. Moving the hook cannot tell us where the edited
 values went. Compare the packed bytes and scales before the next call.
 
-[Chapter 4: The direction as an object](../../part-01-foundations/04-direction-as-object/README.md) · [Chapter 8: Dose and coverage](../08-dose-and-coverage/README.md) · [Chapter 10: DeepSeek V4 and V4.1](../../part-03-model-families/10-deepseek-v4-v41/README.md) · [Contents](../../README.md)
+**At the breakpoint.** You can now distinguish changing a writer from changing its result. In [DeepSeek](../../part-03-model-families/10-deepseek-v4-v41/README.md), the place where one block finishes its write can be inside the next block's call.
+
+[Chapter 4: The direction as an object](../../part-01-foundations/04-direction-as-object/README.md) · [Chapter 8: Dose and coverage](../08-dose-and-coverage/README.md) · [Contents](../../README.md)

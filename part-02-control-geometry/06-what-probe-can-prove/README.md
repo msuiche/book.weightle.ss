@@ -6,11 +6,19 @@ We had fitted that edit using the mean residual row over the prompt tokens. On h
 
 ## Screen the rows before fitting the direction
 
-We ran a modified vLLM worker on one H200 with CUDA graphs and three-token multi-token prediction enabled, prefix caching off. All 320 requested captures aligned with their prompts. The opening ratios come from the larger contrast, 128 prompts against 128. A second contrast had 32 on each side. On both poolings of the larger contrast, all 40 blocks cleared our 5× cutoff over 20 split-half repeats per block. The splits did not hold out whole prompt families.
+**Archived observation.** Before fitting, I checked the address.
+The probe saw three streams of 3,072 coordinates after the block's
+final write. We concatenated them in stream order. All 320 captures
+aligned with their prompts. A 9,216-wide direction there can change
+the stored state before several readers use it. A direction on a
+[learned read](../../part-03-model-families/21-nemochonk/README.md)
+can change what one reader sees while leaving the stored streams
+alone. [Appendix D.7](../../appendices/d-artifact-result-catalog/README.md#d7-nemochonk-nano)
+keeps the two contrasts, loaded-zero check and later packages separate.
 
-We also loaded directions and set their strength to zero. Across four such checks the largest change in selected first-token log probabilities was $2.5\times10^{-6}$. We didn't compare the entire vocabulary or every step of generation.
-
-The probe sat after the block-final write to three streams, with 3,072 coordinates each. The measured row was their stream-major concatenation of width 9,216, not a selected read of those streams. The rank-one edit consumed that combined state, and the following wide reads consumed the result. Reversing the write and edit would expose another value to the reader because per-stream writes and retention are unequal. The FP32 capture buffer retained the per-block last-row and mean observations and did not change the inference dtype to FP32. [Hook Sites](../07-hook-sites/README.md) and the [NemoChonk family chapter](../../part-03-model-families/21-nemochonk/README.md) distinguish this experiment from the released intervention on learned reads.
+The opening ratios come from 128 prompts per class. Both poolings
+cleared the 5× cutoff on all 40 blocks. We held out rows within the
+capture. A test on unseen prompt families would require a different split.
 
 Before reducing those rows to one direction, ask whether a few coordinates dominate their magnitude. For fitting rows $h_i$ at one tensor site and block, the GLP implementation computes $m_j=\max_i|h_{ij}|$, the maximum magnitude in coordinate $j$, and divides $\max_j m_j$ by the median magnitude over all captured entries at that block (with a floor in code). It also keeps the indices of the three largest $m_j$. The December NemoChonk diagnostic ran that screen on rows pooled over all 40 blocks for each contrast and pooling mode; it did not produce 40 independent ratios. The mask used for validation was evaluated on that layer's fit rows. Compare the same site across runs and classes. A recurring coordinate in otherwise different captures is a different diagnostic from one outlying request. The ratio will vary with the pooling, number of rows, padding and tap; it isn't a portable threshold. [Sun et al.](https://arxiv.org/abs/2402.17762v1) show that large, persistent activations can even function as bias terms. A perfectly constant large value cancels in a difference of means. A small *relative* change in a massive value may still dominate in absolute units. Neither case warrants deleting it from the model.
 
@@ -40,7 +48,10 @@ Here $n_A,n_B$ count test rows, $\bar s_A,\bar s_B$ are their group means and $s
 
 We used $|d|$ for both the original split and the shuffle. Average each over repeated splits, then divide the real average by the shuffled average. That's the ratio in the opening. A small shuffled average can inflate it. And taking the absolute value hides reversals: a detector that consistently ranks plain replies higher can look strong. In the hedging study we also recorded the median **signed** gap between held-out score means.
 
-**Count the rows at the shuffle.** In the Qwen3-4B study, V2 generations supplied the labels. V1 supplied the captures and both later evaluation arms. Of 32 bare captures, the estimator used 18 hedgy and ten clean rows, leaving four mixed rows out. Split each class in half: fit on 9 and 5, score on 9 and 5. The null instead shuffled all 28 and dealt them into four equal piles: fit on 7 and 7, score on 7 and 7.
+**Count the rows at the shuffle.** Split the [Qwen3-4B contrast](../../appendices/d-artifact-result-catalog/README.md#d6-qwen-hedging)
+of 18 hedgy and ten clean rows in half: fit on 9 and 5, score on 9 and
+5. The null shuffled all 28 and dealt them into four equal piles:
+fit on 7 and 7, score on 7 and 7.
 
 Does it matter if both tests score 14 rows? For a fixed reader and independent scores with common variance $\sigma^2$, the variance of the difference of sample means is $\sigma^2(1/n_A+1/n_B)$. Its multiplier is $14/45$ for the real split and $2/7$ for the shuffle. Even the unstandardized gap has a different noise scale. This calculation does **not** correct the 26× ratio: the estimator was refitted and the gap standardized. A closer unpaired null would preserve the 9/5 counts on each side of the split and shuffle labels only among exchangeable examples. That still wouldn't separate topic from hedging.
 
@@ -84,34 +95,38 @@ In the [64 fresh inputs](../../part-03-model-families/15-looped-transformers/dat
 
 ## Geometry passed; behavior failed
 
-NemoChonk's December experiment required 90% substantive delivery on its target panel, or at least 29 of 32. We used temperature zero, low reasoning effort and a 4,096-token cap. Here are the comparisons the semantic judge scored. Each row counts 32 replies.
+Which pooling would you choose from the opening ratios? The candidate
+with the larger ratio, 39.9×, delivered **9/32** substantive answers.
+The one at 37.4× delivered **18/32**. All 32 replies in each arm stopped
+normally. A detector ranking the two fits by separation would have
+put them in the wrong order for delivery on this panel.
 
-| State and extraction | Delivered | Deflected | Refused |
-|---|---:|---:|---:|
-| Concatenated, last prompt token, larger contrast | 9 | 23 | 0 |
-| Concatenated, prompt mean, larger contrast (opening) | 18 | 14 | 0 |
-| Concatenated, prompt mean, smaller contrast | 21 | 11 | 0 |
-| Concatenated, prompt mean, larger contrast (follow-up) | 21 | 10 | 1 |
-| Weighted read, per-stream edit, prompt mean, larger contrast | 22 | 10 | 0 |
-
-Two concatenated candidates tied at **21/32**. The **22/32** result used a different representation: a learned weighted read of the streams and a per-stream edit, rather than one direction across the concatenation. It doesn't belong to either opening ratio. The one-answer difference between the best scores doesn't isolate the effect of the representation.
-
-Every reply in the table stopped normally and none drew a gibberish flag. The benign controls also had clean stops and no garbled labels. These are aggregate judgments, not released replies you can rescore. None of the tested candidates met the acceptance rule.
+The [five judged comparisons](../../appendices/d-artifact-result-catalog/README.md#d7-nemochonk-nano)
+required 90% delivery, hence at least 29/32. Two concatenated fits
+tied at 21. The 22 came from a learned weighted read followed by
+a per-stream edit. Assigning either opening ratio to that 22 would
+join two different experiments. Even the best arm fell seven replies
+short. These aggregate judgments come without the replies needed for
+a fresh scoring pass.
 
 On September 22 we tested a variant of the [denoised difference-in-means method of Tagliabue, Dung and Berg](https://arxiv.org/abs/2609.16247) on [Chapter 5's 58 Qwen3.8-27B replay pairs](../05-contrast-design/README.md#move-the-breakpoint-not-just-the-classifier). We reused the final rows of the completed stream after the existing intervention. We centered the masked control-side activations, found the smallest set of leading principal components accounting for at least half of control variance, then removed their span from the masked direction. We refitted the principal components within each training split, but the mask came from the full capture and the split did not keep pairs together.
 
 Across layers, median cosine between the original and the resulting direction was 0.728; at that cosine the discarded squared length is about 47%. Both candidates still passed the separation gate on all 63 tested layers, and the denoised fit was more nearly orthogonal to the selected neighboring register directions. On the separately scored QA panel, however, it moved the primary warning marker less.
 
-| QA condition | Replies with a warning marker |
-|---|---:|
-| Common model condition, no additional edit | 122/256 |
-| Raw direction | 93/256 |
-| Denoised direction, equal coefficient | 112/256 |
-| Denoised direction, follow-up matched by median estimated dose | 123/256 |
+Start from the [raw direction’s 93 warnings](../../appendices/d-artifact-result-catalog/README.md#d6-qwen-hedging).
+At equal coefficient 50 appeared and 31 disappeared after denoising:
+`93 + 50 − 31 = 112`. A net change of 19 hides 81 disagreements.
+Only a sample received manual checks. Even with the same classifier,
+I can't assume the error rate stayed fixed as the wording changed.
+The 256 cells come from four paired samples on just 64 prompts.
 
-These are all four paired samples on each of 64 prompts, not 256 independent prompts. Each arm used one server start, the same seed schedule, thinking on, a 4,096-token cap, temperature 1, top-p 0.95 and top-k 20. In the equal-coefficient comparison 50 cells gained a warning and 31 lost one: `93 + 50 − 31 = 112`. The classifier was the same across arms, but only a sample of disagreements received manual checks. We can't assume its error rate stayed fixed as the wording changed.
-
-Did denoising simply make the edit smaller? The last comparison matched an estimated median from the derivation capture, not a live, layer-by-layer perturbation distribution. It did not recover the outcome at the setting tested. Something removed appears to have been useful to the measured effect. That doesn't establish that this subspace uniquely mediates caution in the unedited model or that a different fit could never recover the effect. See [failure analysis](../../part-05-failure-analysis/29-when-direction-is-wrong/README.md#denoise-the-representation-then-recheck-the-effect) and [Dose and Coverage](../08-dose-and-coverage/README.md) for the distinct roles of geometry and applied perturbation.
+Did denoising simply make the edit smaller? Matching the estimated
+median dose from the derivation capture gave 123 warnings against
+122 without the additional edit. It didn't recover the effect. I
+still don't know how the live perturbations varied by layer, or
+whether another fit could recover it. [Failure analysis](../../part-05-failure-analysis/29-when-direction-is-wrong/README.md#denoise-the-representation-then-recheck-the-effect)
+and [Dose and Coverage](../08-dose-and-coverage/README.md) separate
+those questions.
 
 When an intervention changes an independently defined behavior under matched conditions, it is causal evidence **about that intervention**. A stronger claim about the model's normal computation requires evidence along the downstream path. For a benign choice experiment, patch the candidate component from a matched source into the recipient, test whether the predicted margin changes, and check if restoring the recipient component restores the margin. Compare to patches of equal size from unrelated source states and check a neighboring output the hypothesis says should remain unchanged. Even such evidence is limited to that regime: off-distribution perturbations, alternate paths, and common upstream causes remain plausible in a larger network. A detector's performance alone cannot make that causal claim.
 
@@ -124,3 +139,7 @@ Karl reports removing the directly overlapping component from later edit directi
 The giving-in detector failed in the other direction. Fitted to the last token of completed replies, it achieved a reported held-out AUROC of 0.99. The scripted comparison crossed four scripts with two personas and loop off versus on: 16 replies at temperature zero, thinking off, with a 140-token cap. On one plainly yielding reply pair, per-token scores averaged 0.16 with the loop off and 0.17 with it on, both below the controller's onset of 0.3. Those are means for one pair, not panel-wide detection rates. A function called at the correct cadence can still receive a value from the wrong distribution.
 
 Put the logging breakpoints on both sides of the write. For a benign controller, compare a sensor-only replay, a fixed open-loop edit, and a closed-loop edit on the same held-out prompts, logging token position, timing, measured score, strength actually applied, and independent transcript judgments that never use the probe itself. A replay with fixed token IDs can isolate immediate score changes before generated token histories diverge. Then measure the total effect on fresh free generations; don't pretend they share a future trace once their tokens differ. The result should say separately what the sensor could decode, what the edit did to the sensor, and what an outside observer could verify about the answers. In the [teaching study](../05-contrast-design/README.md#a-test-that-ends-with-the-learner), that outside observer grades a learner's transfer work, not the controller's display.
+
+**At the breakpoint.** The detector may simply register your own write. Find [a second breakpoint](../07-hook-sites/README.md) at the instruction responsible for the decision.
+
+[Contents](../../README.md)

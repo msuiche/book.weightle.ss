@@ -442,9 +442,9 @@ the client actually fetched rather than the version of the web page.
 
 ## 34.6 Read the four consumers, then check replay
 
-![Four different consumer edges: a learned read, a completed residual, a normalized MLP input, and a fold with a companion writer.](../../figures/05-hook-site-comparison.svg)
+![Four paths from a GLP installation to the first live read. The DeepSeek path has two independent branches.](figures/consumer-edges.svg)
 
-*Figure 34.2. Follow each arrow to the first instruction that consumes the changed row. [Chapter 7](../../part-02-control-geometry/07-hook-sites/README.md) uses those consumers to distinguish edits with identical projection arithmetic.*
+*Figure 34.2. Place the second breakpoint at the right end of each arrow. These are logical paths in the adapters below. [Figure 7.1](../../part-02-control-geometry/07-hook-sites/README.md#four-worked-hook-contracts) compares their widths and release coverage.*
 
 | Adapter | Value the runtime changes | Use this observation to distinguish the path |
 |---|---|---|
@@ -490,6 +490,14 @@ chapter. It cannot certify a compiler, GPU or live server.
 
 ### Qualify the transition back to stock
 
+**Field lab · Same file, three programs.** Compare the
+[three scopes](../../LAB.md#release) with the same `format.gguf`.
+A log of file opens and content digests cannot distinguish them.
+Add the request ID, the position being predicted and the effective
+strength. For a `colon` request, at which prediction can you first
+distinguish the delimiter-only rule from the rule that edits every
+token? For an `equals` request, which two policies remain identical?
+
 A useful final test starts with two requests and ends with a new worker
 or a reloaded model. Use the same harmless prefix for both requests.
 Keep one profile unchanged and let the other carry a nonzero test value.
@@ -513,4 +521,6 @@ drain outstanding device work, and discard the graph and its referenced
 buffers together. Record which teardown was tested. Replacing the
 checkpoint file on disk alone does none of this.
 
-[Measurement without distortion](../../part-01-foundations/03-measurement-without-distortion/README.md) · [Hook-site walkthrough](../../part-02-control-geometry/07-hook-sites/README.md) · [DeepSeek fold and companion](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-fold-and-its-companion)
+**At the breakpoint.** A correct first read leaves a second obligation: isolate what the request leaves behind. [The release decision](../35-production-runbooks-trust-boundaries/README.md) also has to account for who may act on the answer.
+
+[Measurement without distortion](../../part-01-foundations/03-measurement-without-distortion/README.md) · [Hook-site walkthrough](../../part-02-control-geometry/07-hook-sites/README.md) · [DeepSeek fold and companion](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-fold-and-its-companion) · [Contents](../../README.md)

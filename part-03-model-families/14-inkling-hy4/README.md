@@ -268,14 +268,18 @@ using the directions before GGUF export gave different scores. These
 counts describe the representation actually served; the disagreement
 does not isolate serialization as the cause.
 
-**Counterexample.** Count 48 decoder visits. Both this Small and Mini
-give that count. Log the physical layer ID and object identity at each
-visit and the state selected at the next boundary. In Small all 48
-physical layers contribute once and the MLP sees the current block mix;
-in Mini twelve objects fire three times and later reads use a previous-pass
-bank. The count alone cannot tell the two models apart.
+**Counterexample.** I have a trace of 48 decoder visits with the
+checkpoint name missing. Inkling 2 Small and Mini both fit. At step 18,
+counting from zero, which module should I see? Small reaches physical
+layer 18. Mini has just finished layers 6–17 and returns to layer 6.
+Log the module identity **and** the source of its input. In Small the
+MLP reads the current block mix; Mini restores the prelude and makes
+the previous pass’s blocks available to the next reads. [Chapter 15](../15-looped-transformers/README.md#investigation-i-address-one-visit)
+follows one of those reads back to the writes that supplied it.
 
-[Loop schedules](../15-looped-transformers/README.md) · [Hook contracts](../../part-02-control-geometry/07-hook-sites/README.md)
+**At the breakpoint.** When a module runs more than once for one token, the module name stops being a unique address. [Count the visits](../15-looped-transformers/README.md) before you attach a probe.
+
+[Hook contracts](../../part-02-control-geometry/07-hook-sites/README.md) · [Contents](../../README.md)
 
 [original-card]: https://huggingface.co/thinkingmachines/Inkling-Small-NVFP4/blob/b6a99534467840620d411e4cd4ad5819b2610d9c/README.md
 [original-config]: https://huggingface.co/thinkingmachines/Inkling-Small-NVFP4/blob/b6a99534467840620d411e4cd4ad5819b2610d9c/config.json

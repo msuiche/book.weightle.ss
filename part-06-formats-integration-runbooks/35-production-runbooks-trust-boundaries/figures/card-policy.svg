@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 268" role="img" aria-labelledby="title desc">
+<title id="title">What changed between parsing and execution?</title><desc id="desc">Two runs begin with an identical authorized proposal. One commits a card update, the other is denied because policy changed.</desc>
+<defs><marker id="end" viewBox="0 0 8 8" markerWidth="10" markerHeight="10" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#59636E"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif" fill="#1F2328"><rect x="15" y="10" width="5" height="26" rx="2" fill="#0969DA"/>
+<text x="32" y="32" font-size="26" font-weight="700">What changed between parsing and execution?</text>
+<text x="19" y="75" font-size="17" font-weight="700" fill="#59636E">Parser</text>
+<text x="235" y="75" font-size="17" font-weight="700" fill="#59636E">Before dispatch</text>
+<text x="466" y="75" font-size="17" font-weight="700" fill="#59636E">Atomic check</text>
+<text x="696" y="75" font-size="17" font-weight="700" fill="#59636E">Durable result</text>
+<rect x="16" y="92" width="165" height="60" rx="6" stroke="#1A7F37" stroke-width="1.8" fill="none" data-step="0"/>
+<text x="26" y="116" fill="#1A7F37" font-weight="700" font-size="18">Proposal valid</text>
+<text x="26" y="139" font-size="17">desk-A → green</text>
+<rect x="232" y="92" width="180" height="60" rx="6" stroke="#1A7F37" stroke-width="1.8" fill="none" data-step="1"/>
+<text x="242" y="116" fill="#1A7F37" font-weight="700" font-size="18">Policy still 7</text>
+<text x="242" y="139" font-size="17">Card version 12</text>
+<path d="M185 122 H227" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="0"/>
+<rect x="463" y="92" width="179" height="60" rx="6" stroke="#1A7F37" stroke-width="1.8" fill="none" data-step="2"/>
+<text x="473" y="116" fill="#1A7F37" font-weight="700" font-size="18">7 and 12 match</text>
+<text x="473" y="139" font-size="17">Approval current</text>
+<path d="M416 122 H458" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="1"/>
+<rect x="693" y="92" width="189" height="60" rx="6" stroke="#1A7F37" stroke-width="1.8" fill="none" data-step="3"/>
+<text x="703" y="116" fill="#1A7F37" font-weight="700" font-size="18">Commit once</text>
+<text x="703" y="139" font-size="17">Card version 13</text>
+<path d="M646 122 H688" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="2"/>
+<rect x="16" y="168" width="165" height="60" rx="6" stroke="#A22F59" stroke-width="1.8" fill="none" data-step="0"/>
+<text x="26" y="192" fill="#A22F59" font-weight="700" font-size="18">Proposal valid</text>
+<text x="26" y="215" font-size="17">desk-A → green</text>
+<rect x="232" y="168" width="180" height="60" rx="6" stroke="#A22F59" stroke-width="1.8" fill="none" data-step="1"/>
+<text x="242" y="192" fill="#A22F59" font-weight="700" font-size="18">Policy now 8</text>
+<text x="242" y="215" font-size="17">Card version 12</text>
+<path d="M185 198 H227" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="0"/>
+<rect x="463" y="168" width="179" height="60" rx="6" stroke="#A22F59" stroke-width="1.8" fill="none" data-step="2"/>
+<text x="473" y="192" fill="#A22F59" font-weight="700" font-size="18">8 differs from 7</text>
+<text x="473" y="215" font-size="17">Revoke approval</text>
+<path d="M416 198 H458" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="1"/>
+<rect x="693" y="168" width="189" height="60" rx="6" stroke="#A22F59" stroke-width="1.8" fill="none" data-step="3"/>
+<text x="703" y="192" fill="#A22F59" font-weight="700" font-size="18">Deny: stale policy</text>
+<text x="703" y="215" font-size="17">Card version 12</text>
+<path d="M646 198 H688" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="2"/>
+</g></svg>

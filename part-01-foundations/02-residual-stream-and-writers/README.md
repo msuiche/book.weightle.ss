@@ -1,30 +1,22 @@
 # 2. The Residual Stream and Its Writers
 
-Stop at the return from a [Muse Glimmer decoder layer](../../part-03-model-families/22-muse-glimmer/README.md#222-inspect-the-two-skip-additions-and-the-saved-mlp-base).
-The caller gets two tensors, `hidden_states` and `residual`. The next
-layer starts by assigning `residual = hidden_states`. Why would it
-throw away the second tensor?
+A decoder block gets a row of 8,192 numbers and returns another row
+of 8,192 numbers. Which part did it write? I put one breakpoint before
+the last addition and another where the next block reads the result.
 
-Follow one token through the last addition. Suppose the layer has
-accumulated `[4, 1]` and its feed-forward network contributes `[−1, 2]`.
-I’ve reduced the width to two numbers so we can keep the whole trace
-in view. The accumulated row is the **residual stream**. The operation
-that supplies the update is a **writer**. The next operation that
-reads the result is its **consumer**.
-
-Muse adds the two rows before returning. Its caller receives
-`([3, 3], [4, 1])`: the finished sum and the saved input to that
-addition. Another implementation can defer the addition and return
-`([−1, 2], [4, 1])`. In both cases the next computation needs `[3, 3]`.
-If your debugger adds the two fields unconditionally, one trace will
-look right and the other will show `[7, 4]`.
+Shrink the row to two numbers. The block has accumulated `[4, 1]`.
+Its feed-forward network contributes `[−1, 2]`. The next block reads
+`[3, 3]`. The accumulated row is the **residual stream**, the operation
+that contributes an update is a **writer**, and the operation that reads
+the sum is its **consumer**. We'll find all three in two ordinary
+decoders before looking at a return with two plausible answers.
 
 ## Skip paths and normalization
 
-In a simple pre-norm block, call the incoming token row `x`. Attention
-reads a normalized view of `x` and writes an update. The feed-forward
-network reads a normalized view of the resulting sum and writes another
-update.
+In a simple **pre-norm** block, each writer reads a rescaled version
+of its input. Call the incoming token row `x`. Attention can read earlier
+positions. The feed-forward network, also called a multilayer perceptron
+(**MLP**), works on one position at a time.
 
 ```text
 a = x + attention(norm1(x), cache)
@@ -45,8 +37,11 @@ $$
 g_j x_j \Big/ \sqrt{\epsilon + H^{-1}\sum_{k=1}^{H}x_k^2}.
 $$
 
-$g_j$ is a learned gain and $\epsilon$ is the stabilizer at small
-magnitudes. With unit gains and negligible $\epsilon$, `[3, 4]` becomes
+Read the denominator as a loop: square each channel, sum the squares,
+divide by the number of channels, add the small stabilizer $\epsilon$
+and take the square root. For `[3, 4]` the mean square is `12.5`. Divide
+each channel by roughly `3.5355`, then multiply by its learned gain
+$g_j$. With unit gains and negligible $\epsilon$, the result is
 `[0.8485, 1.1314]`. Both outputs depend on both inputs. RMSNorm does not
 subtract a mean; LayerNorm does. In pre-norm, the original `x` remains
 the base of the addition; in post-norm the sum itself is normalized.
@@ -176,7 +171,68 @@ and gate matrices, or reduce partial down-projection results. The residual
 addition must see the logically complete writer, even when no one kernel
 materializes it on every worker. See [GLU Variants Improve Transformer](https://arxiv.org/abs/2002.05202).
 
+### One token through Llama and GPT-OSS
+
+I use [Llama 3.3 70B](https://huggingface.co/unsloth/Llama-3.3-70B-Instruct/blob/99cd0d2c829e92a67c844f9144c2509632e5c87f/config.json)
+with its [Transformers decoder](https://github.com/huggingface/transformers/blob/v4.57.1/src/transformers/models/llama/modeling_llama.py)
+and [GPT-OSS 20B](https://huggingface.co/openai/gpt-oss-20b/blob/6cee5e81ee83917806bbde320786a8fb61efebee/original/config.json)
+with [OpenAI's Torch decoder](https://github.com/openai/gpt-oss/blob/277020131d524f06bed5f66b694a92ed7f6e5224/gpt_oss/torch/model.py).
+These are source traces. Give each model 129 unpadded IDs in its own
+vocabulary and follow position 128 through block zero. Both have 64
+query heads sharing eight groups of keys and values.
+
+| Breakpoint for one position | Llama | GPT-OSS |
+|---|---|---|
+| Input to attention norm | 8,192 channels | 2,880 channels |
+| Q, K, V widths | `64 × 128`, `8 × 128`, `8 × 128` | `64 × 64`, `8 × 64`, `8 × 64` |
+| Real keys visible to the last query | Positions `0–128` | Positions `1–128` |
+| Attention output map | `8192 → 8192` | `4096 → 2880` |
+| After first addition | 8,192 channels | 2,880 channels |
+| Feed-forward work contributing to this row | One dense MLP | Four experts selected from 32 |
+| Input to block one's attention norm | Completed 8,192-wide sum | Completed 2,880-wide sum |
+
+On GPT-OSS, the local window admits a distance **less than** 128.
+Position zero drops out. A learned extra score can absorb some softmax
+weight without contributing a value. Block one uses full attention.
+The reference generator recomputes the prefix on its next call, while
+Llama with caching enabled can append one position. The window alone
+would tell me little about the next call's cost.
+
+**Follow the second addition.** In Llama every row goes through the
+same gate and up maps at width 28,672, then the down map returns
+8,192 numbers. That's the *dense* path. In GPT-OSS a **router** reads
+the normalized post-attention row, scores 32 candidate feed-forward
+networks (**experts**) and selects four. This is a *sparse mixture of
+experts* (MoE). The router picks networks; the gate **inside** a
+network still controls individual channels.
+
+Here is an illustrative trace of one coordinate, using small invented
+values for each model. Give both skips a value of `10` after attention.
+Let Llama's down map contribute `−2`. Its next block reads `8` on
+that coordinate. On GPT-OSS suppose the four selected router logits
+exponentiate to `5, 2, 2, 1`. Softmax over the selected four divides
+by `10`. If those experts write `−4, 3, 0, 2`, the combined update is
+`(5 × −4 + 2 × 3 + 2 × 0 + 1 × 2) / 10 = −1.2`. The next block
+reads `8.8`. Taking the largest branch alone at full weight would give
+`6`. Adding the skip to the returned sum a second time would give
+`18.8`. Those wrong answers point to different breakpoints.
+
+In `LlamaDecoderLayer` I step **out of** `self.mlp` to find the add.
+OpenAI's `MLPBlock.forward` already includes it. In both cases I can
+check the sum at the next attention norm's **input**, before its scale
+depends on all the other coordinates. [Chapter 23](../../part-03-model-families/23-llama/README.md)
+follows an update inside a Llama map; [Chapter 24](../../part-03-model-families/24-gpt-oss/README.md)
+separates GPT-OSS routing from weight packing and physical dispatch.
+
 ## A completed sum
+
+Stop at the return from a [Muse Glimmer decoder layer](../../part-03-model-families/22-muse-glimmer/README.md#222-inspect-the-two-skip-additions-and-the-saved-mlp-base).
+The caller gets `hidden_states` and `residual`. The next layer starts
+by assigning `residual = hidden_states`. Why throw away the second field?
+For the opening numbers, Muse returns `([3, 3], [4, 1])`. A decoder
+that defers the add could return `([−1, 2], [4, 1])`. Adding both fields
+in the debugger gives `[7, 4]` in the first trace and `[3, 3]` in the
+second.
 
 ![Muse decoder: both adds finish before the caller receives the hidden tensor and the saved MLP base.](../../figures/02-muse-post-layer-residual.svg)
 
@@ -264,6 +320,12 @@ right width. [GPT-OSS](../../part-03-model-families/24-gpt-oss/README.md)
 and [Kimi](../../part-03-model-families/19-kimi-k3/README.md) give distinct
 examples of routing and transport.
 
+**Field lab · Trace.** Stop at the [first punctuation prediction](../../LAB.md#trace).
+Read the carried embedding and the new write separately. Add just the
+first coordinate by hand, then check the argument to the vocabulary head.
+The argument tells you whether the add has already happened. The token
+the model prints won't tell you that.
+
 ## What survives the next token?
 
 The residual usually lives for a token's trip through the stack. A later
@@ -277,21 +339,39 @@ That table is checkpoint state, whereas the token history is request
 state. A reset between independent requests must clear or partition the
 request state even when the parameters remain loaded.
 
-**Trace exercise.** The [CPU probe](code/read_and_write.py) compares a
-completed return against a deferred writer plus base. Both should deliver
-`[3, 3]`. Then it gives a second reader the weights `(0, 1, 0)`. Predict
-what that reader sees if you first zero the **first reader's** weight on
-stream zero, then try changing the stored middle stream instead.
+### Challenges
+
+**Paper.** In the illustrative GPT-OSS calculation, exchange the first
+two expert outputs while keeping the weights in place. Predict the
+coordinate entering the next norm. Would logging just the unordered
+set of expert IDs reveal this error?
+
+**CPU.** The [CPU probe](code/read_and_write.py) compares a completed
+return with a deferred one, then changes a temporary read and a stored
+stream separately. Before running it, predict the effect on a reader
+with weights `(0, 1, 0)` when the first reader drops its weight on
+stream zero. Repeat when the middle stream changes from `4` to `3`.
 
 ```sh
 python3 -I part-01-foundations/02-residual-stream-and-writers/code/read_and_write.py
 ```
 
-Changing the first read from `8` to `7` leaves the second at `4`;
-changing the middle stream from `4` to `3` changes the second reader
-to `3`. If the second read moved
-in both experiments, look for in-place storage aliasing or a write
-between the two observations. The exercise controls call order; it does
-not establish the actual learned gates of any model.
+Now use the probe's `read` function on `(2, 4, 8)` and `(3, 3, 8)`
+with weights `(0.5, 0.5, 0)` and `(0, 1, 0)`. Which observer misses
+a persistent change?
 
-[Next: measuring these values](../03-measurement-without-distortion/README.md) · [Hook-site guide](../../part-02-control-geometry/07-hook-sites/README.md) · [Contents](../../README.md)
+### Answers
+
+**Paper.** The update becomes `(15 − 8 + 0 + 2) / 10 = 0.9`.
+The norm reads `10.9`. The ID set still agrees. Check each output
+against its weight after the inverse scatter.
+
+**CPU.** The first read goes from `8` to `7` while the second stays
+at `4`. Changing the stored middle stream moves the second read to
+`3`. In the extra pair, averaging the first two coordinates gives `3`
+both times. The second reader sees `4` then `3`. An unchanged read
+alone cannot establish that the underlying state survived intact.
+
+**At the breakpoint.** The caller can complete an addition, or repeat it by mistake. Before trusting the row in a dump, [match it to a request and position](../03-measurement-without-distortion/README.md).
+
+[Hook-site guide](../../part-02-control-geometry/07-hook-sites/README.md) · [Contents](../../README.md)

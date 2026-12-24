@@ -6,46 +6,81 @@ as the other. Their vectors barely align. Before looking at the generated
 text, ask which behavior each contrast forced the model to *read*, and
 which choice it left to the model to *make*.
 
+## Which breakpoint comes next?
+
+When an edit fails, I pick one ordinary case where I can name the
+decision in advance. Give a timetable to a model and ask which train
+leaves first. The correct answer is B. The edit was supposed to help
+it read the departure column, yet it still answers A. I want the
+rendered question, the two train IDs as the tokenizer saw them and the
+last common prefix before the answer. I also want the original output:
+if the model wrote “Train B, from platform A,” I may be debugging the
+answer extractor.
+
+![Five decisions route a failed test to record matching, runtime isolation, the write path, contrast design or answer review.](figures/failure-decision-tree.svg)
+
+*Figure 29.1. My decision tree for a failed intervention on a paired
+choice. Follow a “No” to the next inspection. An unknown needs a
+measurement before I can take either branch. This is a diagnostic
+procedure, illustrated with a timetable.*
+
+I run stock, the installed operation at zero strength (**armed zero**)
+and the active operation. I compare the first two under the same
+conditions, including a repeat of stock to see how much it varies.
+I set a tolerance before looking at the active result. If zero already
+moves the selected token, I follow the [serving path](../31-when-serving-changes-result/README.md)
+first. Even a numerically idle hook can change the selected kernel.
+If I can't tie the trace to that particular train question, I start
+with the [capture manifest](../30-when-instrumentation-lies/README.md).
+
+For the last two decisions, assume A and B each take one token and
+are the only eligible choices. My **choice margin** is the score for B
+minus the score for A, after the same processing and before greedy
+selection. Moving from −3 to −1 favors the correct train by two logit
+units relative to the old margin. A still wins. A zero change in
+accuracy here conceals a measurable change in the computation. In
+free prose a different opening or a multi-token name can invalidate
+that two-token comparison. I use a separate constrained choice test
+and score the original free replies under their own rubric.
+
+The order in the tree saves me a particularly expensive mistake.
+I could spend a week fitting a better vector to the wrong row. One
+before-and-after pair at the next consumer can tell me to stop.
+
+**Field lab · Find the first bad copy.** The edited printer turned
+`pink bag` into `pink book`. Was the new delimiter to blame? In
+[the paired ledger](../../LAB.md#score) hold the first answer token
+fixed while changing the operation on the object prediction. Then hold
+the operation fixed and exchange the delimiter. The sign of the margin
+between `bag` and `book` tells you which change reverses their order.
+An alternative prompt that happens to print correctly wouldn't isolate
+either cause.
+
 ## Read a branch without forcing the decision
 
 The [September Qwen3.6 study](https://www.msuiche.com/posts/membership-vs-mass-grammar-constrained-decoding-forced-abliteration-and-one-honest-negative-result/)
 asked a second question beyond [what survived the grammar](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#membership-and-probability-mass).
-Could a recording made *after* supplying an answer recover the state
-that would have produced that answer? One probe compared activations across
-different input prompts and the other held a prompt fixed while changing
-the assistant prefix the model was asked to replay. The latter removed a
-prompt identity confound. It introduced another difference: the model had
-already been given one of the responses. It could encode the supplied
-words and their continuation without encoding what the untouched model
-would have chosen. Both constructions can be useful. They answer
-different questions.
+Could I locate the state that picked an answer by supplying the answer
+first? [Chapter 5](../../part-02-control-geometry/05-contrast-design/README.md#move-the-breakpoint-not-just-the-classifier)
+compares the prompt and forced-prefix estimators.
 
-I captured one prompt at a time on the same Qwen3.6-35B-A3B checkpoint
-(`995ad96`, BF16, Transformers 5.16.1 on one H100). Compare the two
-directions within each of forty text blocks, then take the median across
-blocks. The cosine was **0.064**, with a range of **−0.073 to 0.257**.
-Near-zero cosine in a wide space is not proof of orthogonal mechanisms.
+**Recorded.** On Qwen3.6-35B-A3B (`995ad96`, BF16, Transformers
+5.16.1, one H100, one prompt at a time), the within-block cosines
+ranged from −0.073 to 0.257. The forced-prefix estimate won on
+separation relative to its shuffled control. A benign reply still
+collapsed into repetition. The generation check had just eight
+questions per class. Neither a near-zero median cosine nor that one
+failure identifies two independent mechanisms.
 
-Dividing held-out separation by the shuffled-label control gave median
-ratios of **22×** for the prompt contrast and **118×** for forced-response
-capture. Both cleared the geometry gate on all forty blocks. The separate
-generation test had just eight held-out questions per class. The forced
-condition produced a repetition failure even among the eight benign
-controls. Reading the replies also overturned apparent successes based
-on surface wording. The stronger readout didn't establish a better
-intervention.
-
-**Breakpoint exercise.** Consider a synthetic language interface that reads
-`(label_echo, content)` and uses only `content` to drive its answer.
-With examples `(1,2), (1,3)` and `(−1,2), (−1,3)`, the two means differ by
-`(2,0)`. A probe on the first coordinate perfectly separates the four
-examples. Zeroing that coordinate makes the readout blind and leaves the
-answer unchanged. Now instead wire the decoder to check `label_echo > 0`.
-The same readout has predictive value in both versions; only the second has
-a causal edge into the answer. In a real trace measure both before and after
-the consumer, and hold the prompt and completion prefix fixed during a
-teacher-forced comparison. Continue free generation separately to check
-what the user sees.
+**Illustration.** Imagine I find a byte containing the index of the
+selected train in a crash dump. It predicts the printed answer
+perfectly. Did I find the selector or the receipt? Break on the
+first write to that byte. If the formatter fills it by copying a
+selection already made elsewhere, changing the byte might change the
+printed ticket and leave the reservation untouched. I'd compare the
+ticket with the booking record. With a language model I have to design
+the equivalent independent check: ask for the departure time as well
+as the train, then swap the times while leaving the names in place.
 
 ### Before the branch and inside it
 
@@ -92,48 +127,48 @@ Include an unprompted estimate and a correct guess on fresh forecasts.
 This pair suggests unexpected transfer to agreement; it doesn't identify
 a shared mechanism or show that the reasoning marker caused the error.
 
-Compare that invented example with the [September 10 Qwen3.8-27B
-comparison](../../part-02-control-geometry/05-contrast-design/README.md#keep-the-held-out-unit-intact).
-Each arm produced 552 replies: eight samples for each of 69 selected
-prompts. The scorer counted markers only in replies it deemed delivered,
-including some argumentative replies. That gives 184/449 (41.0%) and
-159/435 (36.6%). Normal stops moved the other way, from 447/552 to
-498/552. These totals tell us neither which replies stayed eligible nor
-which channel contained the markers. There is no way to recover a
-reasoning-only or visible-only rate by subtracting the counts.
+**A bound from the archive.** In the [September 10 Qwen3.8-27B
+comparison](../../part-02-control-geometry/05-contrast-design/README.md#keep-the-held-out-unit-intact)
+the marker scorer admitted 449 of 552 replies on one side and 435 on
+the other. Suppose I recover a one-to-one pairing of the scheduled
+draws. How many pairs could I keep if I required eligibility on
+**both** sides?
+
+At most 435. At least $449+435-552=332$, since the union can't exceed
+552. In the latter case I lose 117 originally eligible observations
+and admit 103 new ones. A net change of fourteen can conceal **220**
+eligibility flips. That is a bound, not an observed count. The totals
+can't establish which pairs survived, much less which channel contained
+a marker. I'd report the two eligibility transitions alongside changes
+in markers on the common rows. Even that last comparison selects on
+an outcome the intervention can change.
 
 ## Denoise the representation, then recheck the effect
 
-An activation direction can overlap a high-variance control component.
-On September 22 I used the same 58 Qwen3.8-27B replay pairs for both
-estimates. I centered the masked control activations, took the smallest
-set of leading principal components explaining at least half their
-variance, and subtracted the direction's projection onto that subspace.
-I refit the principal components on each fitting split, but the coordinate
-mask came from the full capture and related prompts weren't grouped.
-The median cosine between the original
-and denoised vectors was **0.728**. In a unit-vector calculation for a layer
-with that cosine, the squared norm of the original vector discarded by an
-orthogonal removal is $1-0.728^2\approx0.470$. That calculation describes
-direction geometry, not the fraction of a behavior stored in those
-coordinates. The measured alignment to two nearby registers fell, while
-held-out/null scores were still strong in both arms.
+**Recorded.** In the [September 22 Qwen denoising comparison](../../part-02-control-geometry/06-what-probe-can-prove/README.md#geometry-passed-behavior-failed),
+removing leading control components improved separation from nearby
+registers. The fit reused a mask from the full capture and split related
+prompts across partitions. Matching the estimated median displacement
+on the derivation rows didn't recover the original reduction in warning
+markers. We lack a matched live perturbation at every layer.
 
-For the [generation comparison](../../part-02-control-geometry/06-what-probe-can-prove/README.md#geometry-passed-behavior-failed),
-I kept all 256 answers per arm: 64 questions with four paired seeds each,
-thinking on, temperature 1, top-p 0.95, top-k 20 and a 4,096-token cap.
-The same warning classifier flagged **122** controls, **93** replies
-with the original direction and **112** with the denoised direction at
-the same coefficient. That last change hides 50 warnings that reappeared
-and 31 that disappeared: $93+50-31=112$.
+**Derived.** At equal coefficient I can reconstruct the warning table
+from the 93 original hits, the 50 appearances and the 31 disappearances:
 
-In a follow-up I matched the median displacement on the derivation rows.
-Warnings rose to **123/256**. Matching that median didn't match the
-change at every layer or on the live generation path. The denoised
-estimate didn't retain the measured reduction under these controls.
-That doesn't tell us which component caused the behavior or whether the
-answers became more accurate. Four seeds per question don't make four
-independent topics.
+| Original direction | Denoised: marker | Denoised: absent |
+|---|---:|---:|
+| Marker | 62 | 31 |
+| Absent | 50 | 113 |
+
+My first review queue has **81** disagreements, rather than the net
+increase of 19. I'd hide the condition names and have a reader mark
+what each warning qualifies. Did it express an actual uncertainty,
+repeat a stock phrase, or quote the question? I'd also draw replies
+from both diagonal cells. A classifier can miss a paraphrase in both
+arms, and a warning can move from a factual claim to a footnote without
+changing the flag. The historical review covered only a sample of the
+disagreements. Four draws on each of 64 prompts give me 64 prompt groups
+for this comparison.
 
 The [Inkling 2 Mini study](../../part-03-model-families/15-looped-transformers/README.md#when-better-detection-fails-to-improve-the-outcome)
 lets us ask where a gain stopped transferring. The better last-row reader
@@ -184,24 +219,83 @@ consumers. Strong separation on the first read does not say that a shortcut
 or a later expert consumes the same value. A change placed on a temporary
 read can leave the persistent write untouched. A change placed on the
 persistent state can reach multiple consumers, but can also change future
-learned read weights. The rejected wide-state package is useful evidence:
-the [December 18 comparison](../../part-02-control-geometry/06-what-probe-can-prove/README.md#geometry-passed-behavior-failed)
-fit a rank-one direction to three concatenated streams, each 3,072
-coordinates wide. Even the best selected condition on 32 prompts yielded
-22 deliveries and ten deflections, below the required 90% delivery rate,
-despite 32 normal stops. The subsequent package comparison varied the
-estimator, rank, layer set and physical read path. I couldn't complete a
-valid comparison varying only the hook. The package failed its gate;
-which change accounted for the difference remains unmeasured.
+learned read weights.
 
-When a vector passes a geometry gate and fails behavior, first check whether
-the downstream consumer saw the modified row. If it did, compare the
-intended behavioral claim against raw text and a separate scorer. Only then
-ask whether a different contrast or additional axes offer an explanation.
-[Chapter 30](../30-when-instrumentation-lies/README.md) covers the case where
-the first premise is false because the instrument never captured the row
-it labeled.
+**Recorded.** [Chapter 6's December 18 results](../../part-02-control-geometry/06-what-probe-can-prove/README.md#geometry-passed-behavior-failed)
+distinguish the best concatenated score, 21/32, from the weighted-read,
+per-stream result, 22/32. Both missed the gate. I couldn't complete
+a valid hook-only comparison. The package changes also touched the
+estimator, rank and layer selection, and the individual answers aren't
+available for regrading.
 
-[Probe controls](../../part-02-control-geometry/06-what-probe-can-prove/README.md) ·
-[Behavior scoring](../../part-04-behavioral-validation/25-scoring-behavior/README.md) ·
-[Contents](../../README.md)
+**Proposed inspection.** For one token, save the persistent rows and
+the read weights immediately before the write. Then save both again
+when the intended consumer takes its input. To see how much a changed
+mixture can hide, consider a scalar read from two streams:
+
+| Illustrative state | Stream values | Read weights | Result |
+|---|---|---|---:|
+| Before | 2, 6 | 0.5, 0.5 | 4 |
+| After, replaying the old weights | 3, 7 | 0.5, 0.5 | 5 |
+| After, recomputing the weights | 3, 7 | 0.75, 0.25 | 4 |
+
+Both streams moved. The live read didn't. By holding the old weights
+fixed in an offline calculation I can see a one-unit contribution from
+the values and a compensating minus one from the change in weights at
+the new values. This decomposition depends on which factor I freeze
+first. For a real layer I'd reproduce the exact read, including any
+scaling, and check it against the value actually consumed before
+interpreting either contribution. The example supplies a possible
+failure mode; the rejected package supplies no measurement of it.
+
+## Exercises: locate the lost effect
+
+**29A · Paper, synthetic decoder.** A fixture prints `A` for a
+positive margin and `B` otherwise. Its input is `(echo, time)`.
+The capture labeled A contains `(1,2)` and `(1,3)`; B contains
+`(−1,2)` and `(−1,3)`. Find the difference of means. Subtract the
+full projection onto its span. Predict the letters before and after
+the edit for two possible consumers:
+
+1. `margin = time − 2.5`
+2. `margin = echo`
+
+A trace reports only that the probe lost all separation after the
+edit. Can you tell which consumer ran? Name a single additional
+observation that would distinguish them on the first row.
+
+**29B · Paper, synthetic timetable.** A departs at 07:50, B at
+07:35. The answer must name the earlier train. Here the margin is
+again B minus A; positive selects B. Stock and armed zero agree.
+The active edit reaches the intended read in both rows.
+
+| Prompt | Armed zero | Active |
+|---|---:|---:|
+| Original times | −0.4 | +0.6 |
+| Swap the times, keep the names | −0.6 | +0.4 |
+
+Compute accuracy and paired gains and losses. Which simple explanation
+for the edit fits both margins? Design one further test that can
+distinguish a preference for B from a preference for the second entry.
+
+## Solutions to the direction exercises
+
+**29A.** The class means are `(1,2.5)` and `(−1,2.5)`; their difference
+is `(2,0)`. Every edited row has first coordinate zero. The time
+consumer prints `B A B A` before and after. The echo consumer goes
+from `A A B B` to `B B B B`. The same probe fails in both. On the
+first unedited row, a margin of −0.5 identifies the time consumer;
++1 identifies the echo consumer. Looking only at the edited first
+letter B would leave the question open.
+
+**29B.** The key is B, then A. Both arms score 1/2, with one gain and
+one loss. Adding one to B's relative score explains both transitions.
+I would list B first, keeping the departure times bound to the same
+names, and compare the active-minus-zero margin for each timetable.
+A pure B bias predicts +1 again. A symmetric second-entry bias of the
+same size predicts −1. Repeating with unrelated names checks how
+much this diagnosis depends on the tokens `A` and `B`.
+
+**At the breakpoint.** A contrast can identify the consequence of a choice. Before blaming it for a failed intervention, [check the instrument](../30-when-instrumentation-lies/README.md) that recorded the row.
+
+[Probe controls](../../part-02-control-geometry/06-what-probe-can-prove/README.md) · [Behavior scoring](../../part-04-behavioral-validation/25-scoring-behavior/README.md) · [Contents](../../README.md)

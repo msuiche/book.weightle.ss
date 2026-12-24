@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 686" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#1F2328">
+  <title id="title">Where did the effect disappear?</title>
+  <desc id="desc">Start with a failed behavioral test. If the records cannot be paired, reconstruct their identities. If stock and armed zero disagree, isolate the runtime. If the active edit leaves the intended read unchanged, trace the write and its consumer. If the choice margin stays fixed, test the contrast and downstream path. If the grade stays fixed, inspect the decoded answer and rubric. A change in grade calls for reviewing gains and losses against the task key.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#59636E"/>
+    </marker>
+  </defs>
+  <rect x="14" y="10" width="5" height="24" rx="2" fill="#0969DA"/>
+  <text x="30" y="31" font-size="24" font-weight="700">Where did the effect disappear?</text>
+  <text x="14" y="59" font-size="17" fill="#59636E">One paired example, one decision, the same prefix on both sides.</text>
+  <g fill="none" stroke-width="2">
+    <g stroke="#0969DA">
+      <rect x="14" y="83" width="330" height="66" rx="7" data-step="0"/>
+      <rect x="14" y="191" width="330" height="66" rx="7" data-step="1"/>
+      <rect x="14" y="299" width="330" height="66" rx="7" data-step="2"/>
+      <rect x="14" y="407" width="330" height="66" rx="7" data-step="3"/>
+      <rect x="14" y="515" width="330" height="66" rx="7" data-step="4"/>
+    </g>
+    <g stroke="#B2BEC9">
+      <rect x="416" y="83" width="330" height="66" rx="7" data-step="0"/>
+      <rect x="416" y="191" width="330" height="66" rx="7" data-step="1"/>
+      <rect x="416" y="299" width="330" height="66" rx="7" data-step="2"/>
+      <rect x="416" y="407" width="330" height="66" rx="7" data-step="3"/>
+      <rect x="416" y="515" width="330" height="66" rx="7" data-step="4"/>
+    </g>
+    <rect x="14" y="623" width="330" height="52" rx="7" stroke="#286D73" data-step="5"/>
+  </g>
+  <g stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M344 116H415" data-step="0"/><path d="M179 149V190" data-step="0"/>
+    <path d="M344 224H415" data-step="1"/><path d="M179 257V298" data-step="1"/>
+    <path d="M344 332H415" data-step="2"/><path d="M179 365V406" data-step="2"/>
+    <path d="M344 440H415" data-step="3"/><path d="M179 473V514" data-step="3"/>
+    <path d="M344 548H415" data-step="4"/><path d="M179 581V622" data-step="4"/>
+  </g>
+  <g text-anchor="middle" font-size="17" fill="#59636E">
+    <text x="379" y="107">No</text><text x="206" y="176">Yes</text>
+    <text x="379" y="215">No</text><text x="206" y="284">Yes</text>
+    <text x="379" y="323">No</text><text x="206" y="392">Yes</text>
+    <text x="379" y="431">No</text><text x="206" y="500">Yes</text>
+    <text x="379" y="539">No</text><text x="206" y="608">Yes</text>
+  </g>
+  <g text-anchor="middle" font-size="18" font-weight="700">
+    <text x="179" y="122">Can I pair the records?</text>
+    <text x="179" y="230">Does stock match armed zero?</text>
+    <text x="179" y="327">Did the active edit change</text>
+    <text x="179" y="349">the intended consumer input?</text>
+    <text x="179" y="446">Did the choice margin move?</text>
+    <text x="179" y="554">Did the task grade change?</text>
+    <text x="179" y="655" fill="#286D73">Review the gains and losses.</text>
+    <text x="581" y="111">Rebuild the join</text>
+    <text x="581" y="219">Isolate the runtime</text>
+    <text x="581" y="327">Trace the write</text>
+    <text x="581" y="435">Test the contrast</text>
+    <text x="581" y="543">Read the reply</text>
+  </g>
+  <g text-anchor="middle" font-size="16" fill="#59636E">
+    <text x="581" y="134">Boot, request, position and visit</text>
+    <text x="581" y="242">Compare replay, cache and kernels.</text>
+    <text x="581" y="350">Check dose, aliases and overwrites.</text>
+    <text x="581" y="458">Follow the next downstream read.</text>
+    <text x="581" y="566">Check the winner, stop and rubric.</text>
+  </g>
+</svg>

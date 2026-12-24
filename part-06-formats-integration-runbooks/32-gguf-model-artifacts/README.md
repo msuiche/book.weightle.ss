@@ -13,6 +13,15 @@ the row before it reads a single weight. Why?
 
 There are three contracts to track: the container finds a byte span; a storage encoding assigns those bytes numerical meaning; a model loader binds the resulting object to an operation. A backend can then repack it again. Keep those boundaries separate in the debugger. Otherwise a correct address can lead to a wrong matrix, or a correct matrix to a wrong kernel.
 
+**Two files on the desk.** One GGUF supplies a model's weights. The other
+is a Weightless GLP file. Find a row of 5,120 floats in each. A hex editor
+can show you identical bytes in both places. To predict the result of
+changing one float, I need to know which loader asked for the row. Will it
+take part in a matrix product on every visit, or will a request select it
+as an operand for an edit to the product? The offset arithmetic below
+works for both. Keep the two readers separate when you get to
+[the GLP record](../33-glp-file-format/README.md#walk-one-record-from-bytes-to-the-next-reader).
+
 ## Before the tensor directory: GGML, GGMF and GGJT
 
 In this lineage *GGML* names both a tensor library and an old unversioned checkpoint format. The [legacy Llama converter](https://github.com/msuiche/llama-wasm-glp/blob/8efe83c732b904366d43dd7ce304845d73017ee0/convert_llama_ggml_to_gguf.py) sees the literal bytes `lmgg` for GGML, `fmgg` for GGMF and `tjgg` for GGJT. In its `GGMLModel.validate_header`, only the latter two have a separate version word. The converter expects GGMF version 1 or GGJT version 1–3. It then reads seven positional 32-bit Llama hyperparameters, a vocabulary (with scores from GGMF onward) and interleaved tensor records and payloads. `Tensor.load` rounds the payload start to 32 bytes for GGJT; in the older files the payload follows the record directly. The converter rejects earlier quantized formats it cannot translate safely, including selected GGJT v2 Q4 and Q8 encodings that changed in v3. Two formats can agree on a type number and disagree on what its bits mean.
@@ -146,3 +155,7 @@ In the [offset exercise](code/inspect_toy.py), run `python3 code/inspect_toy.py`
 - With alignment 32 the same descriptor end gives base 160 and a correctly rebuilt `bias` offset 32, hence file address 192. A reader hard-coding 32 would be wrong on the first sample. Treating the recorded offset 64 as absolute would land in a descriptor.
 
 The second invocation `python3 code/inspect_toy.py --alignment 32` checks the prediction with the same values. This is an offset exercise, not a GGUF reader or a quantized kernel test. On a real format audit, keep separate records for structural validation, scalar reconstruction, binding and runtime numerical parity. On failure, report the first boundary that differed. A hash of the file records byte identity against a trusted reference; it cannot certify any of the later steps.
+
+**At the breakpoint.** A byte span tells you where the numbers are. For a control vector, [GLP tells the reader what operation they belong to](../33-glp-file-format/README.md).
+
+[Contents](../../README.md)

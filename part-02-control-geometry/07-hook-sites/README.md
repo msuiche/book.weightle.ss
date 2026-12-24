@@ -8,8 +8,9 @@ The normalization reads `[7, 4]`. Where did the extra `[4, 1]` come from?
 showed two ways to return the same state. Here the next kernel first adds
 a saved base of `[4, 1]` to whatever you put in `hidden_states`. To get
 `[3, 3]`, leave the base alone and write `[−1, 2]` into the pending
-update. On Muse Glimmer the layer has already done the addition. Writing
-`[−1, 2]` there would pass that value straight through.
+update. On [Muse Glimmer](../../appendices/d-artifact-result-catalog/README.md#d8-muse-glimmer)
+the layer has already done the addition. Writing `[−1, 2]` there
+would pass that value straight through.
 
 A **hook** is the point in execution where an instrument observes or
 changes a value. Before installing one, name the operation that produced
@@ -74,13 +75,10 @@ auxiliary tap for the draft model can also cache a stale pre-edit value;
 check that the drafter reads the intended state, not just that target
 decoding produced text.
 
-In the [December 14 comparison](../../part-03-model-families/10-deepseek-v4-v41/README.md#what-the-1214-evidence-establishes),
-the original file declared a fold and carried 39 width-5,120 rows.
-The worker could change the mean after each fold, including the final
-flush, without wrapping the attention writer. The scores don't identify
-the direction bytes loaded into that worker or which hooks ran in each
-arm. Figure 7.1 shows the later two-site design, not an execution trace
-of those runs.
+**Source inspection.** Figure 7.1 shows the later two-site design.
+The [December 14 patch](../../part-03-model-families/10-deepseek-v4-v41/README.md#what-the-1214-evidence-establishes)
+lacked the attention wrapper. I can't recover the active hooks or
+loaded direction bytes from the [1214 scores](../../appendices/d-artifact-result-catalog/README.md#d5-which-1214-file-ran).
 
 ## Fused add-and-norm write-back
 
@@ -155,6 +153,13 @@ Both paths return two numbers, both zero the same coordinate, and both use the s
 
 ## What belongs in the trace
 
+**Field lab · Hook.** I deliberately left a second, wrong site in the
+[shipping-label experiment](../../LAB.md#hook). On `red jar` both sites
+change the first token to `=`. Before looking at the log, predict the
+change in the head input from the completed row and compare it with the
+change from the write alone. Which implementation leaves the carried
+embedding outside the projection?
+
 Record `(request, token position, decoder, physical layer, visit, producer, consumer)`, shape, stride, dtype and whether normalization or a deferred add has already run. Mark capture and application separately. If one read supplied the measurement and several reads received an intervention, label the extra sites as a transfer. An untapped shortcut, a second add and a skipped fused path produce different failure signatures.
 
 ## Reject a contract the reader cannot execute
@@ -172,7 +177,7 @@ If the requested operation is incompatible, reject that operating mode.
 Silently running stock or replacing a pre-norm operation with a post-norm
 one leaves users unable to interpret the result.
 
-**Trace exercise.** Before running the [CPU check](code/compare_contracts.py),
+**Reproducible CPU exercise · illustrative rows.** Before running the [CPU check](code/compare_contracts.py),
 predict the consumer's row for the three write-backs above and the
 second coordinate for the two normalization orders.
 
@@ -186,6 +191,6 @@ add and subtract separately in the BF16 example: the reconstructed
 writer is `0`, while the untouched writer is `1`. That failure needs no
 model download and does not establish how a particular fused kernel rounds.
 
-[Loop visits](../../part-03-model-families/15-looped-transformers/README.md) ·
-[Next: dose and coverage](../08-dose-and-coverage/README.md) ·
-[Format contract](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md)
+**At the breakpoint.** A hook fixes the address of a change. It still leaves two choices: [how far to move the row and how often to intervene](../08-dose-and-coverage/README.md).
+
+[Loop visits](../../part-03-model-families/15-looped-transformers/README.md) · [Format contract](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md) · [Contents](../../README.md)

@@ -53,7 +53,7 @@ function order(text) {
     pathMap.set(url.href, key);
     entries.push({ key, part, url });
   }
-  for (const key of ['acknowledgments', 'foreword', 'preface']) add(key, opening, key.toUpperCase() + '.md');
+  for (const key of ['acknowledgments', 'foreword', 'preface', 'guide']) add(key, opening, key.toUpperCase() + '.md');
   let part;
   const tokens = md.parse(text, {});
   for (const [i, token] of tokens.entries()) {
@@ -62,6 +62,7 @@ function order(text) {
     const href = inline.children.find((t) => t.type === 'link_open')?.attrGet('href');
     if (token.tag === 'h2') {
       if (href === 'EPILOGUE.md') add('epilogue', 'Epilogue', href);
+      if (inline.content.startsWith('Part VII ')) add('lab', part, 'LAB.md');
       part = /^(Part [IVX]+ — |Appendices$)/.test(inline.content) ? inline.content : null;
     } else if (part && token.tag === 'h3' && href) {
       const match = href.match(/^(part-[^/]+|appendices)\/(\d+|[a-e])-[^/]+\/README\.md$/);
@@ -69,7 +70,7 @@ function order(text) {
       add(match[1] === 'appendices' ? 'appendix-' + match[2] : 'chapter-' + Number(match[2]), part, href);
     }
   }
-  for (const key of ['bibliography', 'glossary', 'figures', 'author'])
+  for (const key of ['bibliography', 'glossary', 'figures', 'subject', 'author'])
     add(key, 'Reference', key.toUpperCase() + '.md');
   if (!entries.some((item) => item.key === 'chapter-1')) throw new Error('No chapters in the book index');
   return entries;
@@ -139,6 +140,17 @@ function render({ key, part, url }, text) {
     heading.id = id;
     taken.add(id);
   }
+  // Keep section anchors independent of the displayed number, as in the PDF.
+  const prefix = key.match(/^(?:(?:chapter|appendix)-)?(\d+|[a-e]|lab)$/)?.[1].toUpperCase();
+  if (prefix) {
+    article.querySelectorAll('h2').forEach((heading, i) => {
+      const label = `${prefix}.${i + 1} `;
+      if (!heading.textContent.startsWith(label)) heading.prepend(label);
+    });
+    article.querySelectorAll('table').forEach((table, i) => {
+      table.createCaption().textContent = `Table ${prefix}.${i + 1}`;
+    });
+  }
   for (const a of article.querySelectorAll('a[href]')) resolveLink(a, url);
   // TeX annotations duplicate every formula in textContent and search snippets.
   for (const annotation of article.querySelectorAll('math annotation')) annotation.remove();
@@ -146,7 +158,11 @@ function render({ key, part, url }, text) {
 }
 
 export async function loadBook(source, progress) {
-  const entries = order(await fetchText(bookURL('README.md')));
+  const [toc, ...sections] = (await fetchText(bookURL('README.md')))
+    .split(/^<!-- supplement ([A-Z]+\.md) -->$/gm);
+  const entries = order(toc);
+  const bundled = new Map();
+  for (let i = 0; i < sections.length; i += 2) bundled.set(bookURL(sections[i]).href, sections[i + 1]);
   const items = new Array(entries.length);
   let cursor = 0,
     done = 0;
@@ -154,7 +170,7 @@ export async function loadBook(source, progress) {
     while (cursor < entries.length) {
       const slot = cursor++;
       const entry = entries[slot];
-      items[slot] = render(entry, await fetchText(entry.url));
+      items[slot] = render(entry, bundled.get(entry.url.href) ?? await fetchText(entry.url));
       progress(++done, entries.length);
     }
   }

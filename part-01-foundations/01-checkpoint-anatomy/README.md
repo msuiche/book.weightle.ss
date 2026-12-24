@@ -2,11 +2,18 @@
 
 A model has just returned its first token. How many tokens has the decoder processed? If the prompt occupied three positions, a conventional cached decoder can already choose that first output after processing **three**, before it runs the fourth position. The distinction shows up in every timing trace.
 
-At the breakpoint just before the first token goes out over the wire, predict
-both the last position already in the attention cache and the position that
-will produce the **next** set of scores. Use zero-based positions. If you
-find `2` and `3`, write both down; the first describes the model's state and
-the second describes work still to schedule.
+I keep two counters at that breakpoint. A **token** is one entry in
+the model's vocabulary. Its **ID** selects the entry; its **position**
+counts where it occurs in this request. The same ID can occur twice.
+For the prompt `[7, 2, 9]`, the last position already processed is `2`,
+counting from zero. Position `3` belongs to the ID we just chose. If
+generation continues, processing that ID produces the **next** scores.
+
+The first pass over the prompt is **prefill**. In the cached decoder
+I'll use below, each attention layer saves two arrays per position:
+a **key** for matching a later query and a **value** for that query to
+retrieve. Together they form the **KV cache**. A one-token **decode**
+step can consult those arrays without processing the prompt again.
 
 ## Concepts and tools
 
@@ -93,6 +100,13 @@ an array called `model.layers.0.self_attn.q_proj.weight` won't tell you
 which function calls it or how often. It does tell you what to look for when
 you open the implementation.
 
+I start with the sizes I expect to find. A **projection** here is a
+learned map from an input row to an output row. Attention splits its
+work among **heads**, each comparing a query (Q) with keys (K) to
+mix values (V). Multiply head count by channels per head to get the
+output width of each map. Several query heads can share the same keys
+and values.
+
 Read a concrete package without loading its weights. The official
 [gpt-oss-20b configuration][gpt-config] declares
 `GptOssForCausalLM`, 24 decoder layers, hidden width 2,880,
@@ -107,6 +121,33 @@ one QKV map, with output width `4096 + 512 + 512 = 5120`, then slices it.
 Finding one matrix in memory where the checkpoint named three is consistent
 with that implementation, though it does not prove any particular server
 used it.
+
+### Read the first shard header
+
+I requested bytes `0–131071` of the [pinned first shard][gpt-shard].
+The server returned `206` and `Content-Range: bytes 0-131071/4792272488`.
+The first eight bytes encode `22240` as an unsigned little-endian
+integer. That many bytes of JSON follow. I can discard everything from
+file offset `8 + 22240 = 22248` onwards for this inspection.
+
+**Header plate.** Selected fields from that JSON, with the common
+prefix `model.layers.0.self_attn.` removed. Each row has `dtype=BF16`.
+The last column is my annotation.
+
+| Entry | `shape` | `data_offsets` | What I check |
+|---|---|---|---|
+| `k_proj.weight` | `[512,2880]` | `[749888,3699008]` | Eight groups of 64 outputs |
+| `o_proj.weight` | `[2880,4096]` | `[3704768,27297728]` | Maps the combined heads back to model width |
+| `q_proj.weight` | `[4096,2880]` | `[27305920,50898880]` | 64 groups of 64 outputs |
+| `v_proj.weight` | `[512,2880]` | `[50900032,53849152]` | Same extents as K, separate bytes |
+
+The interval for K includes its left endpoint and excludes its right.
+Subtract: `3699008 − 749888 = 2949120` bytes. Multiply:
+`512 × 2880 × 2 = 2949120` bytes. The shape prediction checks out.
+Where would a hex editor find the first weight? The offsets count
+from the **payload**, so seek to `22248 + 749888 = 772136` in the file.
+The ranges above omit other entries, including biases. The header
+establishes neither the numerical weights nor their addresses after loading.
 
 The index also lists both `model.embed_tokens.weight` and `lm_head.weight`.
 Here `tie_word_embeddings` is false. In other packages a loader may reuse
@@ -185,6 +226,12 @@ follows the training side from splitting and pair counting to exported
 merge data. A serving trace should record the actual rendered token IDs,
 not just the tokenizer family name.
 
+**Field lab · Checkpoint.** A shipping label gives us a model small enough
+to keep open in a debugger. In the [first stage](../../LAB.md#checkpoint),
+find the table with 22 rows. The last matrix also has a dimension of 22.
+Which array can change the value read for a particular word without
+changing the weight that scores it? Keep your inventory for Chapter 2.
+
 ## Three inventories
 
 Take a decoder-only transformer with causal self-attention, batch one, no padding, no sliding window and no speculative decoding. Use three token IDs, `[7, 2, 9]`, and a hidden width of four. These are illustrative values. The tokenizer and chat template have already done their work.
@@ -203,7 +250,18 @@ A checkpoint inventory lists parameters, including the matrices that produce que
 
 ## Work the last instruction by hand
 
-Take just three candidate IDs in our toy vocabulary. Suppose the last normalized row is `[1, 0, −1, 0]`. Let the corresponding output-head rows be `[1, 0, 0, 0]`, `[0, 0, 1, 0]` and `[1, 0, −1, 0]`. With no bias, the scores are `1, −1, 2`. Greedy selection takes the third candidate. Its embedding supplies the next input; the vector of scores doesn't.
+The **output head** maps the decoder's last row to vocabulary scores.
+For each candidate, walk its weight row and the decoder row in parallel.
+Multiply the entries at each index and accumulate the products. That
+loop computes a **dot product**. A bias, if present, adds a constant
+to the result.
+
+Take just three candidates. The decoder has rescaled its last row to
+`[1, 0, −1, 0]`. Suppose the head has no bias and its three weight rows
+are `[1, 0, 0, 0]`, `[0, 0, 1, 0]` and `[1, 0, −1, 0]`. The first two
+scores are `1` and `−1`. For the third, the products are `1, 0, 1, 0`,
+which sum to `2`. **Greedy** selection takes the highest score. The
+third candidate's ID selects the embedding for the next call.
 
 **Change one thing.** Replace the last row with `[1, 0, 1, 0]` while leaving the head alone. The scores become `1, 1, 0`. Now your prediction needs a tie rule. The weight file didn't change. Neither did the keys and values already saved before this readout. If the selected ID changes, the next pass starts to build a different continuation.
 
@@ -227,6 +285,9 @@ to V. The attention-weighted value writes to channel zero; the skip path
 carries the original row. The head reads that result after an RMS
 normalization with a fixed unit gain. Here are the four embedding rows
 the script uses. The first three IDs are the prompt, in order.
+For this one-dimensional head the attention score for a position is
+just `Q × K` there, using the **current** query and that position's key.
+Softmax supplies the fractions of each V to add together.
 
 | Token ID | Q | K | V | Unused channel |
 |---|---:|---:|---:|---:|
@@ -285,8 +346,47 @@ either. Its tokenizer, batch schedule, precision, retrieval and moderation
 layers may all be hidden; distinguish an observed boundary from a proposed
 internal mechanism.
 
-[Next: the residual stream](../02-residual-stream-and-writers/README.md) · [Contents](../../README.md)
+### Challenges
+
+**Paper.** In the header plate, find the file interval occupied by
+output row **1** of `v_proj.weight`, counting from zero. Give both
+endpoints in bytes with the end excluded. Which number would you
+subtract from both to use a payload-relative reader?
+
+**CPU.** Feed `[7, 2]` to the toy head. Ignore the sampled choice and
+force `9` next. Predict the winning ID with the prefix intact and
+with it lost. Which case needs the tie rule? From the book root, use
+the existing functions on this new input:
+
+```python
+from runpy import run_path
+
+m = run_path("part-01-foundations/01-checkpoint-anatomy/code/trace_token.py")
+forward, greedy = m["forward"], m["greedy"]
+cache = []
+forward([7, 2], cache)
+for state in (cache, []):
+    scores = forward([9], state)
+    print(state, scores, greedy(scores))
+```
+
+### Answers
+
+**Paper.** Row zero starts at `22248 + 50900032 = 50922280`.
+Each row spans `2880 × 2 = 5760` bytes. Row one occupies
+`[50928040, 50933800)`. Subtract `22248` for payload-relative offsets.
+
+**CPU.** Query zero averages the available values. With all three
+positions the mean is `2`; with only the last it's `3`. Before the
+common rescaling, the scores in ID order `(2, 6, 7, 9)` are
+`(2, 3, −2, 2)` and `(3, 3, −3, 2)`. The intact run chooses `6`.
+The lost prefix produces a tie that goes to `2`.
+
+**At the breakpoint.** A sampled token can still be absent from the cache. In [the residual stream](../02-residual-stream-and-writers/README.md), a function can return while its write is still pending. In both cases follow the next read.
+
+[Contents](../../README.md)
 
 [gpt-config]: https://huggingface.co/openai/gpt-oss-20b/blob/6cee5e81ee83917806bbde320786a8fb61efebee/config.json
 [gpt-index]: https://huggingface.co/openai/gpt-oss-20b/blob/6cee5e81ee83917806bbde320786a8fb61efebee/model.safetensors.index.json
+[gpt-shard]: https://huggingface.co/openai/gpt-oss-20b/blob/6cee5e81ee83917806bbde320786a8fb61efebee/model-00000-of-00002.safetensors
 [gpt-code]: https://github.com/openai/gpt-oss/blob/277020131d524f06bed5f66b694a92ed7f6e5224/gpt_oss/torch/model.py

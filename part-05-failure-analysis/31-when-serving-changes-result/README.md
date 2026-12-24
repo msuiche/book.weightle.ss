@@ -42,6 +42,87 @@ An error inside a library call identifies where progress stopped; it
 doesn't by itself distinguish a driver regression from a change in the
 graph that invoked it.
 
+### Stop at the first unequal decision
+
+**Illustrative trace.** I give two servers the same calendar entry:
+“Studio opens Monday.” Ask for the day, then a period. The fixture
+uses one token per day, one for the period and one for the turn end.
+Both servers run greedy decoding. They agree on the rendered prompt
+and the first generated ID, `Monday`. These are the only three
+candidate IDs at the next step. The scores are logits.
+
+| At the prefix ending in `Monday` | Period | `Monday` | Turn end |
+|---|---:|---:|---:|
+| A, model output | 6.0 | 5.9 | 3.1 |
+| B, model output | 6.0 | 5.9 | 3.1 |
+| A, after processing | 6.0 | 5.9 | 3.1 |
+| B, after processing | Excluded | 5.9 | 3.1 |
+
+The first different ID is the **second** output token. At this step
+the scores diverge between the model and the picker.
+I would record the ordered list of processors, each processor's state
+and the set of legal IDs before and after each call on B. Which one
+dropped the period? The trace localizes the change to that interval.
+It doesn't tell me whether the exclusion followed a requested grammar
+or a stale mask from another request.
+
+If I let both servers continue, A next sees `Monday.` and B sees
+`Monday Monday`. I can get a spectacular difference in the next
+attention map from two perfectly identical implementations. I replay
+both prefixes on both servers and compare like with like. If the
+disagreement follows one prefix across servers, I inspect the history
+that produced the prefix. If it follows B at either fixed prefix, I
+have a much smaller serving problem to reproduce.
+
+**If the first difference is elsewhere:**
+
+| Last verified agreement | Next record I want |
+|---|---|
+| Input text only | Rendered IDs, special tokens, role boundaries and any assistant prefix. |
+| IDs through the last common token | Logical positions, reused KV lengths and the first differing consumer input. Start cold if the cache provenance is unknown. |
+| Unprocessed logits | Grammar state, penalties, temperature and filtering order. |
+| Processed scores | Greedy tie rule or the actual sampling draw and request-local generator state. For speculation include the accepted prefix and any replacement. |
+| Committed token IDs | Stop-handler input, terminal ID or string match, channel delimiters, client bytes and parser result. |
+
+Top-k logs can locate a changed winner. Identical short lists leave
+the rest of the distribution unobserved. For a distributional comparison
+I need the [full row](../../part-04-behavioral-validation/26-capability-and-fidelity/README.md#four-readings-often-called-kl).
+For sampled generation, the same seed alone doesn't tell me which
+draw a request consumed after the batch changed.
+
+### When one request depends on its predecessor
+
+**Proposed isolation test.** A library assistant answers from a short
+listing. The listing begins with a long common header, then a branch
+name and its hours. The Pine branch closes at six, the Lake branch
+at eight. Pine sometimes inherits Lake's closing time. I use distinct
+request IDs and fresh conversations. I compare the first score for
+`six` versus `eight` at an identical Pine prefix, then check the full
+answers. I run the following comparisons with fixed greedy settings
+and record the actual reuse on each request.
+
+| Comparison | What it can narrow down |
+|---|---|
+| Pine alone, twice with cold request state | Does the symptom require a predecessor at all? Keep compiled code warm in both runs. |
+| Pine then Pine, versus Lake then Pine | Does the predecessor's content matter at equal length? Check lengths after tokenization. |
+| Lake then Pine with prefix reuse disabled, then enabled | Does the change follow reuse? Locate the last shared prefix ID and compare it with the reused range. |
+| Both active, then Lake finishes while Pine continues | Does the first discrepancy coincide with a move in the scheduler's request-to-slot map? |
+
+I would save the map on **both** sides of a move and compare accepted
+length, cache block ownership, position and sampling state by request.
+The old slot number can legitimately belong to another request by the
+next step. If the first wrong value appears in the client while the
+worker committed the right answer, I follow the stream IDs instead.
+A turn carrying somebody else's data warrants isolating that serving
+path immediately. Use fictional records for this test.
+
+One detail matters when I switch interventions. Two requests can
+share every token of the header and still require different cached
+values if a write changes the keys or values used later. Run the same
+header cold under each setting. If those states differ, find out
+which setting produced the reused blocks. A prompt hash by itself
+can't answer that question.
+
 ### Follow precision in the order the engine uses it
 
 The packed weight code, scale grid, activation quantizer, accumulator and
@@ -109,14 +190,13 @@ responsible for scheduling. On boot 16 the external launcher worked
 with the collective offline API: the ranks entered the job together.
 That demonstrated offline capture, not a working multi-node HTTP service.
 
-**Trace exercise.** Write a row per rank with stage, sequence number, group,
-operation, dtype and payload size. Suppose ranks 0 and 1 both enter
-`all_reduce(layer=12)`, but ranks 2 and 3 enter `all_gather(init)` on the same
-four-rank group. The failure occurs before either mathematical operation
-can finish. If only one rank is late but all enter the same operation,
-a timeout or resource check can be relevant. If the operation orders
-differ, diagnose the earliest divergent caller. Mark the pipeline stage's
-handoff separately from an intra-stage collective.
+For each rank I want stage, group membership, sequence number within
+the group, operation, dtype and payload size. I also want separate
+enter and return events. An entry with no return tells me where a rank
+waited. To find the first caller that diverged, I align the last
+completed sequence in that group across ranks, then inspect what each
+did next. I keep pipeline handoffs separate from collectives internal
+to a stage.
 
 ### Count the memory that exists during loading
 
@@ -252,5 +332,81 @@ last verified lane when a later phase changes, and protect stateful caches
 against mixing configurations. A clean engine startup is one breakpoint
 in the investigation, not the answer to it.
 
-[Previous: instrumentation faults](../30-when-instrumentation-lies/README.md) ·
-[Next: artifact bytes](../../part-06-formats-integration-runbooks/32-gguf-model-artifacts/README.md) · [Contents](../../README.md)
+## Exercises: find the boundary that changed
+
+**31A · Paper, synthetic stop logs.** Two greedy servers answer
+“Name the color of a ripe lemon.” The tokenizer maps 17 to `yellow`,
+91 to the end of a turn and 92 to the end of a document. Both hide
+special tokens at display time. The logs below show IDs committed
+before trimming. There are no stop strings.
+
+```text
+server   stop IDs   budget   committed IDs       finish
+A        91,92         4     17 91               stop
+B        92            4     17 91 17 91         length
+```
+
+What does each user see if ordinary token texts are joined with spaces?
+Which observation rules out “B never produced a turn end”? Predict the
+shortest prefix replay that tests your diagnosis. Could this trace establish
+identical distributions at step one?
+
+**31B · Paper, synthetic worker log.** Four ranks share one group G.
+Each completed sequence 40 in G. Each entry below is the next call
+in **that same group**; none returned.
+
+```text
+rank   sequence   operation    caller
+ 0        41      all_reduce   layer 12
+ 1        41      all_reduce   layer 12
+ 2        41      all_gather   queue setup
+ 3        41      all_gather   queue setup
+```
+
+Would doubling the deadline let this sequence complete? Which
+records do you need before assigning blame to a particular rank?
+How would your conclusion change if the two pairs were in separate
+two-rank groups?
+
+**31C · Paper, synthetic client timings.** One service returns the
+same ten visible tokens on two runs. All times are milliseconds on one
+clock. The last token ends the request. Treat the nine gaps after the
+first token as the decode interval.
+
+| Run | Arrival | Admission | First token | Last token |
+|---|---:|---:|---:|---:|
+| Quiet | 0 | 5 | 35 | 125 |
+| Busy | 0 | 95 | 125 | 215 |
+
+Compute queue delay, time to first token from arrival and mean
+inter-token delay. Which interval accounts for the extra wait? Can
+you determine from this table whether a particular GPU kernel ran
+more slowly?
+
+## Solutions to the serving exercises
+
+**31A.** A shows `yellow`; B shows `yellow yellow`. Both committed
+91 at position two. Replay `17 91` through B's stop handler with
+the old list, then with 91 added. Only the second configuration
+should stop at 91. This isolates the handler with no new model call.
+Then test the whole request to check that the worker actually loaded
+the corrected list. The shared first token tells me the greedy winner,
+leaving the probability distribution unknown.
+
+**31B.** Waiting can't reconcile two different collectives at sequence
+41. I need the intended initialization order, group construction and
+per-rank caller traces after sequence 40 to decide who went ahead or
+skipped a call. In separate groups the sequence numbers are local.
+Both operations could be legal; check membership and matching payloads
+inside each group before inferring a fault.
+
+**31C.** Queue delay rises from 5 to 95 ms. Time to first token
+rises from 35 to 125 ms. Both runs take 30 ms from admission to first
+token and $90/9=10$ ms per subsequent gap on average. The extra 90 ms
+is entirely before admission. The table doesn't separate device work
+from host scheduling within either later interval. Kernel attribution
+would require a trace of the work that ran there.
+
+**At the breakpoint.** An engine change can move the result even when the model name stays fixed. Start the next comparison with [the bytes the loader received](../../part-06-formats-integration-runbooks/32-gguf-model-artifacts/README.md).
+
+[Previous: instrumentation faults](../30-when-instrumentation-lies/README.md) · [Contents](../../README.md)

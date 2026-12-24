@@ -17,11 +17,10 @@ For a drawer, a point in the image can identify the handle. It cannot say whethe
 
 **Trace exercise.** At 50 Hz, a plan spans `80 / 50 = 1.6` seconds.
 In the report's deployment dispatcher, manipulation and navigation replan
-at 1 Hz, so one second, or 50 control steps, separates scheduled plans.
-Terrain traversal and joystick control use 2.5 Hz, a 20-step interval.
-A trace of 80 predicted steps does not establish that all 80 were executed.
-To reconstruct a missed grasp, match the plan version and executed prefix
-to timestamps, measured state, joint targets and gripper commands.
+at 1 Hz. Terrain traversal and joystick control use 2.5 Hz. Suppose a
+manipulation plan contains a reach at step 61, counting from one. If a
+fresh plan replaces it on schedule, did the controller get to that step?
+Which record would you ask for if the robot actually missed the handle?
 
 The motion token describes how the body should move; the intention token
 also carries targets related to the environment, such as future foot
@@ -38,6 +37,16 @@ Two controllers can request the same angle at the same state and command
 different torques if their gains differ. Neither the target angle nor the
 command tells you where the foot landed. For that, read the **observed
 motion** from subsequent frames.
+
+**Answer.** One second buys the first plan 50 control steps. The last 30,
+including step 61, are still in the prediction when the next plan takes
+over. At 2.5 Hz the scheduled interval would be 20 steps. I'd ask for the
+plan version and step index the controller consumed at each timestamp,
+alongside measured state, joint targets and the separate gripper commands.
+A deadline on a diagram can't tell me whether the replacement arrived on
+time. The distinction even reaches [training](part-07-post-training-compression/36-post-training/README.md#a-fingerprint-is-not-a-training-record):
+in the report's autoregressive policy refinement, only executed steps
+supply action tokens for scoring.
 
 ## What did the controller upgrade invalidate?
 
@@ -63,5 +72,15 @@ These are NVIDIA’s results on a reduced **30-object** set, not a local reprodu
 Suppose the camera loses sight of the handle or a person enters the workspace. Which component can refuse a stale plan, and which one can stop movement independently of the planner? Those are design-review questions. The performance table does not answer them. For a real deployment, ask for the independent stop mechanism, its deadline, evidence that it works under failure, and a way to reconstruct which commands actually reached the hardware.
 
 **Source trail:** Luo et al., [*SuperSONIC: Scaling and Unifying Perceptive Skills for Humanoid Loco-manipulation*](https://nvlabs.github.io/SuperSONIC/SuperSONIC_v0.pdf), §§4–6, particularly §§5.2 and 5.4.1, Figures 23, 28 and 32, Appendix B.1.1 for the torque and feedback comparisons, Table 11, and Appendix F, Figure 65 for the deployed replanning schedule. The training stages distinguish System 0’s PPO from System 1’s later policy refinement with System 0 fixed. No local language-model training run or physical robot experiment is implied.
+
+## The question I left out
+
+I can point to step 61 in the old plan and check the controller trace to see whether the robot took it. I have no such trace for my own curiosity. In the [preface](PREFACE.md) I asked, “How do I count the ones I’ve stopped asking?”
+
+A service could have a perfect record of my questions and still miss half of [the comparison in Chapter 28](part-04-behavioral-validation/28-domain-transfer-closed-services/README.md#the-survey-without-the-probe). If I give up after the first country, who knows I meant to ask about a second?
+
+For that experiment I can write down both countries and my question before opening the chat. If I get a lecture on critical thinking halfway through, I still have the other half of my experiment in front of me. I can ask the question as written, try a model I control, or go back to the historical sources. I might change my mind about the comparison. I'd like to know what made me change it.
+
+Beside the table, I want the freedom to stop the robot's reach even if every component agrees on the plan. At my keyboard, I want the freedom to keep pursuing a question after the machine has finished answering it.
 
 [Preface](PREFACE.md) · [Contents](README.md)

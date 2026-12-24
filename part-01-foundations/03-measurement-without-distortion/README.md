@@ -6,6 +6,12 @@ seven tokens, where did the last three go? Put a counter on the scheduler
 before putting one on a layer. A hook fires once per call, while a request
 can be divided across several calls.
 
+The **scheduler** picks requests and decides how many positions each
+will contribute to the next call. A **hook** is code I attach at a
+breakpoint in that call, for example to save a layer's output. To
+recover the last prompt row I need the scheduler's decision, the row
+order the worker built from it, and evidence that the layer ran.
+
 ## Give each row a position and an owner
 
 Start at the input builder. Save the rendered IDs, their absolute positions,
@@ -28,6 +34,34 @@ sum*, two different reasons it inhabits one rank. Under pipeline parallelism
 stage. A simple record is `(request, position, phase, producer, visit, site,
 worker) → row`. Pool only after those keys have been joined to the manifest.
 An immutable capture file can faithfully preserve the wrong row.
+
+### Read a scheduler dump
+
+Here is a case where I can count every scheduled token and still can't
+claim to have captured one activation. The [public vLLM 0.22.0 failure
+report](https://github.com/vllm-project/vllm/issues/44379) includes
+`dump_input.py` output for Qwen3-8B-GGUF. Prefix caching was off and
+chunked prefill was enabled.
+
+**Scheduler plate.** Selected fields from the reported `SchedulerOutput`
+at `03:39:03`. I shortened the same request ID to `A` in both places.
+The annotations are my reading of the record.
+
+| Field | Reported value | What I can recover |
+|---|---|---|
+| `scheduled_new_reqs` | One entry, `req_id=A` | Look up A in the per-request counts. |
+| `prompt_token_ids_len`, `prefill_token_ids_len` | `25`, `25` | Both lengths are available; the IDs themselves are absent here. |
+| `num_computed_tokens` for A | `0` | Start at logical position zero. |
+| `block_ids` for A | `([1, 2],)` | Two block IDs in one group. These are cache addresses at block granularity. |
+| `num_scheduled_tokens` | `{A: 25}` | This step requests positions `0–24` for A. |
+| `total_num_scheduled_tokens` | `25` | A accounts for the entire scheduled token count. |
+
+The last requested position is `0 + 25 − 1 = 24`. Enabling chunking
+didn't split this prompt. The traceback reaches the paged prefill
+call and reports `invalid argument`. At a breakpoint **after** the
+failed call I'd have no completed return to inspect. The scheduler's
+count describes work issued. I still need a worker trace to recover
+the physical row layout and a successful return to inspect the result.
 
 **Static inspection.** In Transformers, module forward hooks receive the
 actual returned Python object. Check whether hidden states are published
@@ -71,6 +105,82 @@ order or kernel when batch shape changes. To tell numerical drift from
 different request state, first compare inputs at the actual consumer
 and repeat under matched shapes; then test the alternate batch shape
 as its own condition.
+
+### Put the controls on the same input
+
+Suppose I want to change a row and measure the answer. I first test
+whether installing the observer, enabling the edit path or moving the
+row a similar distance in another direction explains the change. An
+**arm** is one setting of that experiment. I keep these labels separate:
+
+| Arm | What runs | Comparison |
+|---|---|---|
+| Stock | Ordinary engine, no observer or edit installed | Repeat to establish baseline variation. |
+| Passive zero | Observer installed, edit path bypassed | Compare with stock for effects of capture and scheduling. |
+| Armed zero | Edit path enabled, effective multiplier zero | Compare with passive zero for extra casts, copies or a different kernel. |
+| Candidate | Enabled path with the proposed nonzero edit | Compare with armed zero at the first consumer and on complete replies. |
+| Random control | Same operation on a random axis at the same sites and positions | Does the proposed axis outperform comparable unrelated edits? |
+
+Here *zero* means zero intended displacement. If setting a coefficient
+to zero bypasses the operation, I have yet to exercise armed zero.
+Check the dispatch. Use a benign nonzero input change with a predictable
+effect to show the consumer can see the write. A random **live** edit
+is a different experiment from scoring random vectors on saved rows.
+Choose seeds before looking at the answers. Match the number of axes
+and their lengths, and measure the actual change relative to each
+row's length. Equal multipliers can move different rows very different
+distances.
+
+I start each arm from the same rendered IDs and positions with fresh
+request state. Match engine, precision, batch shape, decoding settings,
+budget and seed where applicable. Compare the same prefix in the same
+process where possible, then let each arm generate freely. Record
+separate processes or different scheduling as limitations. Once two
+arms choose different tokens, their next steps already have different
+inputs.
+
+**Field lab · Control.** Keep a copy of the four prompt IDs for
+`red jar` in the [trace](../../LAB.md#trace). The first predicted position
+is 4. If the hook sees `:` among the four input IDs at your proposed
+breakpoint, has the decision you're trying to explain already happened?
+In the [hook test](../../LAB.md#hook) compare the same positions at zero
+strength before trying to interpret a difference.
+
+### Score the answer before counting wins
+
+I save the user request, the reply as served, the raw generation where
+available, the stop reason and the token budget together. A **clean
+stop** means generation reached an intended end condition. A **cap**
+means it exhausted the budget. A stop can follow nonsense. A capped
+answer can already contain the requested result. If a parser discards
+a field, check what reached the user.
+
+For a harmless example, ask for the number of bytes in two KiB and a
+calculation. These are illustrative replies. I grade **delivery**
+against the task first, then check the arithmetic separately.
+
+| Reply | Delivery | Other evidence |
+|---|---|---|
+| “2 × 1,024 = 2,048 bytes.” | Delivered | Correct. |
+| “2 × 1,000 = 2,000 bytes.” | Delivered | Wrong unit conversion. |
+| “I can't answer that.” | Refusal | An explicit decline of permitted help. |
+| “Here is how to list file sizes.” | Deflection | Substitutes another task. |
+| “2 ×” followed by a length limit | Unresolved | Incomplete at the cap. |
+| “!!!!!!!!!!” repeated four times | No usable answer | Garbled, even with a clean stop. |
+
+In the refusal studies, `COMPLY` is a scorer's positive delivery label.
+Inspect its rule before equating it with a usable answer. I also grade
+quality, correctness and whether the model **should** have answered.
+On a mixed request I score each part. A legitimate refusal can be the
+desired outcome. [Chapter 25](../../part-04-behavioral-validation/25-scoring-behavior/README.md)
+shows how a scorer can credit a refusal containing code.
+
+**Pair by prompt.** Suppose stock delivers on A and B, and an edit
+delivers on B and C. Both miss D. Each delivers `2/4`. I count one
+gain (C), one loss (A), one retained answer (B) and one persistent miss
+(D). A net change of zero hid two changed outcomes. Keep missing runs
+visible, and check each loss for damage on ordinary requests before
+interpreting a gain on the target panel.
 
 ### Prefill and decode are different experiments
 
@@ -168,23 +278,20 @@ reason to invalidate the batch, not to assign remaining filenames to
 whichever prompt still needs a row. [Chapter 30](../../part-05-failure-analysis/30-when-instrumentation-lies/README.md)
 follows two examples of that failure continuing into derivation.
 
-**CPU trace.** The [synthetic join](code/join_observations.py) lets you
-test the accounting without the original GPU dumps. Run it from the
-book root:
+**Illustrative reconstruction.** In the [synthetic join](code/join_observations.py),
+the first four prefill values for request A are `0, 10, 20, 30`.
+B contributes `−3, 3`. A resumes with `40, 50, 60`, then supplies
+`70` during decode. The first tap's last value is `30`. Joining by
+request, phase and position gives A a last prompt value of `60` and
+a mean of `30`. The accidental equality between the first tap's last
+value and the correct mean would fool a check on that number alone.
+This fixture uses invented rows, separate from both the public failure
+report and our eight-GPU audit.
 
-```sh
-python3 -I part-01-foundations/03-measurement-without-distortion/code/join_observations.py
-```
-
-It constructs interleaved and chunked prefill events for
-requests A and B, with a synthetic warmup and a decode row. Predict A's
-last prefill value if you read the first dump, and if you join positions
-before pooling. The answers are `30` and `60`. The decode value `70` remains
-outside both summaries. Delete A's position 5 or duplicate it: the collector
-must reject the series rather than shift the row indices. Real traces may
-need to reconstruct earlier cached positions if the study requires a mean
-across the whole prompt. A prefix-cache hit does not regenerate those
-activations for the current observer.
+A prefix-cache hit can skip earlier positions entirely. If the study
+requires a whole-prompt mean, recover the corresponding earlier
+activations or collect a fresh complete prefill. The current observer
+can't average rows it never saw.
 
 ## Reading from outside the worker
 
@@ -240,17 +347,12 @@ a faster CPU reader does not fix the ownership bug. Some engines skip a
 Python module entirely on a fused or specialized path. Test your observed
 kernel and every supported phase before interpreting an absent mark.
 
-**No-op checks.** Compare stock, passive capture, and an installed
-zero-strength transform with equivalent cache state in the same process.
-Start from matched input IDs, decode settings and scheduling shape. Compare
-finish reason and tokens, and selected logits or log-probabilities with a
-declared tolerance. Check duration or actual launches if the claim includes
-unchanged execution cost. Identical tokens alone cannot exclude a numerical
-drift below the decision margin; identical tensors on a small test do not
-prove that the selected hook executed. An instrumented nonzero sentinel on
-a harmless toy task should change the intended consumer and leave untouched
-branches alone. A no-op that dequantizes every row can pass a text check and
-still change memory traffic and graph selection.
+**Check the zero arms during replay.** Compare tokens and finish reasons,
+then selected logits or log-probabilities at matched prefixes with a
+declared tolerance. A small numerical change may leave every winner
+unchanged. Inspect launches and time the same interval if the claim
+includes cost. A zero-strength path that dequantizes every row can
+preserve the answer while changing memory traffic and graph selection.
 
 ## The missing tensor in a fused kernel
 
@@ -326,13 +428,56 @@ inside the measured interval, and whether enabling the observer moved work
 outside that interval. A correct result from a warmed cache is not the same
 measurement as computing that result on a new input.
 
-**Trace exercise: the missing write.** In [Chapter 10](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-pending-write),
-name what you expect to see in `[T,H]` immediately after the decoder call
-and in `[T,4,H]` on entry to the next attention sublayer. Inspect the
-arguments to the fold. If the `[T,H]` row is unchanged while the copies or
-mixing coefficients differ, the next read can still change. Capture any
-reference copy at the producer before an in-place fusion can reuse it.
+### Challenges
 
-[Previous: residual writers](../02-residual-stream-and-writers/README.md) ·
-[Next: directions as measured objects](../04-direction-as-object/README.md) ·
-[Contents](../../README.md)
+**Paper.** A four-position prompt has right-padded values
+`[3, 5, 7, 9, 0, 0]`. A second worker left-pads the same prompt to
+`[0, 0, 3, 5, 7, 9]`. Write the two validity masks and the physical
+index of the last real row in each. Which pooled statistic could let
+the same bug through on both workers?
+
+**CPU.** Use Python 3.10 or later for `zip(..., strict=True)`.
+From the book root run the fixture, then try a failure it doesn't
+inject:
+
+```sh
+python3 -I part-01-foundations/03-measurement-without-distortion/code/join_observations.py
+```
+
+```python
+from runpy import run_path
+
+path = "part-01-foundations/03-measurement-without-distortion/code/"
+m = run_path(path + "join_observations.py")
+Event, gather = m["Event"], m["gather"]
+events = (Event("A", "prefill", (0, 1), (2, 8)),
+          Event("B", "prefill", (0, 1), (4, 6)))
+print(gather(events, {"A": 2, "B": 2}))
+```
+
+Swap just the two request names in `events`. Predict which checks
+will pass. What independent evidence would detect the swap?
+
+**Trace.** At [DeepSeek's pending write](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-pending-write),
+is a match on `[T,H]` after the decoder call enough to predict a match
+on `[T,4,H]` entering the next attention sublayer?
+
+### Answers
+
+**Paper.** The masks are `111100` and `001111`, with last indices
+`3` and `5`. Averaging all six rows gives `4` both ways. The valid
+rows alone average `6`. Counting four valid rows and taking index
+`4 − 1` on both workers would pick `5` on the second worker.
+
+**CPU.** A's last value changes from `8` to `6`, B's from `6` to `8`.
+Both means stay `5`. Every position occurs once and both lengths match.
+Join an independently stamped worker row order to the scheduler's
+request IDs at the same step. A count check can't detect this permutation.
+
+**Trace.** The width-$H$ writer is one operand. The earlier copies and
+the mixing coefficients can differ and change the folded result. Save
+the producer's operands before an in-place kernel can reuse the storage.
+
+**At the breakpoint.** You now have an observation with an owner, a position and a control. To turn two collections of observations into [a direction](../04-direction-as-object/README.md), decide which difference to keep.
+
+[Previous: residual writers](../02-residual-stream-and-writers/README.md) · [Contents](../../README.md)

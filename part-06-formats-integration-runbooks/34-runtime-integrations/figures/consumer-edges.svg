@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 496" role="img" aria-labelledby="title desc">
+<title id="title">Where should the second breakpoint fire?</title><desc id="desc">Follow each edited value into its first consumer. The later DeepSeek adapter has independent fold and attention writer paths.</desc>
+<defs><marker id="end" viewBox="0 0 8 8" markerWidth="10" markerHeight="10" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#59636E"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif" fill="#1F2328"><rect x="15" y="10" width="5" height="26" rx="2" fill="#0969DA"/>
+<text x="32" y="32" font-size="26" font-weight="700">Where should the second breakpoint fire?</text>
+<text x="19" y="75" font-size="17" font-weight="700" fill="#59636E">Adapter</text>
+<text x="285" y="75" font-size="17" font-weight="700" fill="#59636E">Value after intervention</text>
+<text x="612" y="75" font-size="17" font-weight="700" fill="#59636E">First downstream read</text>
+<rect x="16" y="92" width="205" height="60" rx="6" stroke="#0969DA" stroke-width="1.8" fill="none"/>
+<text x="26" y="128" fill="#0969DA" font-weight="700" font-size="18">NemoChonk Nano</text>
+<rect x="282" y="92" width="266" height="60" rx="6" stroke="#0969DA" stroke-width="1.8" fill="none"/>
+<text x="292" y="116" fill="#0969DA" font-weight="700" font-size="18">Learned read</text>
+<text x="292" y="139" font-size="17">Copies still intact</text>
+<path d="M225 122 H277" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="0"/>
+<rect x="609" y="92" width="274" height="60" rx="6" stroke="#0969DA" stroke-width="1.8" fill="none"/>
+<text x="619" y="128" fill="#0969DA" font-weight="700" font-size="18">Reader’s RMSNorm</text>
+<path d="M552 122 H604" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="0"/>
+<rect x="16" y="168" width="205" height="60" rx="6" stroke="#147278" stroke-width="1.8" fill="none"/>
+<text x="26" y="204" fill="#147278" font-weight="700" font-size="18">Muse Glimmer 1.5</text>
+<rect x="282" y="168" width="266" height="60" rx="6" stroke="#147278" stroke-width="1.8" fill="none"/>
+<text x="292" y="192" fill="#147278" font-weight="700" font-size="18">Completed sum</text>
+<text x="292" y="215" font-size="17">Both skips included</text>
+<path d="M225 198 H277" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="1"/>
+<rect x="609" y="168" width="274" height="60" rx="6" stroke="#147278" stroke-width="1.8" fill="none"/>
+<text x="619" y="192" fill="#147278" font-weight="700" font-size="18">Auxiliary tap or next block</text>
+<text x="619" y="215" font-size="17">Final norm at the exit</text>
+<path d="M552 198 H604" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="1"/>
+<rect x="16" y="244" width="205" height="60" rx="6" stroke="#1A7F37" stroke-width="1.8" fill="none"/>
+<text x="26" y="280" fill="#1A7F37" font-weight="700" font-size="18">Inkling 2 Small</text>
+<rect x="282" y="244" width="266" height="60" rx="6" stroke="#1A7F37" stroke-width="1.8" fill="none"/>
+<text x="292" y="268" fill="#1A7F37" font-weight="700" font-size="18">Normalized input</text>
+<text x="292" y="291" font-size="17">After mixing across depth</text>
+<path d="M225 274 H277" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="2"/>
+<rect x="609" y="244" width="274" height="60" rx="6" stroke="#1A7F37" stroke-width="1.8" fill="none"/>
+<text x="619" y="280" fill="#1A7F37" font-weight="700" font-size="18">Original MLP projections</text>
+<path d="M552 274 H604" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="2"/>
+<rect x="16" y="320" width="205" height="60" rx="6" stroke="#705398" stroke-width="1.8" fill="none"/>
+<text x="26" y="344" fill="#705398" font-weight="700" font-size="18">DeepSeek V4.1</text>
+<text x="26" y="367" font-size="17">Fold</text>
+<rect x="282" y="320" width="266" height="60" rx="6" stroke="#705398" stroke-width="1.8" fill="none"/>
+<text x="292" y="344" fill="#705398" font-weight="700" font-size="18">Corrected copies</text>
+<text x="292" y="367" font-size="17">Rebuild the prepared input</text>
+<path d="M225 350 H277" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="3"/>
+<rect x="609" y="320" width="274" height="60" rx="6" stroke="#705398" stroke-width="1.8" fill="none"/>
+<text x="619" y="344" fill="#705398" font-weight="700" font-size="18">Engram or next read</text>
+<text x="619" y="367" font-size="17">Collapse at the exit</text>
+<path d="M552 350 H604" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="3"/>
+<rect x="16" y="396" width="205" height="60" rx="6" stroke="#705398" stroke-width="1.8" fill="none"/>
+<text x="26" y="420" fill="#705398" font-weight="700" font-size="18">DeepSeek V4.1</text>
+<text x="26" y="443" font-size="17">Companion</text>
+<rect x="282" y="396" width="266" height="60" rx="6" stroke="#705398" stroke-width="1.8" fill="none"/>
+<text x="292" y="420" fill="#705398" font-weight="700" font-size="18">Attention output</text>
+<text x="292" y="443" font-size="17">Before its residual merge</text>
+<path d="M225 426 H277" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="4"/>
+<rect x="609" y="396" width="274" height="60" rx="6" stroke="#705398" stroke-width="1.8" fill="none"/>
+<text x="619" y="432" fill="#705398" font-weight="700" font-size="18">Attention fold</text>
+<path d="M552 426 H604" stroke="#59636E" stroke-width="2" fill="none" marker-end="url(#end)" data-step="4"/>
+</g></svg>

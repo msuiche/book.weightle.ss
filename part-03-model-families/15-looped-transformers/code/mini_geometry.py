@@ -1,4 +1,5 @@
-"""Chapter 15. Offline paired geometry, from the saved Gram matrices. Requires NumPy."""
+"""Chapter 15. Recompute Mini's paired geometry from saved Gram matrices."""
+import argparse
 import csv
 from pathlib import Path
 
@@ -47,14 +48,23 @@ def summarize(rows):
                    for arm in ARMS[1:]})
 
 
-def save(filename, rows):
-    with (DATA / filename).open('w', newline='') as stream:
+def save(path, rows):
+    with path.open('x', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0], lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output-dir', type=Path,
+                        help='Create a new directory for mini-folds.csv and mini-summary.csv (default: print only).')
+    output = parser.parse_args().output_dir
+    if output is not None:
+        try:
+            output.mkdir(parents=True)
+        except FileExistsError:
+            parser.error(f'{output} already exists; choose a new output directory')
     with (DATA / 'layer9.csv').open() as stream:
         shares = list(csv.DictReader(stream))
     assert len(shares) == 8 and {(s['consumer'], int(s['loop'])) for s in shares} == {
@@ -81,10 +91,12 @@ def main():
             for dst, test in zip(visits, sites, strict=True):
                 key = dict(pool=pool, fit_visit=src, test_visit=dst)
                 scores = [evaluate(fits[i], pair) for i, pair in enumerate(test)]
-                detail.extend(dict(**key, item=i, **row) for i, row in enumerate(scores))
+                if output is not None:
+                    detail.extend(dict(**key, item=i, **row) for i, row in enumerate(scores))
                 summary.append(dict(**key, **summarize(scores)))
-    save('mini-folds.csv', detail)
-    save('mini-summary.csv', summary)
+    if output is not None:
+        save(output / 'mini-folds.csv', detail)
+        save(output / 'mini-summary.csv', summary)
     for row in summary:
         if row['fit_visit'] == row['test_visit']:
             print(row)

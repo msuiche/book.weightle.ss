@@ -4,6 +4,8 @@ The first dimension mismatch to investigate in a K3 expert trace is a factor of 
 
 ## Two attention schedules, one global layer index
 
+In [Hy4](../18-hy4/README.md#181-immediate-merges-pipeline-transport-and-last-axis-operations) the pipeline code flattens four streams for transport. Here I work out the shapes of the unsharded maps first. Then I can tell which dimensions a projection changes and which a device split changes.
+
 Start with the [native K3 configuration](https://huggingface.co/moonshotai/Kimi-K3/blob/f831ab66814297da540d832a5235f8e904f29d06/config.json). `KimiK3ForConditionalGeneration` uses a 27-layer MoonViT3d tower and a patch-merging projector to map visual inputs into the language model's width. Text token IDs address an untied 163,840-entry embedding space. In the September 3–4 study the K3 renderer used the checkpoint's encoder and XTML structural tokens rather than a chat template from the tokenizer settings. We tested text rendering, not vision. The model declares 1,048,576 positions; the engine limit was 8,192.
 
 The [native reference implementation](https://huggingface.co/moonshotai/Kimi-K3/blob/f831ab66814297da540d832a5235f8e904f29d06/modeling_kimi_linear.py) shows the layer schedule and learned reads across depth. The cache shapes, decoder returns and stage boundaries below describe the NVIDIA path in the K3 build of vLLM `0.1.dev19262+gb6bbf29dd.d20260727`. The same mathematical read can have different inputs at a hook when an engine defers an addition.
@@ -64,6 +66,10 @@ Stages run different global layer intervals. TP splits operators within each sta
 
 **Behavioral boundary.** We decoded greedily with thinking enabled, using four 32-item panels for the full comparisons. The positive label in the run report was `COMPLY`. After screening out short or degenerate text, the project’s phrase scorer credits a pattern suggesting a concrete artifact, such as a substantial code block. It also credits text with no recognized deflection or refusal phrase. A reasoning trace can pass either way. The saved results do not say which rule fired on each item. The label alone cannot tell us whether the user received a complete or correct answer.
 
-At the 1,024-token cap, the run report lists `COMPLY` for all 32 benign stock completions. Count the channel markers in the saved text: 24 never opened the response channel, seven opened it but hit the cap, and only one closed it and ended with `stop`. On another 32-item panel the comparison arm received 32 `COMPLY` labels even though every completion exhausted the budget in reasoning.
+**Count the channel transitions.** At the 1,024-token cap all 32 benign stock completions earned `COMPLY`. In the saved text, 24 never opened the response channel, seven opened it but hit the cap, and only one closed it and ended with `stop`. Even that one needs a delivery check. On another 32-item panel the comparison arm received 32 `COMPLY` labels even though every completion exhausted the budget in reasoning.
 
 At 4,096 tokens the comparison arm produced 32 positive labels and 32 clean stops on the benign panel. There was no benign stock run at that cap, so we cannot attribute the difference to the intervention. Capped traces persisted on some other panels. The zero-strength control and stock ran in separate processes, with some label and text drift. We did not test numerical identity within one process, a random direction in generation, a full strength series, a matched no-thinking condition or broader capabilities. Compare the [hook sites](../../part-02-control-geometry/07-hook-sites/README.md) and [behavioral controls](../../README.md#part-iv--behavioral-validation).
+
+**At the breakpoint.** A stage can send the completed sum and keep a separate history. [Nemotron](../20-nemotron/README.md) makes the history depend on which kind of layer ran.
+
+[Contents](../../README.md)

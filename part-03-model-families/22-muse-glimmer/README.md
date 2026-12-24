@@ -23,6 +23,8 @@ Prefill constructs K and V for prompt tokens; decode adds K and V for new tokens
 
 ## 22.2 Inspect the two skip additions and the saved MLP base
 
+I want a prediction that distinguishes the two possible callers. Suppose I change only the second returned tensor, in a separate copy so the first cannot alias it. A [Nemotron-style caller](../20-nemotron/README.md#fused-add-and-norm-and-residual-write-back) would feed a different sum into its next norm. In Muse I expect neither the next decoder nor the auxiliary tap to see that change. Here are the two places in the source where that prediction can fail.
+
 ![Two explicit skip additions produce the first returned tensor; the second tensor keeps the base of the MLP skip. The auxiliary tap receives the completed first tensor.](../../figures/02-muse-post-layer-residual.svg)
 
 *Figure 22.1. Read the first element of the returned pair after both additions. The second tensor is an earlier value, not an outstanding update. The projection marks the intervention we tested; it is not part of the native decoder.*
@@ -163,4 +165,12 @@ token fell from 3.28 to 3.03 seconds at 32,768 tokens and from 630.2 to
 recovered all three in that test; that does not establish identical logits
 or reproduce the 48-code comparison in §22.4.
 
-[NemoChonk's two readers](../21-nemochonk/README.md) · [Residual writes and saved bases](../../part-01-foundations/02-residual-stream-and-writers/README.md)
+A change at this decoder’s return comes too late to alter the keys
+its attention has already stored. Move upstream to the [Llama key
+projection](../23-llama/README.md#233-separate-adapter-rank-runtime-rank-and-training-provenance)
+and the same token can leave a different key in the cache. That changes
+how I reset the experiment between runs.
+
+**At the breakpoint.** A long context can fit without every operation retaining all its keys. For [Llama](../23-llama/README.md), recover the projection widths directly from an artifact before estimating its cost.
+
+[NemoChonk's two readers](../21-nemochonk/README.md) · [Residual writes and saved bases](../../part-01-foundations/02-residual-stream-and-writers/README.md) · [Contents](../../README.md)

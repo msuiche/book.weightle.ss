@@ -10,15 +10,22 @@ reaches a consumer, use [A.6](#a6-model-hook-points). For the cost of
 keeping token history and the lengths actually tested, see
 [A.7](#a7-kv-cache-and-context-limits).
 
-**How to read the counts.** `L / V` is the number of physical text blocks and
-the number of visits in the stated target schedule for one token row. This
-excludes image/audio encoding, draft passes, and repeated target verification.
-`C × H` describes the logical residual carry: `C` streams, each `H` channels
-wide. It does not promise that an engine flattens, allocates or returns those
-streams together. Block history is listed separately from parallel streams;
-GDN, KDA and GDP also have sequence state of their own. Indices are zero-based
-unless noted. **Not documented** means the audited evidence does not settle that
-field; it does not mean the component is absent.
+**Which snapshot?** I used the December 21, 2026 publication list to
+find the families. For a checkpoint I use the repository revision in
+A.5. For a run I use the worker record, when available. A later
+[control-file inventory](../d-artifact-result-catalog/README.md#d2-published-files)
+can identify an upload without telling me which bytes a worker loaded.
+
+| Key | Unit | Keep separate |
+|---|---|---|
+| `L / V` | Physical text blocks / visits per token in one target evaluation | Towers, draft passes and repeated verification |
+| `C × H` | Logical streams × channels per stream | Actual buffer layout, block history and sequence state |
+| `Q/KV` | Query heads / key-value heads | Query groups can reuse keys and values |
+| `Not documented` | Evidence leaves the field open | A verified absence or a measured zero |
+
+Indices start at zero unless marked. GDN, KDA and GDP have sequence
+state of their own. Two identical residual shapes can hide very
+different memory requirements.
 
 ## A.1 DeepSeek, Qwen and GLM text backbones
 
@@ -32,7 +39,7 @@ field; it does not mean the component is absent.
 | [Qwen3-30B-A3B](../../part-07-post-training-compression/37-reap-moe-compression/README.md#break-at-the-router-then-follow-the-scatter) (unpruned) | 48 / 48; `1 × 2,048`. Both skips complete at the Transformers layer return. | Full GQA, 32 Q / 4 KV at 128. Sliding window disabled. | RoPE theta 1,000,000; position field 40,960, no scaling at this pin. |
 | [Qwen3.6-35B-A3B](../../part-02-control-geometry/05-contrast-design/README.md#move-the-breakpoint-not-just-the-classifier) (comparison lane) | 40 / 40; `1 × 2,048`, without multi-stream HC. | 30 Gated DeltaNet (GDN) / 10 full GQA, 16/2 Q/KV and width 256 on full blocks. | Interleaved multimodal RoPE, theta 10,000,000 and rotary fraction 0.25 on attention. |
 | [Qwen3.8-27B](../../part-03-model-families/11-qwen/README.md#qwen38-27b-two-kinds-of-temporal-memory-one-residual) | 64 / 64; `1 × 5,120`. Transformers returns completed row; cited vLLM loop carries a pending update and base. | 48 GDN / 16 full GQA; 24/4 Q/KV, head width 256 on full blocks. | Interleaved multimodal RoPE, theta 10,000,000 and rotary fraction 0.25 on attention. |
-| [Qwen3.8-Flash-Next](../../part-03-model-families/11-qwen/README.md#flash-next-the-mlp-write-travels-with-its-gates) | 48 / 48; HC `4 × 2,560` (10,240 channels). Archived vLLM defers the gated combine. N-gram per-layer embedding (PLE) at block 1. | 36 GDN / 12 Qwen Sparse Attention (QSA); 24/2 Q/KV at width 256, sparse budget 2,048. | Same interleaved partial RoPE fields as 27B on attention. |
+| [Qwen3.8-Flash-Next](../../part-03-model-families/11-qwen/README.md#flash-next-the-mlp-write-travels-with-its-gates) | 48 / 48; HC `4 × 2,560` (10,240 channels). Archived vLLM defers the gated combine. N-gram PLE at block 1. | 36 GDN / 12 Qwen Sparse Attention (QSA); 24/2 Q/KV at width 256, sparse budget 2,048. | Same interleaved partial RoPE fields as 27B on attention. |
 | [Qwen4-35B-A3B](../../part-03-model-families/11-qwen/README.md#qwen4-count-the-right-list) | **40 / 40; HC `4 × 2,048` (8,192 channels).** Completed stream-major row in inspected Transformers code. N-gram PLE at block 1. | 30 GDN / 10 QSA; 16/2 Q/KV at width 256, sparse budget 2,048. | Same interleaved partial RoPE fields as 27B on attention. |
 | [GLM-5.3 flagship](../../part-03-model-families/12-glm-kimi/README.md#flagship-the-split-sum) | 78 / 78; `1 × 6,144`. The vLLM tuple is a pending update plus base, not two streams. | Sparse multi-head latent attention (MLA) with DeepSeek Sparse Attention (DSA), 512-wide KV latent, index budget 2,048. | Interleaved RoPE on 64 channels beside 192 nonrotary Q/K channels; theta 8,000,000. |
 | [GLM-5.3-Flash](../../part-03-model-families/12-glm-kimi/README.md#flash-materialize-before-contracting) | 45 / 45; mHC `4 × 4,096` (16,384 channels); pending write folded before the next learned read. | 34 Kimi Delta Attention (KDA) / 11 sparse MLA. MLA uses 512-wide KV latent; DSA budget 2,048 with four-position pooling. | MLA main path has no rotary component (NoPE); a separate indexer has its own position path. |
@@ -50,6 +57,13 @@ On Qwen4, the 40 text entries include ten `full_attention` blocks at
 recurrent blocks. The [Qwen4 attention implementation](https://github.com/huggingface/transformers/blob/6368664fd8ed7853c222ca878bb3210842a905a2/src/transformers/models/qwen4_moe/modeling_qwen4_moe.py)
 still uses a sparse indexer to select keys. Its PLE test is one-based:
 `ple_layer_ids=[2]` selects physical block 1.
+
+**Two meanings of PLE.** The [Flash-Next runtime](../../part-03-model-families/11-qwen/README.md#flash-next-the-mlp-write-travels-with-its-gates)
+calls its n-gram lookup *position-learning enhancement*. Check which
+recent IDs the lookup uses. In [Gemma 4](../../part-03-model-families/13-gemma-nemotron/README.md)
+PLE means *per-layer embeddings*. In E2B and E4B a token lookup
+combines with a projection of the input embedding and contributes
+an extra write after the FFN addition.
 
 For GLM flagship, the native and converted `head_dim` fields disagree
 (192 versus 64). The MLA constructor uses the component widths: both
@@ -99,6 +113,9 @@ Those assistant layers are outside the counts above; assistant use in the
 documented.
 
 ## A.3 Inkling, repeated depth and other model families
+
+**Key:** `L / V` = physical blocks / scheduled visits; `C × H` =
+streams × channels. Follow the visit when counting independent caches.
 
 | Pinned checkpoint / chapter | L / V; logical carry | Sequence attention and position mechanism |
 |---|---|---|
@@ -232,7 +249,7 @@ Look up file and loader support separately in
 | [V4.1 Flash (0909)](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-fold-and-its-companion) | Capture took the unnormalized mean of the completed copies. The historical patch edited the stack before Engram or the next read, including the terminal fold. | Old vLLM wheel and historical patch; no attention-output companion in that patch. |
 | [V4.1 Flash 1017](../../part-03-model-families/10-deepseek-v4-v41/README.md#same-config-different-behavior) | The early activation study used the historical pre-Engram fold. The later catalog artifact was derived from FFN weight differences and declares a fold edit. | The earlier run, weight-derived export, and later two-site adapter are different evidence. Equal config bytes do not identify the checkpoint or prove companion coverage. |
 | [V4.1 Flash 1214](../../part-03-model-families/10-deepseek-v4-v41/README.md#what-the-1214-evidence-establishes) | The archived patch captured the folded mean and edited the stack before Engram and at final flush. The original header declares that fold; the patch lacks the companion. | The original file and patch source name the same fold boundary; corrected bytes and the loaded stack were not bound to the retained evaluation receipts. |
-| [1214 Hademarus capture](../../part-03-model-families/10-deepseek-v4-v41/README.md#four-streams-at-one-breakpoint) | Same fold, four ordered 5,120-wide streams. The 20,480-wide observation leaves the model width unchanged. | Stock capture only. The proxy's subset response can relabel producer slots. The v3 mean reader cannot consume this file. |
+| [1214 Hademarus capture](../../part-03-model-families/10-deepseek-v4-v41/README.md#four-streams-at-one-breakpoint) | Same fold, four ordered 5,120-wide streams. The 20,480-wide observation leaves the model width unchanged. | Stock capture and offline derivation only. Subset requests can relabel producer slots. No serving or behavioral qualification of [candidate 28b](../d-artifact-result-catalog/README.md#d5-which-1214-file-ran). |
 | [V4.1: later two-site adapter](../../part-03-model-families/10-deepseek-v4-v41/README.md#the-fold-and-its-companion) | The next block folds the previous FFN write, reads the mean and writes a shared change to all copies. A separate edit targets the attention output projection. | Source establishes two receivers with distinct indexing. Check the companion and terminal fold separately; this is not a retrospective 1214 run receipt. |
 
 ### Qwen and GLM
@@ -290,7 +307,7 @@ layers and the final read at tap ID 48 are separate from these 48 visits.
 | [Tencent Hy4-preview-FP8](../../part-03-model-families/18-hy4/README.md) | The FFN scatter-add completes the four streams; the post-layer operation edits each stream. The trained attention-writer adapter is separate and edits before the attention add. | Prefill captures and a single-stage serving lane for the residual. The trained adapter's tensor-parallel parity and the combined intervention were not established. |
 | [Kimi K3](../../part-03-model-families/19-kimi-k3/README.md#the-row-a-stage-actually-sends) | Capture reconstructs pending FFN write plus `prefix_sum`, not plus depth-block history. Write-back preserves the prefix; stages also transfer history for subsequent reads. | Two-stage text prefill evidence spans blocks 0–92. The final logits follow a learned history read and norm; no draft trace. |
 | [Nemotron-3.5-Lightning](../../part-03-model-families/20-nemotron/README.md#fused-add-and-norm-and-residual-write-back) | Mamba, attention and MoE blocks return split writer/base state. Edit the pending slot so the first succeeding add-and-norm reconstructs the desired row. | Prefill covers 52 base blocks. Mamba recurrence and attention KV are separate state; MTP was not enabled in the intervention study. |
-| [NemoChonk Nano: December 18 concatenation](../../part-02-control-geometry/06-what-probe-can-prove/README.md#screen-the-rows-before-fitting-the-direction) | After the block's final write, capture and edit the three stored streams as **one 9,216-wide row** in stream order. The next learned reads consume the changed state. | 320 aligned captures across 40 blocks. The larger contrast cleared the separation test at every block with either pooling. No concatenated candidate passed the behavioral test. |
+| [NemoChonk Nano: December 18 concatenation](../../part-02-control-geometry/06-what-probe-can-prove/README.md#screen-the-rows-before-fitting-the-direction) | After the block's final write, capture and edit the three stored streams as **one 9,216-wide row** in stream order. The next learned reads consume the changed state. | [Wide-state screen](../d-artifact-result-catalog/README.md#d7-nemochonk-nano): both poolings of the larger contrast cleared separation. No candidate met the delivery threshold. |
 | [NemoChonk Nano: December 18 weighted read](../../part-02-control-geometry/06-what-probe-can-prove/README.md#geometry-passed-behavior-failed) | Fit on a learned weighted read averaged over prompt positions. Apply the edit **to each stream**. | Separate rejected comparison, 22/32 substantive answers. The concatenation's separation ratios do not apply. |
 | [NemoChonk Nano: learned-read artifact](../../part-03-model-families/21-nemochonk/README.md#212-trace-mixer-and-shortcut-reads-before-normalization) | Fit on the successor's main 3,072-wide read. Edit the prepared mixer and any shortcut reads **before** RMSNorm. The stored streams stay intact. | Chapter 21's file covers blocks 10–36. The final reader at 39 has a zero basis even though the adapter handles it. |
 | [NemoChonk Nano: comparison adapter](../../part-03-model-families/21-nemochonk/README.md#213-quantized-consumers-coverage-and-the-limits-of-a-package-comparison) | Edits the 3,072-wide learned read **after** RMSNorm. Direct input reads and post-write reads have different producer IDs. | The December 20 comparison tested complete packages. It cannot isolate norm order, reader coverage or quantized-consumer handling. |

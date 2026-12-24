@@ -32,14 +32,16 @@ No shape check will catch the substitution.
 Read across **one path**. A reader row describes the file it can
 interpret. An adapter row describes the operation it can place on the
 named model. An experiment covers only the stated build and input.
-The [December 16, 2026 inventory][published-matrix] is the starting
-point. [Chapter 33][format] follows the operands and [Chapter 34][runtime]
-follows the request.
+The [December 16, 2026 inventory][published-matrix] dates the source
+matrix. I list later adapter checks under their own revisions. Neither
+date fixes the version installed on your machine. [Chapter 33][format]
+follows the operands and [Chapter 34][runtime] follows the request.
 
 | Key | Evidence |
 |---|---|
 | `I` | Implemented in the cited source. |
 | `E` | Exercised in the cited experiment, within the scope given below. |
+| `E op` | A reported experiment exercised an operation. Reading a final-spec file remains unverified. |
 | `X` | Unsupported on this path. Some older loaders let the file through. |
 | `?` | Unknown. The available evidence does not settle it. |
 | `-` | Inapplicable at this boundary. |
@@ -91,12 +93,19 @@ from a newer file gives no assurance it understood the extra fields.
 | [TensorFold 1017][tf] | X | X | I | X | X | E |
 | [Basalt PR 2912][basalt] | E | X | X | X | E | E |
 | [Hyperflare recipe][hyper] | X | X | I | X | X | I |
-| [ExLlamaV3][v4-report] | ? | ? | ? | E | ? | E |
-| [UnbiasedStrata][v4-report] | ? | ? | ? | E | ? | E |
-| [nanoattention][v4-report] | ? | ? | ? | E | ? | E |
+| [ExLlamaV3][v4-report] | ? | ? | ? | E op | ? | E |
+| [UnbiasedStrata][v4-report] | ? | ? | ? | E op | ? | E |
+| [nanoattention][v4-report] | ? | ? | ? | E op | ? | E |
 
-The last three `E` entries under v4 cover **operations**. Acceptance
-of a file under the final v4 rules is unknown for all three.
+**Which v4?** For those last three rows, I can point to a reported
+calculation. Acceptance of a file under the [merged December 15
+rules](https://github.com/msuiche/weightless/pull/38) remains unknown.
+For Muse, `I` covers a restricted reader: `single`, no separate probes
+or biases, no ReLU. The cited RTX 5090 experiment used **v3**. The
+[H100 v4 experiment](../d-artifact-result-catalog/README.md#d8-muse-glimmer)
+used another implementation and its candidate failed the quality test.
+A successful arithmetic check, a conforming loader and a served
+request each require their own evidence.
 The [ONNX export][native] embeds the projection in the graph. All four
 file versions are inapplicable to that export.
 
@@ -119,6 +128,8 @@ the fold. The extended DS4 path in Chapter 34 also projects each
 post-fold copy separately. That changes differences between copies.
 
 ### Basis, multipliers and layer zero
+
+**Key:** `I` implemented · `E` exercised · `X` unsupported · `?` unknown.
 
 `k` means more than one direction per layer. A number after the
 evidence key limits the claim to that rank or range. `Dir` and `Layer`
@@ -179,9 +190,8 @@ and coverage of both accepted versions open.
 
 ### Streams, probes, biases and ReLU
 
-Use v4 when a token should change only on one side of a threshold,
-when the readout and the update use different axes, or when several
-streams admit different reductions. For a read probe `w`, bias `b`
+**Specification.** v4 can describe a one-sided edit, separate read
+and write axes, and several stream reductions. For a read probe `w`, bias `b`
 and write direction `v`, compute `w·h - b`, apply the clamp, then
 scale and write along `v`. Without a probe, use `v` for the read.
 Without a bias, use zero. A bias can move the threshold even when
@@ -197,11 +207,13 @@ A fixed reduction in an older kernel cannot interpret a v4 declaration.
 | Path | S | M | P | C | W | B | ReLU |
 |---|---|---|---|---|---|---|---|
 | Muse | I | X | X | X | X | X | X |
-| ExLlamaV3 | E | E | ? | E | E | ? | E |
-| UnbiasedStrata | ? | ? | ? | E | E | ? | E |
-| nanoattention | ? | ? | ? | E | E | ? | E |
+| ExLlamaV3 | E op | E op | ? | E op | E op | ? | E op |
+| UnbiasedStrata | ? | ? | ? | E op | E op | ? | E op |
+| nanoattention | ? | ? | ? | E op | E op | ? | E op |
 
-Muse requires `single` on v4 and forbids the stream field on v3.
+**Implementation and execution.** `I` = source, `X` = unsupported,
+`E op` = operation exercised, `?` = unknown. Muse requires `single`
+on v4 and forbids the stream field on v3.
 Duncan Ogilvie's [December 13 report][v4-report] covers ExLlamaV3 on
 Gemma 4 (`single`) and Qwen4 (`concat`). The [clamp comparison][clamp]
 also covers Qwen4 `mean`. The report gives two rank-two oblique ReLU
@@ -229,6 +241,8 @@ At hidden width on several streams, I would also reject an omitted
 convention: `single`, `mean` and `per_stream` all fit.
 
 ### Request switching, KV isolation and CUDA graphs
+
+**Key:** `I` implemented · `E` exercised · `X` unsupported · `?` unknown · `-` inapplicable.
 
 `Switch` asks whether two requests can select different strengths or
 profiles on one installation. `KV` asks how the engine separates
@@ -314,11 +328,14 @@ Hademarus 0.1.0 produced and audited the rank-two v4 candidate in the
 covered the writes alone. The pinned v4 rule includes the probes too.
 Even with that corrected, a 20,480-wide concatenated row needs an
 explicit mapping to the 5,120-wide companion writer. Refuse the plan
-until both sites are defined.
+until both sites are defined. The [published 1214 candidate](../d-artifact-result-catalog/README.md#d5-which-1214-file-ran)
+has no production execution or behavioral certification. The separate
+custom v4 implementation failed its loaded-zero control.
 
 ## Migrate an artifact with a benign sentinel
 
-For a decoder of depth `D`, physical layer IDs run from `0` through
+**First identify the unit.** For an ordinary decoder of depth `D`,
+physical layer IDs run from `0` through
 `D-1`. The inclusive span `a..b` occupies `b-a+1` slots. Count the
 distinct layer IDs in the tensor names to obtain coverage and compare
 them with `glp.layer_ids_zero_based` when present. A layout model with
@@ -341,8 +358,26 @@ For a forty-block decoder, producer 38 folds at entry to 39 and
 producer 39 folds **after** the loop. TensorFold's narrower range is
 1–38. Verify the companion writer independently: the Weightless V4.1
 wrapper selects row `k+1` at attention module `k`, while the Spark
-patch indexes the writer by `k`. For a looped model, record the
-execution step as well as the physical block.
+patch indexes the writer by `k`.
+
+**Historical exception: visit ordinals.** The [Nanbeige, Ouro and
+Inkling 2 Mini exports](../d-artifact-result-catalog/README.md#read-the-labels-before-counting-layers)
+counted visits from **one**. Resolve the ordinal to a zero-based
+execution ID first. Then use the model schedule to find the physical
+block. Here are two visits to the same weights on [Ouro](../../part-03-model-families/15-looped-transformers/README.md#the-same-breakpoint-fires-again):
+
+| File name | Execution ID | Pass from zero | Physical block |
+|---|---:|---:|---:|
+| `direction.10` | 9 | 0 | 9 |
+| `direction.58` | 57 | 1 | 9 |
+
+Even `glp.layer_ids_zero_based` carried one-based ordinals in the
+historical Ouro export. The ordinary post-layer rule would instead
+take `direction.10` to physical block 10. If I can't identify the
+exporter's convention and the receiver's visit dispatch, I reject
+the migration. Renumbering both rows to `direction.9` would collapse
+two distinct writes. A reader that operates only on physical IDs
+cannot express this schedule.
 
 Finally, follow a synthetic row to the [first consumer][hooks]. Run
 it at one site, disable the operation and compare with a fresh, never

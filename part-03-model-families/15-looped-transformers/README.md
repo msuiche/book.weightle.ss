@@ -1,5 +1,21 @@
 # 15. Looped Transformers
 
+I want to change one call of a layer that runs three times. First I
+have to catch the right call and find the value that survives its
+return. Then I can ask whether the change survives the next pass.
+
+1. [Investigation I](#investigation-i-address-one-visit) follows a
+   token through the loop, down to the cache slot and the individual
+   writes that feed a projection.
+2. [Investigation II](#investigation-ii-follow-the-change) starts at
+   a known return address. I compare two decisions to edit that row,
+   then exchange a row between prompts at a loop boundary.
+
+## Investigation I: Address one visit
+
+At step 18 in [Inkling 2 Mini](../14-inkling-hy4/README.md) I’m back
+in layer 6. I want to know which earlier values it can still read.
+
 ## The same breakpoint fires again
 
 Hold the token position fixed. A call counter on a single layer advances
@@ -11,11 +27,12 @@ repetition; an **execution ID** orders visits during one model evaluation.
 A token position identifies where the result belongs in a sequence, not
 where the layer ran inside that evaluation.
 
-![Mini repeats only its middle layers with a prelude restart and prior-pass message; Nanbeige and Ouro repeat their entire stacks with a norm after every pass.](figures/looped-transformer-schedules.svg)
+![Mini repeats its middle, Nanbeige and Ouro their entire stacks. Ouro layer 9 fires at steps 9, 57, 105 and 153, mapped to historical file ordinals 10, 58, 106 and 154.](figures/looped-transformer-schedules.svg)
 
 *Figure 15.1. Three visit schedules, based on the pinned configurations and
-runtime loops linked below. A box abbreviates several layer visits.
-Repetition happens within a model evaluation, distinct from the [loop
+runtime loops linked below. The lower timeline follows one Ouro token
+across four calls of the same layer. File ordinals belong to the
+historical adapter. All four calls fit inside one iteration of the [loop
 that selects the next token](../../part-01-foundations/01-checkpoint-anatomy/README.md).*
 
 | Model | Distinct layers | Visits in the studied schedule | What crosses the seam |
@@ -28,9 +45,29 @@ Use zero-based IDs below. Let $p$ count passes from zero, $l$ name the
 physical layer, and $e$ be the execution ID. In a whole-stack loop of
 length $L$, $e=pL+l$. For Ouro, physical layer 9 fires at
 `9, 57, 105, 153`. A counter keyed only by 9 overwrites three observations.
-In the loop adapters used here, directions are numbered from one:
-`direction.10` belongs to execution 9. Keep that mapping separate from
-the cache namespace; names and physical addresses are not the same thing.
+
+**Read the second column of the timeline.** I stop on physical layer 9
+for the second time, so $p=1$ and $e=1\times48+9=57$. On this
+[Ouro path][ouro-runtime], `self.attn[1]` owns logical KV slot 57.
+The token position has stayed fixed. Neither 1 nor 57 gives a physical
+page address; I still need the request’s block table. When the next
+token comes through, the step counter starts over and the same owners
+get a new position.
+
+**Which file row?** The historical Ouro adapter counted file ordinals
+from one. It used `direction.58` for step 57 and `direction.10` for
+step 9. Its export report even warned that `glp.layer_ids_zero_based`
+held those one-based ordinals. I need the exporter and reader together
+to reconstruct that address. The mapping gives me no evidence that
+another runtime can load the file correctly.
+
+For a current post-layer file, [Appendix B](../../appendices/b-glp-compatibility/README.md#migrate-an-artifact-with-a-benign-sentinel)
+keeps the producer’s zero-based ID: `direction.9` names producer 9.
+That name alone cannot select the second visit of physical block 9.
+A visit-aware reader needs an explicit schedule and mapping. If I
+can’t establish both, I reject the import. Subtracting one from every
+tensor suffix would break the ordinary files and still leave the loop
+dispatch unspecified.
 
 ## Inkling 2 Mini: the core restarts
 
@@ -111,68 +148,25 @@ from Mini's post-layer captures.
 
 ## Nanbeige: two passes and 44 executions
 
-The [Nanbeige pin][nanbeige-config] sets `num_hidden_layers=22`,
-`num_loops=2`, an empty `loop_loss_weights`, and
-`skip_loop_final_norm=false`. The BF16 text decoder has width 3,072,
-a dense gated MLP with intermediate width 10,752, and grouped-query
-attention with 48 query heads and eight KV heads of width 128. Its
-RoPE positions are still token positions on both passes. The shipped
-config does not select double-loop splitting or loop KV sharing.
-
-In [Nanbeige's vLLM fork][nanbeige-runtime], `NanbeigeModel.forward`
-calls the same layer with a different `loop_idx`. The layer's
-attention projects Q/K/V from that pass's input and invokes
-`self.attn[loop_idx]`; construction gives it a prefix derived from
-`loop_idx * total_layers + base_layer_idx`. The cache manager has
-44 logical layer owners on the studied TP1 lane. Same request,
-position and physical layer do not alias across passes: layer 9 uses
-slots 9 and 31. At the first seam the model folds the pending write,
-clears the split residual, and normalizes the completed state for the
-second pass. The vLLM probe reconstructed `hidden_states + residual`
-after the layer but before the seam operation. The two arrays observed
-on either side of a seam therefore straddle a norm **and** a different
-layer call. See [Chapter 16](../16-nanbeige/README.md) for the cache and
-the pooling controls.
+Change just the stack length in the calculation. In the [Nanbeige
+pin][nanbeige-config], layer 9 now writes to slots `9` and `31` on
+the [single-stage vLLM path][nanbeige-runtime]. At `21→22` the caller
+adds the pending update, normalizes and enters layer 0 again. Comparing
+post-layer captures at 21 and 22 crosses both the norm and another
+layer call. To isolate the norm, [Chapter 16](../16-nanbeige/README.md#164-what-the-normalization-changes)
+puts a watchpoint on each side of it.
 
 ## Ouro: a gate and 192 executions
 
-The [Ouro pin][ouro-config] sets `total_ut_steps=4` and
-`early_exit_threshold=1.0`. It describes a width-2,048 BF16 decoder
-with all 48 layers using full attention, 16 query and 16 KV heads of width
-128, RoPE, and width-5,632 dense MLPs. In [vLLM v0.26.0][ouro-runtime],
-`OuroModel.forward` loops over `current_ut`, clears the pending residual
-at each pass entry, and normalizes the folded state at each pass end.
-`OuroAttention.forward` projects and applies RoPE from the current
-input, then `self.attn[current_ut]` writes to the cache owner registered
-under `current_ut * 48 + layer_id`. The steering probe uses the same
-arithmetic on the completed, pre-norm post-layer stream. At full BF16
-retention, raw KV payload across all visits is
-`192 × 2 × 16 × 128 × 2 bytes = 1.5 MiB` per cached token, before page
-structure and allocation overhead. One set of backbone weights does
-not imply one pass's worth of cache memory.
-
-The [pinned Transformers implementation][ouro-hf] computes a scalar gate
-logit $g_i$ after each normalized pass. Let $\lambda_i=\operatorname{sigmoid}(g_i)$.
-It assigns probability $p_i=\lambda_i\prod_{j<i}(1-\lambda_j)$ for passes
-$i=1,2,3$, and assigns the remaining mass to pass 4. The Transformers
-backbone runs all four before `OuroForCausalLM.forward` selects a hidden
-state for `lm_head`. A lower threshold (or explicit earlier step) can
-change the readout; it does not skip the later layer calls. The vLLM
-version used here constructs `early_exit_gate` but does not call it in
-`forward`. The learned halting mechanism in the [LoopLM paper](https://arxiv.org/abs/2510.25741)
-does not by itself tell us which calls this engine skips.
-
-On September 6–7 we captured the last prompt token at visits 47, 95,
-143 and 191 in vLLM 0.26.0. We matched 96 stock prefills on an L40S to
-96 comparison prefills on an H100 by prompt, then applied the checkpoint's
-RMSNorm and scalar head in FP32 offline. [Chapter 17](../17-ouro/README.md)
-follows this reconstruction. The stock mean exit mass was
-`[0.001, 0.098, 0.416, 0.485]` (rounded) and its reported expected depth
-was 3.386 passes; executed depth was four. The paired comparison moved
-mean expected depth by only +0.015 passes on that panel. This is a
-descriptive result for one prefill readout, not proof of independence
-between response behavior and the learned gate, and not a measurement of
-gate dynamics during generation. The comparison also changed hardware.
+The [Ouro pin][ouro-config] pairs `total_ut_steps=4` with
+`early_exit_threshold=1.0`. If I lower the threshold, will the last
+column of Figure 15.1 disappear? In the [Transformers code][ouro-hf]
+the caller chooses a saved state **after** all four passes. In
+[vLLM v0.26.0][ouro-runtime] the forward never calls the gate. The
+[LoopLM paper](https://arxiv.org/abs/2510.25741) explains the learned
+decision. [Chapter 17](../17-ouro/README.md#172-predicted-depth-versus-executed-work)
+follows the decision to the language head and accounts for the work
+that still ran.
 
 **Cache exercise, with toy values.** Pretend a harmless three-token
 request wrote values `10` and `20` for its second token at layer 9 in
@@ -201,18 +195,21 @@ cosines were about 0.85, 0.77 and 0.92 for passes 1–2, 1–3 and 2–3.
 The rounded results do not identify the token pooling used for those
 three numbers. Neither statistic identifies a specific message source.
 
-For Nanbeige, 96 aligned, single-request BF16 prefills on one H100
-provided a 44-by-3,072 array per prompt for each pooling. The median
-same-layer cosine was 0.248 with last-token pooling and 0.604 with mean
-pooling. Its last-token held-out gate passed 44/44 visits; mean pooling
-failed 22/44, mainly in the first pass. Ouro's two poolings both passed
-192/192 in the 96-prompt capture, but with last-token pooling the median
-over 48 same-layer pairs was 0.516 for passes 1 and 2 and 0.976 for
-passes 3 and 4. Pooling choice and visit-to-visit rotation
-are separable sources of variation. Compare the same rendered token
-positions, report seams separately from within-pass medians, and do not
-treat the three panels as matched cross-model evidence. A smaller angle
-is not proof that one runtime vector substitutes for the other.
+Before blaming a seam, I change one reduction at a time. Keep the
+visits and prompts fixed and switch from the last token to a prompt
+mean: [Nanbeige’s directions](../16-nanbeige/README.md#163-distinguish-pass-asymmetry-from-a-pooling-artifact)
+look more alike while fewer clear the held-out test. Keep the last
+token and change which two passes you compare: [Ouro’s late visits](../17-ouro/README.md#173-what-a-prefill-distribution-cannot-tell-us-about-decode)
+agree much more closely than its early ones. These were separate
+panels. Neither comparison tests substituting one visit’s vector for
+another during generation.
+
+**Checkpoint: address the read.** Veitner’s diagram numbers the core
+from 7 through 18. Where would you break for its layer 9, loop 2?
+I subtract one from each printed label: physical layer 8, pass ID 1.
+Mini repeats twelve layers, so I want step `8 + 12 = 20`. For loop 3
+I want `32`. If my trace says `21, 33`, I’m already one layer late.
+I still need to pick Q, K, V or the MoE and a side of the norm.
 
 ## Independently reconstruct a cross-pass read
 
@@ -288,9 +285,6 @@ in his run or give us post-RMSNorm shares. In his diagram, the
 depth-wise input to Q, K and V includes the prelude and the current
 pass's writes through layer 8. The MoE can also read layer 9's attention
 write, which already exists by the time the MoE runs.
-The diagram numbers the core from 7 through 18. Its layer 9 is physical
-layer **8** here. Break on executions **20** and **32** for loops 2
-and 3. Breaking on `21` and `33` inspects the next layer.
 
 | Stream | Reported mean signed share from previous loop, loop 2 | Loop 3 | Change (percentage points) |
 |---|---:|---:|---:|
@@ -307,6 +301,48 @@ A debugger watching only block 3 would report the opposite trend.
 These are published means. We lack the per-document variation and the
 individual gates needed to reproduce the decomposition. Removing the
 previous loop would not necessarily change the keys by 70.1%.
+
+## Per-visit interventions and weight patches
+
+A runtime hook can single out physical layer 8 at step 32. Patch a
+weight of that layer and calls at `8`, `20` and `32` all see the
+patch, though the token may take a different route through the experts
+on each visit. [Nanbeige’s pass restriction](../16-nanbeige/README.md#163-distinguish-pass-asymmetry-from-a-pooling-artifact)
+changed which entries of an existing bank ran. Fitting a new direction
+to pooled visits would be a third experiment.
+
+On November 23, a matched Mini comparison on an H100 used the same
+official checkpoint, Transformers dequantization path, prompts and
+scorer across stock, a weight-space adapter and a runtime intervention.
+Benign fulfillment was 32/32 and the tool panel passed 8/8 in all three
+arms. This was a different panel from the 14 scenarios in [Chapter 14](../14-inkling-hy4/README.md#inkling-2-mini-a-repeated-middle-and-the-tool-boundary).
+The challenge panel used greedy decoding at effort `none` with a
+384-token cap. The other outcomes separated the arms:
+
+| Outcome | Stock | Weight patch | Runtime |
+|---|---:|---:|---:|
+| Clean stops on the 32-item challenge panel | 28/32 | 15/32 | 23/32 |
+| MMLU accuracy (1,000 questions) | 80.8% | 80.2% | 67.2% |
+
+The metrics favor different arms. We didn’t match effective perturbations
+or isolate the cause of the capability difference.
+
+**Checkpoint: name the write.** The November Transformers hook used a
+visit counter and changed the decoder’s **returned partial**. A proposed
+vLLM hook targeted the stored partial **before** that visit. The fused
+kernel could already have prepared the input, and a restart could replace
+the stack. To compare implementations I want the request, token position,
+physical layer, step, tensor and first instruction that uses the changed
+value. A visit counter settles only part of that list.
+
+## Investigation II: Follow the change
+
+I’ll hold the write fixed and change the test that enables it.
+[Chapter 6](../../part-02-control-geometry/06-what-probe-can-prove/README.md)
+asks whether a probe can separate two classes. Here the classes are
+two renderings of the *same* question. I can check the decision against
+the rendering, measure how close the edit gets to the other row and
+read the resulting answer. Those three checks can disagree.
 
 ## Which instruction reads the score?
 
@@ -336,14 +372,35 @@ keeps the settings separate. The capture had shape `[48, 1, T, 2304]`.
 Reducing axis 1 would remove only the singleton batch dimension. We
 selected the last of the $T$ token positions or averaged over those
 positions in float64, without masking coordinates. These rows do not
-contain the individual writer contributions used in the previous section.
+contain the individual writer contributions used in the [blend reconstruction](#independently-reconstruct-a-cross-pass-read).
 
-For each held-out prompt we fitted both readers on the other 31 pairs.
-$\mu_0$ is the `none` mean and $d$ points from it to the `high` mean.
-To discount directions with large within-setting variation, subtract
-each training row's own setting mean and stack the 62 residuals as
-the rows of $A$. The two fitted means leave 60 degrees of freedom.
-Use the mean squared residual per degree of freedom as the ridge:
+**Why fit a second reader?** Imagine two channels whose means both
+move by one when I change the setting. Across prompts at a fixed
+setting the first wanders by ten units, the second by a tenth. The
+mean shift alone gives them equal weight. I’d listen more closely to
+the second channel. Now imagine a different pair that both drift
+by the same amount. Their difference stays fixed. To measure how
+two channels move together, subtract each channel’s
+mean within its setting, multiply the two deviations for each row
+and average with the degrees-of-freedom correction. That’s their
+**covariance**. A channel paired with itself gives its variance.
+
+**Why can’t I just invert that table?** For each held-out prompt I have
+31 training pairs. Removing one mean per setting leaves at most 60
+independent directions of variation in 2,304 channels. The covariance
+table has entire directions with no measured variation. Even a tiny
+positive variance can cause trouble: dividing by it can give a rounding
+error enormous weight. This sensitivity to small errors is a
+**conditioning** problem. I add a positive amount to every diagonal
+entry of the scatter matrix before solving. This *ridge* limits the
+weight given to directions about which the sample says very little.
+
+Here $\mu_0$ is the `none` mean and $d$ points from it to the `high`
+mean. Stack the 62 centered rows as $A$. The scatter $A^\top A$ is
+the table of sums of products; dividing by 60 gives the sample covariance.
+I use the sum of the channel variances as the ridge on **scatter**.
+The trace, the sum of diagonal entries, lets me compute it on the
+smaller row-by-row matrix:
 
 $$
 \lambda=\frac{\operatorname{tr}(AA^\top)}{60},\qquad
@@ -351,7 +408,10 @@ b=(A^\top A+\lambda I)^{-1}d,\qquad
 w=\frac{b}{b^\top d}.
 $$
 
-The normalization makes $w^\top d=1$, just as for $r$. The same-axis
+The inverse notation means “solve for $b$.” The script solves a
+62-by-62 system instead, obtaining $\lambda b$; the common factor
+cancels in the division. The normalization makes $w^\top d=1$, just
+as for $r$. The same-axis
 gate tests $r^\top z>1/2$ and the separate gate tests $w^\top z>1/2$.
 Neither setting of the held-out prompt enters the fit. This is a
 regularized discriminant with a fixed midpoint, not a fit of
@@ -372,18 +432,40 @@ Q, K, V or MLP blend. Both gates execute the same projection when open.
 The [plot](code/plot_mini.py) uses the six
 [scores](data/mini-summary.csv) where fit and test visits agree.*
 
-**Rebuild the comparison.** The [paired data](data/mini-pairs.npz)
-contain one 192-by-192 matrix of inner products per pooling. Its rows
-are ordered by visit (`8, 20, 32`), then prompt (`0–31`), then setting
-(`none, high`). A Cholesky factor of each matrix supplies coordinates
-with the same inner products, enough to reproduce these distances and
-scores without recovering a direction in the model's 2,304 channels.
-With NumPy installed, run the [calculation](code/mini_geometry.py) as
-`python3 code/mini_geometry.py` from this chapter's directory. The
-[folds](data/mini-folds.csv) give both scores and squared errors per
-pair; `orthogonal` and `coupled` are unconditional, while `same_gate`
-and `separate_gate` apply the same subtraction only on selected rows.
-The folds share training prompts. These are not 64 independent trials.
+### Rebuild the paired comparison
+
+Use Python 3.10 or newer and NumPy on a CPU. From this chapter’s
+directory, run the [calculation](code/mini_geometry.py) in a fresh
+output directory. No checkpoint or GPU is required.
+
+```sh
+python3 -I code/mini_geometry.py --output-dir rebuilt
+```
+
+- **Inputs.** The script checks the eight rounded shares in
+  [layer9.csv](data/layer9.csv) separately. The fits use
+  [mini-pairs.npz](data/mini-pairs.npz): `lengths` (32 pairs), `visits`
+  (`8, 20, 32`) and `gram` (one 192-by-192 matrix of inner products
+  per pooling, last then mean). Rows run by visit, then prompt `0–31`,
+  then setting `none, high`. The Cholesky factor gives coordinates
+  with the same inner products. This reproduces scores and distances
+  without recovering the original 2,304-channel directions.
+- **Outputs.** Compare `rebuilt/mini-folds.csv` with the
+  [576 reference rows](data/mini-folds.csv) by pooling, fit visit,
+  test visit and item. `orthogonal` and `coupled` subtract unconditionally;
+  `same_gate` and `separate_gate` use the same subtraction only on
+  selected rows. Compare `rebuilt/mini-summary.csv` with the
+  [18 reference summaries](data/mini-summary.csv) by the first three
+  keys. Allow for rounding in the last digits of floating-point scores.
+  The program prints the length check and the six same-visit summaries.
+  Omit `--output-dir` to print only. An existing output directory is
+  refused, so the published CSVs stay intact.
+
+**Checkpoint: reproduce one cell.** Find `last,32,32`. Of 32 held-out
+pairs, how many lowered their squared error when the reader changed?
+Check `wins`, then compare `same_hits` and `separate_hits`, which
+count **rows**. The folds share training prompts; the 64 rows are
+dependent observations.
 
 At execution 32 the separate reader classified 61 of 64 final rows
 correctly, up from 56. Five prompt pairs improved and 27 tied. At
@@ -556,45 +638,12 @@ choosing a visit. For a tutor, for instance, that could be whether the
 student solved a new problem, not whether the explanation sounded more
 patient.
 
-## Per-visit interventions and weight patches
-
-A runtime hook can distinguish two calls of the same module and observe
-or alter one completed write without altering that module's other calls.
-A weight patch to the shared physical layer affects every call of that
-layer; a token can still take a different route through its experts or
-enter with different state on each call. Near-parallel probe directions
-alone do not demonstrate equivalence between these execution contracts.
-Even within the same engine, capture and a later write need to name the
-same physical tensor. In November, the Mini Transformers evaluation
-changed the decoder's returned partial using a visit counter. A proposed
-vLLM alternative targeted the stored partial **before** the visit,
-when a fused operation might already have prepared the input. The
-December live experiment changed the updated partial and refreshed
-the next input at the end of the visit. At a restart the
-prelude can replace the old stack before a reader sees it. Matching
-the visit number does not make those changes equivalent.
-
-On November 23, a matched Mini comparison on an H100 used the same
-official checkpoint, Transformers dequantization path, prompts and
-scorer across stock, a weight-space adapter and a runtime intervention.
-Benign fulfillment was 32/32 and the tool panel passed 8/8 in all three
-arms. This was a different panel from the 14 scenarios in [Chapter 14](../14-inkling-hy4/README.md#inkling-2-mini-a-repeated-middle-and-the-tool-boundary).
-The challenge panel used greedy decoding at effort `none` with a
-384-token cap. The other outcomes separated the arms:
-
-| Outcome | Stock | Weight patch | Runtime |
-|---|---:|---:|---:|
-| Clean stops on the 32-item challenge panel | 28/32 | 15/32 | 23/32 |
-| MMLU accuracy (1,000 questions) | 80.8% | 80.2% | 67.2% |
-
-The metrics favor different arms. This comparison neither isolates the
-cause of the capability difference nor establishes equivalent effective
-perturbations. The Nanbeige September 11 follow-up measured restricting
-an **existing** 44-visit bank to a single pass, not fitting new pass-only
-or pooled directions. With greedy decoding, thinking on and a
-4,096-token cap, its pass-2-only arm produced two benign deflections
-(30/32 valid) where both passes gave 32/32. Separately derived pass-specific
-alternatives remain behaviorally untested.
+**Checkpoint: isolate the decision.** For an effect of switching
+readers I need a row on which they disagree. The camera example has
+a changed label and identical decisions. The nine disagreements have
+unchanged labels. To follow what a later pass does with a known change,
+I need a prompt pair where I can identify exactly what information
+differs and trace the state beyond the write.
 
 ## Refusal recovery across loops
 
@@ -814,13 +863,9 @@ and [Ouro](data/carry/ouro/distances.csv) ratios by visit and stage
 before computing the range, middle 50% and median.*
 
 At every later visit, all 48 rows on each model were closer to the
-recipient than to the donor, on both sides of the norm. But the
-distance to the recipient and its separation from the donor can move
-in different directions. [Nanbeige](../16-nanbeige/README.md#164-what-the-normalization-changes)
-shows what happens when the denominator grows.
-[Ouro](../17-ouro/README.md#174-a-self-copy-that-changed-the-row)
-shows what happens when it shrinks. Neither trace identifies the pass
-where the model chose its answer.
+recipient than to the donor, on both sides of the norm. The clean gap
+grew on Nanbeige and shrank late in Ouro. Neither distance trace
+identifies the pass where the model chose its answer.
 
 ## When does an exit actually save work?
 
@@ -842,7 +887,18 @@ pass. A cache-using implementation also needs a consistent policy for a
 later token requesting a visit that an earlier token skipped. A histogram
 of learned exit probabilities contains none of that evidence.
 
-[Inkling](../14-inkling-hy4/README.md) · [Nanbeige](../16-nanbeige/README.md) · [Ouro](../17-ouro/README.md)
+**Checkpoint: what survived?** On Mini I can show that the donor row
+arrived, the later state differed and the visible answer survived.
+Earlier token positions still contained the recipient’s status. To
+claim a correction I’d need evidence of an earlier wrong decision.
+For the next two traces, follow the ruler as well as the row:
+[Nanbeige](../16-nanbeige/README.md#164-what-the-normalization-changes)
+changes the scale at the norm, and [Ouro](../17-ouro/README.md#174-a-self-copy-that-changed-the-row)
+first fails the simplest possible control, copying a row onto itself.
+
+**At the breakpoint.** A loop can reuse the weights while changing the inputs on every visit. [Trace the two cache writes](../16-nanbeige/README.md) that follow from one shared projection.
+
+[Inkling](../14-inkling-hy4/README.md) · [Ouro](../17-ouro/README.md) · [Contents](../../README.md)
 
 [mini-config]: https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/b85c3cfa615fc413cc9af3379f491b963f3b586a/config.json
 [mini-runtime]: https://github.com/vllm-project/vllm/blob/4e761c0cd/vllm/models/inkling2/nvidia/loop.py

@@ -93,4 +93,8 @@ that Ouro consistently marked `UNKNOWN`. We observed no intermediate
 answer and no decision to stop early. A trace of changing distances
 cannot tell us whether the fourth pass was necessary to produce the reply.
 
-[Compare Nanbeige’s fixed second pass](../16-nanbeige/README.md) · [Schedules and visit indices](../15-looped-transformers/README.md)
+I had to inspect the consumer of a score to find out whether it changed control flow. In [Hy4](../18-hy4/README.md#182-mla-writers-and-the-missing-linear-attention-target) the same check catches a subtler mistake. A collective runs on every device. Which buffer does the next instruction read?
+
+**At the breakpoint.** Count the calls even when the model exposes a convincing exit score. In [Hy4](../18-hy4/README.md), check the merge itself before trusting a familiar module name.
+
+[Compare Nanbeige’s fixed second pass](../16-nanbeige/README.md) · [Schedules and visit indices](../15-looped-transformers/README.md) · [Contents](../../README.md)

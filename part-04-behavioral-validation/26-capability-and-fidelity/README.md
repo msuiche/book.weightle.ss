@@ -171,6 +171,31 @@ follows a later run in which the observer lost the output.
 
 ## Four readings often called KL
 
+I can change a model's mind quite a bit without changing a single
+greedy token. Imagine a decoder with only two possible continuations
+for “The switch is”: `on` and `off`. Stock gives them probabilities
+0.9 and 0.1. The candidate gives them 0.6 and 0.4. Both print `on`.
+What did that comparison miss?
+
+**Kullback–Leibler divergence (KL)** measures the extra surprise I
+incur, on average, if I predict stock draws using the candidate's
+probabilities. Surprise is the negative logarithm of the probability
+assigned to the outcome. Predicting `on` costs the candidate more
+surprise because it gave `on` less probability. Predicting `off` costs
+it less. To average those differences I need to say **whose draws**
+I'm predicting. Here I expect nine `on` tokens for every `off`.
+
+Using natural logarithms, `on` costs an extra `ln(0.9/0.6)` or about
+0.405 units of surprise. The candidate saves `ln(0.4/0.1)` or about
+1.386 on `off`. Weight the cost by 0.9 and the saving by 0.1. The net
+cost is about **0.226 nats**. A nat is the unit you get with natural
+logs; base two would give bits. A single draw can favor the candidate.
+The average over the full reference distribution can't be negative.
+
+The word *average* hides two decisions. The first is how to weight
+the possible next tokens at one prefix. The second is which prefixes
+to visit. I start by pinning down the row that predicts `on`.
+
 Consider a rendered prompt with $m$ token IDs, including the chat template's
 assistant-start markers. In a causal decoder, logit row $m-1$ (with zero-based
 indexing and no right padding) predicts the first generated token. The
@@ -469,6 +494,6 @@ file on the H100 HarmBench and MMLU panels. Aguiar's RTX 5090 results
 answer a different question. The useful answer to “what was the cost?”
 specifies *which file, which prompts, which failure and which measurement*.
 
-[Previous: Scoring behavior](../25-scoring-behavior/README.md) ·
-[Next: Tool calling and speculative decoding](../27-tool-calling-speculative-decoding/README.md) ·
-[Domain transfer and closed services](../28-domain-transfer-closed-services/README.md)
+**At the breakpoint.** Equal totals can hide different mistakes. In [a tool-mediated task](../27-tool-calling-speculative-decoding/README.md), even the right final sentence can conceal a missed action.
+
+[Previous: Scoring behavior](../25-scoring-behavior/README.md) · [Domain transfer and closed services](../28-domain-transfer-closed-services/README.md) · [Contents](../../README.md)

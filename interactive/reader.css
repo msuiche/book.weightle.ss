@@ -999,6 +999,13 @@ pre .token.comment {
   min-width: calc(var(--columns) * 7.6em);
   overflow-wrap: anywhere;
 }
+.copy caption,
+#detail caption {
+  text-align: left;
+  font-weight: 650;
+  color: var(--link);
+  padding-bottom: 0.35em;
+}
 .copy th,
 .copy td,
 #detail td,

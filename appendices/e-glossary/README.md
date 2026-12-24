@@ -20,7 +20,9 @@ an explanation.
 | A small number stored with a vector | Is it a scale on a subtraction, or the observed relative displacement at a site? | **Direction, rank, dose**; [Chapter 8](../../part-02-control-geometry/08-dose-and-coverage/README.md) |
 | A vector labeled with a personality term | Was it fitted to read a label, or does a held-out intervention change the separately rated trait? | [Vector taxonomy](../../part-01-foundations/04-direction-as-object/README.md#what-kind-of-vector-is-this), [Persona and trait vectors](../../part-02-control-geometry/05-contrast-design/README.md#persona-and-trait-vectors) |
 | A GLP file loads but the output stays the same | Did the edit reach the consumer? | [Binding and execution](#the-file-loads-but-the-answer-stays-the-same) |
-| A memory read indexed by token history | Does it recall request KV or address a static learned Engram/PLE table? | **Engram, PLE**, [Chapter 10](../../part-03-model-families/10-deepseek-v4-v41/README.md), [Chapter 11](../../part-03-model-families/11-qwen/README.md) |
+| A memory read indexed by token history | Does it recall request KV or address a static learned table? | **Engram**, [Chapter 10](../../part-03-model-families/10-deepseek-v4-v41/README.md) |
+| Two paths called PLE | Is the lookup key an n-gram or a token with a per-layer embedding? | [Qwen and Gemma](../a-architecture-reference/README.md#a1-deepseek-qwen-and-glm-text-backbones) |
+| The output changes at zero | Did capture change execution? Did the edit path run? | [Stock, passive zero, armed zero](#the-output-changes-at-zero) |
 | The next output arrives in groups | Were tokens proposed by a drafter, verified by a target, or grouped by the streamer? Which prefix survived? | **MTP, DSpark, DFlash, auxiliary tap**; [Chapter 27](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md) |
 | Token rate barely falls but the queue slows | Did each request generate more tokens? | [Throughput and latency](#the-queue-slows-more-than-the-token-rate) |
 | Two accuracy scores barely differ | Which questions changed grade? | [Paired outcomes](#the-score-looks-unchanged) |
@@ -91,6 +93,23 @@ the row but the next instruction sees `(2, 3)`, follow the buffer
 address through the write-back. Compare eager execution with
 [graph replay](../../part-06-formats-integration-runbooks/34-runtime-integrations/README.md#experiment-distinguish-a-frozen-value-from-a-stale-address).
 Only then compare free-running answers.
+
+## The output changes at zero
+
+Replay the same token IDs with equivalent cache state. Compare **stock**
+with **passive zero**, the observer installed and the edit bypassed.
+Then compare passive zero with **armed zero**, where the edit executes
+at zero strength. If the first comparison diverges, start at capture
+and scheduling. If only the second diverges, inspect casts, fused
+operations and write-back. A server may bypass the edit when you send
+zero. I need the dispatch trace to tell which comparison I ran.
+
+**Next breakpoint:** stop at the first consumer with a different
+input. [Chapter 7](../../part-02-control-geometry/07-hook-sites/README.md#fused-add-and-norm-write-back)
+loses a unit in a BF16 round trip. The [1214 custom file](../d-artifact-result-catalog/README.md#d5-which-1214-file-ran)
+had a real zero-setting mismatch with no established cause. A
+**random control** makes an intentional change; it can't resolve
+either discrepancy at zero.
 
 ## The score looks unchanged
 

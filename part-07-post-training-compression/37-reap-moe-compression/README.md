@@ -1,14 +1,22 @@
 # 37. REAP and One-Shot MoE Compression
 
-A router keeps eight experts per token. You remove half its expert table, reload the model, and the first generated token still matches. Then a long answer loops before it stops. Did the pruning remove an expert needed to terminate? Or did an earlier token take a new route, which changed the hidden state the router saw three layers later? Predict the first tensor that must differ *if the original top eight included a deleted expert*: expert outputs, dispatch IDs, the weighted sum, or vocabulary logits? You can answer before reading the generated text. For this case the dispatch IDs, compared in a common original-ID space, are the first of these that necessarily differ. The weighted sum might still agree by accident.
+In [Chapter 9](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#the-grid-can-undo-an-exact-edit) I tried to save a weight edit on a coarser numerical grid. Here I want to fit a mixture-of-experts model in less memory. I can spend fewer bits on each expert, keep fewer experts, or do both. I'd like to know which change I'm debugging when a long answer starts to repeat itself.
 
-I'll follow one token through Qwen's router, then ask what the [REAP study](https://arxiv.org/html/2510.13999v3) measures before and after pruning. The benchmark results are Lasby et al.'s. The small numerical examples are mine, and the deployment comparison at the end is a test I'd run, not a result.
+With activation-space programming I used a trace to decide where to change a live value. Here I'll use a trace to decide which functions to remove from the next checkpoint. **One-shot pruning** makes that cut without a round of training to repair it. I can keep every surviving weight byte-for-byte and still change the answer.
+
+Suppose the router picks eight experts per token. I remove half its table, reload the model and get the same first token. For an input row whose original top eight included a deleted expert, which observation must change: dispatch IDs, numerical expert outputs, the weighted sum or vocabulary logits?
+
+I'll follow one token through Qwen's router, then ask what the [REAP study](https://arxiv.org/html/2510.13999v3) measures before and after pruning. The benchmark results are Lasby et al.'s. The small numerical examples are mine. The deployment comparison at the end is a test I'd run.
 
 ## Break at the router, then follow the scatter
 
 Take [Qwen3-30B-A3B's pinned configuration](https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/ad44e777bcd18fa416d9da3bd8f70d33ebb85d39/config.json) and the [Transformers v4.55.0 sparse block](https://github.com/huggingface/transformers/blob/v4.55.0/src/transformers/models/qwen3_moe/modeling_qwen3_moe.py#L195-L262). This is a concrete implementation to read, not a claim about a faster serving kernel. `Qwen3MoeSparseMoeBlock.forward` flattens `[batch, sequence, 2048]` to `[tokens, 2048]`. The `gate` linear layer maps each row to 128 logits. Softmax produces positive weights; `topk` yields eight IDs and weights per token. Because the config says `norm_topk_prob=true`, the block divides those eight weights by their sum, then casts them to the input dtype. An expert maps a hidden row through gate/up projections of width 768, an elementwise gated product, and a down projection back to width 2,048. The call at `expert_layer(current_state)` receives the gathered token rows for that expert. The next multiply applies the weights on those same rows; `index_add_` adds the resulting writes to the original token positions. The decoder [uses the first block return](https://github.com/huggingface/transformers/blob/v4.55.0/src/transformers/models/qwen3_moe/modeling_qwen3_moe.py#L351-L362) as its feed-forward residual write. The second return, `router_logits`, is useful to an observer but is not that residual.
 
-Fix a layer. Let $E$ be the number of routed experts, $T(x)$ the top-$k$ selection for input row $x$, $f_j(x)$ the unweighted output of expert $j$, and $g_j(x)$ its router weight when selected. The routed write is $\sum_{j\in T(x)}g_j(x) f_j(x)$. Shared experts, where present, have a separate path. Counting the resident parameters is a different question from counting the selected experts or the dispatch traffic. Removing 64 of 128 routed experts in this example does not halve active expert work if $k$ stays eight, and does not halve the whole artifact's stored bytes. The router is smaller; the expert working set and its placement may change. Batch size, expert load balance, collectives and which kernel launches still occur determine the serving effect.
+Fix a layer. Let $E$ be the number of routed experts, $T(x)$ the top-$k$ selection for input row $x$, $f_j(x)$ the unweighted output of expert $j$, and $g_j(x)$ its router weight when selected. The routed write is $\sum_{j\in T(x)}g_j(x) f_j(x)$. Shared experts, where present, have a separate path.
+
+That gives me the answer to the opening question. At the gather, **the dispatch IDs must differ** once I translate them back to the original numbering. The new expert could happen to return exactly the same numbers as the one it replaced. Even a perfect match at the residual add would leave me unable to reconstruct the route from the sum.
+
+**Paper exercise: will it fit?** Assume two bytes per weight, no padding, and three bias-free expert matrices with the dimensions above. Delete 64 of 128 experts at each of 48 layers. Count the bytes saved in the expert matrices alone. How many expert calls per token per layer did I save if I left $k$ at eight?
 
 ## The saliency denominator
 
@@ -33,6 +41,8 @@ The criterion observes the omitted expert's weighted norm. When pruning promotes
 ![The original MoE block feeds an observer and per-layer score table. Export slices experts and matching router rows. Deployment computes a new top-k over survivors before the residual add.](figures/reap-observer-and-reroute.svg)
 
 *Figure 37.1. Which router does the recorded score describe? Original schematic based on Qwen's dispatch and the pinned REAP observer and exporter. Calibration and deployment do not share selected IDs just because they share some expert weights.*
+
+**Answer: will it fit?** Each expert has $3\times 2{,}048\times768=4{,}718{,}592$ weights. At two bytes each that's 9 MiB. I save $64\times9=576$ MiB per layer, or **27 GiB** across 48 layers. The token still visits eight experts in each layer. I saved **zero expert evaluations** per token. The router itself has fewer rows to score. To predict latency I'd also need the batch shapes, expert placement, load balance, communication and actual kernel launches. To decide whether the model fits, I still need the rest of the weights, the KV cache and the peak workspace on each device.
 
 ### Where the public implementation puts the breakpoint
 
@@ -90,6 +100,12 @@ First compare on identical, teacher-forced token prefixes: previous-state and ro
 
 I rejected a third-party package for a single DGX Spark over concerns about rare failures. It combined **EXL3 at 3.0 bits per weight** with **REAP-K216**: 216 of 256 routed experts survived. It also used a different serving stack. That was a deployment decision, not a controlled pruning experiment. I don't have paired calibration rows, survivor masks, logits or tool and termination results that would let me estimate a failure rate or assign it to pruning rather than quantization or serving.
 
-I'd compare the package with unpruned stock on a larger memory tier, milder quantization with all experts, a smaller native checkpoint or less aggressive pruning that leaves vulnerable layers intact. Recalibration and recovery training each deserve a separate comparison. A compensation vector fitted on the old graph needs to be tested again on the new one. Each option still has to meet the same outcome and reliability requirements.
+I'd compare the package with unpruned stock on a larger memory tier, milder quantization with all experts, a smaller native checkpoint or less aggressive pruning that leaves vulnerable layers intact. Recalibration and [recovery training](../36-post-training/README.md#put-a-watchpoint-on-one-weight) each deserve a separate comparison. Each option still has to meet the same outcome and reliability requirements.
 
-[Contents](../../README.md) · [Previous: Post-training](../36-post-training/README.md) · [Epilogue: When the next token moves a robot](../../EPILOGUE.md)
+Could I put back the missing expert with an activation patch? In the scalar example I can subtract $20/7-5/3=25/21$ from the pruned write and recover the stock value exactly. I know the correction because I ran **both** versions on that input. On the next row, B might never have been selected. The same subtraction could spoil a write that was already right. I'd test a proposed correction on unseen rows, then let the model generate and check the stops again.
+
+That leaves me with a question about the consumer. I've changed the model that produces a value and asked whether the old program can still use it. In the [epilogue](../../EPILOGUE.md) the change is at the other end of the interface. What happens to a recorded sequence of instructions for walking when I replace the controller that reads it?
+
+**At the breakpoint.** Deleting a branch changes the choices available to the router. In [the robot controller](../../EPILOGUE.md), follow that question one step further: which choices remain once a command has moved a joint?
+
+[Previous: Post-training](../36-post-training/README.md) · [Contents](../../README.md)

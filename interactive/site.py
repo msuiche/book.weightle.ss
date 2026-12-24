@@ -13,6 +13,7 @@ from urllib.parse import unquote, urlsplit
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
+from audit_manuscript import SUPPLEMENTS
 from book_revision import revision_label
 from diagram_motion import STYLE, templates
 SHELL = ('index.html', 'favicon.ico', 'reader.css', 'reader.js', 'pages.js', 'markdown.js')
@@ -81,6 +82,8 @@ def main():
         with TemporaryDirectory(dir=HERE) as tmp:
             stage = Path(tmp)/'site'
             for key, path in files.items():
+                if key == 'book/' + path.name and path.name in SUPPLEMENTS:
+                    continue
                 target = stage/key
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if key == 'index.html':
@@ -88,7 +91,13 @@ def main():
                 elif key == 'book/README.md':
                     # The source checkout has build tools; the public book contains only reading material.
                     contents, _, _ = path.read_bytes().partition(b'<!-- publishing instructions -->')
-                    target.write_bytes(contents.rstrip() + b'\n')
+                    # Keep the book's unnumbered guides in the public contents file.
+                    # The publication receiver only accepts the original set of front matter.
+                    with target.open('wb') as out:
+                        out.write(contents.rstrip() + b'\n')
+                        for name in SUPPLEMENTS:
+                            out.write(f'\n<!-- supplement {name} -->\n'.encode())
+                            out.write(files['book/' + name].read_bytes())
                 else:
                     shutil.copyfile(path, target)
             if dest.exists():

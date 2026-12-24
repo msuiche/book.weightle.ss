@@ -35,19 +35,38 @@ of numbers matter. How would we find one in a set of saved rows?
 
 ## What kind of vector is this?
 
-A **vector** is an ordered list of coordinates. Take a second hidden
-row, $h=(3,4,0)$. Its length, or Euclidean **norm**, is
-$\sqrt{3^2+4^2+0^2}=5$. A **unit vector** has length one. The one
-pointing along the first coordinate is $d=(1,0,0)$.
+A **vector** is an ordered list of coordinates. At my breakpoint it's
+a row of numbers. A **direction** tells me which way to move through
+those coordinates. `(1, 0, 0)` and `(2, 0, 0)` point the same way.
+If I add them to a row in separate runs, the second edit moves twice
+as far. I want a way to specify the distance separately.
 
-Our detector can read $x$ with a **dot product**. Multiply the
-corresponding entries and add them:
-$h\cdot d=3\cdot1+4\cdot0+0\cdot0=3$. For a unit direction the result
-is the signed amount along that direction. Multiply the number by $d$
-to recover the component vector $(h\cdot d)d=(3,0,0)$. Reverse the
-direction and the score becomes $-3$, but the component vector stays
-$(3,0,0)$. Subtract it from the live row and the next operation sees
-`(0, 4, 0)`.
+Take $h=(3,4,0)$. I use three short loops:
+
+1. **Dot product.** Multiply matching entries and accumulate. With
+   $d=(1,0,0)$, the score $h\cdot d=3\cdot1+4\cdot0+0\cdot0=3$.
+   The notation $h^\top d$ means the same thing with column vectors.
+2. **Norm.** Dot a vector with itself and take the square root. Its
+   Euclidean length is $\lVert h\rVert_2=\sqrt{9+16+0}=5$. Divide
+   each coordinate by that length to get a **unit vector** along $h$:
+   `(0.6, 0.8, 0)`. The direction $d$ already has length one.
+3. **Orthogonal projection.** For unit $d$, the score is a signed
+   distance along the axis. Multiply it by $d$ to recover the part of
+   $h$ along that axis: $p=(h\cdot d)d=(3,0,0)$. The remainder
+   $h-p=(0,4,0)$ is perpendicular to $d$: their dot product is zero.
+
+I check both `p + remainder == h` and `dot(remainder, d) == 0`,
+allowing for rounding. Reverse $d$ and the score changes sign. So does
+the vector I multiply it by. The projected part stays the same.
+A learned map like `q_proj` in [Chapter 2](../02-residual-stream-and-writers/README.md)
+has no such perpendicular-remainder requirement.
+
+**Try a direction between channels.** Let $a=(3/5,4/5,0)$ and take
+a different row $u=(5,0,0)$. The score $u\cdot a$ is `3`, the projected part
+is `(1.8, 2.4, 0)` and the remainder is `(3.2, −2.4, 0)`. Removing
+a component has put a **negative** value into a channel that was zero.
+Check the remainder: `3.2 × 0.6 − 2.4 × 0.8 = 0`. Clearing one
+array element would have done something quite different.
 
 **Cosine similarity** divides the dot product by both lengths:
 $\cos(h,d)=(h\cdot d)/(\lVert h\rVert_2\lVert d\rVert_2)$.
@@ -64,23 +83,44 @@ all checkpoint weights. A useful detector can combine many channels.
 Before treating a file of numbers as a control, identify what produced
 them and where the engine will use them.
 
-| Object | Producer and consumer | What establishes its use |
+| Role | Operation | Evidence I want |
 |---|---|---|
-| Activation or representation | The forward pass produces a row $h$ for a token at a site. The next operation consumes it. An embedding lookup is another producer of such rows. | Trace the actual tensor. To claim the row represents a property, show what can be read from it or what changes downstream when it is replaced. |
-| Detector or linear probe | A weighted readout computes $w\cdot h+b$, with a bias $b$ setting the score's origin. A classifier can threshold the score; a learned probe fits its weights to predict labels. It need not write to the model. | Test held-out examples against independent labels and simple baselines. Check the threshold at the intended token window and on the deployed population. |
-| Contrast direction | An estimator subtracts two means in the same activation space. It produces a candidate axis, not a fitted decision threshold or an edit. | Record the two populations, pairing, layer, token mask, reduction and unnormalized gap. Test whether the separation survives when the label and a suspected shortcut vary independently. |
-| Additive actuator | A runtime adds a specified displacement to a live row. The vector may come from a contrast, a learned objective, or a donor computation. The strength, hook and applied token rows determine the write. | Compare free outputs against an unchanged run, a control edit, and a prompt that asks for the same thing. Confirm downstream utility independently of the readout. |
-| Conditional control | A policy chooses whether or how strongly to apply an actuator. It may read metadata or an activation; a feedback loop additionally uses readings taken after prior edits to choose future actions. | Test the sensor, policy and actuator separately before testing them together. A false trigger or a valid reading from the wrong token phase can erase the benefit of a good actuator. |
-| In-context task or function vector | Activations from demonstrations summarize some information for an input-to-output mapping. A later forward pass receives that information by replacement or addition. | Check new inputs with answer keys and competing tasks. Beating an uninformative prompt on one task or format does not establish a general task interface. |
-| Learned soft prompt or weight delta | A soft prompt supplies learned continuous input embeddings to a frozen model. A weight delta modifies the model's parameters. Neither is an edit of one residual row. | Compare with a text prompt or base checkpoint, respectively. Match the embedding interface or exact parameter layout as appropriate. |
+| Activation | A lookup or computation produces a row $h$. | Identify the token, site and next reader. |
+| Detector or linear probe | Read $w\cdot h+b$. A learned probe fits weights $w$ and bias $b$ to labels. | Predict independent labels on held-out rows at the intended token boundary. |
+| Contrast direction | Subtract two group means. | Test whether the gap survives changes in wording or token identity. |
+| Actuator | Change a live row, for example by adding a displacement. | Trace the next read and grade generated answers against controls. |
+| Conditional control | A policy decides when or how strongly to edit. | Test the detector, policy and write separately. For feedback, trace how an earlier edit alters a later decision. |
+| Task or function vector from demonstrations | Transfer an activation or sum of head outputs into a new run. | Check answers on new inputs, against competing tasks and ordinary prompting. |
+| Soft prompt or weight delta | Supply learned input embeddings or change checkpoint parameters. | Match positions or parameter layout; compare with text prompting or the original checkpoint. |
 
-The rows in the table are roles, not disjoint types. One contrast can supply the coefficients of a detector and the displacement of an actuator. Fitting a readout to labels does not optimize the result of adding its weights to the state. In [Panickssery et al., *Contrastive Activation Addition*, v4 §3](https://arxiv.org/html/2312.06681v4#S3), the same multiple-choice question is paired with opposed appended answers. Activations at the answer-letter position supply differences; the consumer then adds a scaled vector during generation. The authors distinguish separating *A* from *B* from separating their behavioral labels. A token identity can explain the first result without explaining the second. [Chapter 5](../../part-02-control-geometry/05-contrast-design/README.md#persona-and-trait-vectors) compares that answer-slot design with fitting over full assistant replies.
+One array can play several roles. In [Panickssery et al.,
+*Contrastive Activation Addition*, v4 §3](https://arxiv.org/html/2312.06681v4#S3),
+the authors append opposing answers to the same multiple-choice question,
+take activation differences at the answer letter and add a scaled vector
+during generation. A detector could simply distinguish *A* from *B*.
+[Chapter 5](../../part-02-control-geometry/05-contrast-design/README.md#persona-and-trait-vectors)
+compares that design with fitting over full replies.
 
-**Task and function vectors differ in what gets patched.** In-context learning uses demonstrations in the prompt without changing the weights. [Hendel, Geva and Globerson, v1 §§2–3](https://arxiv.org/html/2310.15916v1#S2) collect the intermediate row at a response delimiter after demonstrations and a dummy query. They replace the delimiter's row in a second run containing a real query but no demonstrations. The patch recovers much, not all, of the ordinary demonstration-prompt accuracy on their 18 single-token-output tasks. This is evidence that one activation can carry useful task information, not proof that the original forward pass always routes that information through one row.
+When I see *task vector* in a paper, I look for the destination of
+the copy:
 
-[Todd et al., v2 §§2–3](https://arxiv.org/html/2310.15213v2#S2) select attention heads using recovery of correct-answer probability in runs with shuffled demonstration labels. They sum those heads' mean task-conditioned outputs expressed in residual coordinates and add the resulting function vector in another context. The paper tests new prompts, including ones without demonstrations. Its main portability table is scoped to queries the model could answer with demonstrations; the appendix also examines the unfiltered set. For GPT-J, adding the vectors for *Last-Copy* and *First-Capitalize* and subtracting *First-Copy* worked much better for *Last-Capitalize* than the corresponding construction did for *Last-English-French*. The vector selects or biases computations the receiving model already performs. It is not executable code, and within-model template transfer, cross-model portability and reliable composition are three different claims.
-
-In [Lester, Al-Rfou and Constant's prompt tuning](https://aclanthology.org/2021.emnlp-main.243/), training optimizes a sequence of input embeddings, not a contrast of intermediate states. The positions are part of the learned prompt. In [Ilharco et al.'s task arithmetic](https://arxiv.org/abs/2212.04089), a *task vector* instead means the fine-tuned checkpoint's weights minus the original weights. It addresses corresponding parameters of a compatible checkpoint. [Chapter 9](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md) follows that kind of write. Identical vector widths or matching task names do not make the objects interchangeable. A GLP direction row describes coordinates for a named activation site; the artifact's metadata and runtime determine the operation on that row. A probe's threshold, an external gate and a learned input prefix are not implied by those coordinates.
+- [Hendel, Geva and Globerson, v1 §§2–3](https://arxiv.org/html/2310.15916v1#S2)
+  copy a response-delimiter activation from a demonstration prompt
+  with a dummy query into a real query without demonstrations. They
+  recover much of the original accuracy on 18 single-token-output tasks.
+  Other routes for the same information remain possible.
+- [Todd et al., v2 §§2–3](https://arxiv.org/html/2310.15213v2#S2)
+  identify heads by recovering correct-answer probability after
+  shuffling demonstration labels. They add a sum of mean head outputs
+  in residual coordinates. Their main transfer table conditions on
+  success with demonstrations; the appendix also examines unfiltered
+  queries. On GPT-J, composing vectors worked better for *Last-Capitalize*
+  than *Last-English-French*. Transfer and composition need separate tests.
+- [Lester, Al-Rfou and Constant](https://aclanthology.org/2021.emnlp-main.243/)
+  train a sequence of input embeddings with the model frozen.
+  [Ilharco et al.](https://arxiv.org/abs/2212.04089) subtract the original
+  checkpoint's weights from the fine-tuned weights. [Chapter 9](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md)
+  follows that parameter-space edit.
 
 ## Estimate a direction before assigning it a meaning
 
@@ -115,7 +155,14 @@ fitted direction picked up $x$ because $x$ and $y$ always moved together
 in the capture. A hundred more rows with that same property would leave
 us with the same problem.
 
-There are two kinds of pooling to document. First choose how tokens form one example row. Then choose whether to keep separate structures at each producer or pool across producers. Per-layer directions $d_\ell$ can follow changing geometry, but their estimates can also wander as the signal weakens. One pooled direction shares an axis across the named sites; pooling raw contrasts lets large-magnitude layers contribute more, whereas averaging unit estimates gives comparable weight to weak and strong layers unless you gate them first. Neither reduction is warranted just because the widths match. If one layer's raw gap is `(4, 0)` and another's is `(0, 4)`, neither site has the diagonal gap a pooled fit would report. Check the pooled direction on each site's held-out rows and keep its pooling rule in the provenance. A physical layer used several times can have different activations on each visit: layer identity does not encode visit identity by itself.
+I record two reductions. First, how did several tokens turn into one
+example row? Second, did I fit a separate direction at each layer or
+pool the layers? Suppose two layers give raw gaps of `(4, 0)` and
+`(0, 1)`. Averaging gives `(2, 0.5)`. Normalize each gap **first** and
+the average is `(0.5, 0.5)`. The weak layer now has equal influence,
+even if its gap came from noise. Neither layer produced the diagonal
+on its own. Test a shared axis on held-out examples at each site.
+If the same layer runs several times, keep the visit number too.
 
 ## Two operations that fit the same field
 
@@ -125,15 +172,51 @@ $$ h'=h-\alpha(h^\top d)d. $$
 
 The first operation writes a constant displacement. The second reads a component of the input before deciding what to write. For $h=(3,4)$ and $d=(1,0)$ at $\alpha=1$, addition returns `(4, 4)` and projection returns `(0, 4)`. Supply $h=(-3,4)$ instead: addition moves by the same `+1`; projection moves by `+3`. A row already orthogonal to $d$ is untouched by projection but still changes under addition. These three inputs distinguish the operations without inspecting the implementation.
 
-In symmetric projection, the component along $d$ is multiplied by $1-\alpha$. Full removal at 1 is idempotent in exact arithmetic; 2 reflects across the perpendicular hyperplane; other coefficients above 1 reverse that component with a different magnitude. Replacing $d$ by $-d$ leaves the symmetric update unchanged. Replacing it by $s d$ without changing the equation multiplies the displacement by $s^2$. A general orthogonal projection onto a nonzero vector uses $(h^\top d)d/(d^\top d)$. Storing a unit row and a separate coefficient makes the wire format and the runtime's coefficient agree. For example, passing `(2, 0)` off as a unit direction would turn intended removal at 1 into a multiplication by `−3` along that coordinate.
+I can predict the score after the write without recomputing the whole
+row. Dot both sides with $d$. Since $d^\top d=1$, addition increases
+the score by $\alpha$; symmetric projection subtraction multiplies
+it by $1-\alpha$. At strength `1` the score becomes zero. Repeating
+the removal does nothing in exact arithmetic. At `2` the score changes
+sign with the same magnitude: a reflection.
+
+If I use a nonzero axis $v$ of arbitrary length, the projected part is
+$(h^\top v)v/(v^\top v)$. The denominator compensates for using $v$
+twice. Omit it and doubling the axis quadruples the displacement.
+Passing `(2, 0)` off as a unit direction turns intended removal at
+strength `1` into multiplication by `−3` along that coordinate.
+
+**Field lab · A direction with a sign.** Use the [paired label rows](../../LAB.md#contrast)
+to write down two predictions. Reverse the direction: what changes in
+the signed reading? What changes in an ordinary projection? Check the
+two appearances of the direction in the subtraction before you answer.
+Keep the predictions for Chapter 8, where strength can exceed one.
 
 ## Rank and displacement
 
-For $k$ directions, let $U\in\mathbb{R}^{H\times k}$ have unit, mutually orthogonal columns $d_j$, and let $A$ be the diagonal matrix of strengths $\alpha_j$. Then $U^\top U=I_k$ and
+How many independent directions can the edit reach? That's its
+**rank** when all the selected strengths are nonzero. Start with
+`(3, 4, 12)`. Remove the first coordinate and I get `(0, 4, 12)`.
+Remove the second as well and I get `(0, 0, 12)`. Repeating the first
+removal twice could never have reached that row.
+
+For $k$ mutually perpendicular unit directions $d_j$, I can do the
+same thing in a loop: read each score from $h$, scale it by its
+strength $\alpha_j$, multiply by its direction and subtract the
+accumulated update. Put the directions in the columns of $U$ and
+their strengths on the diagonal of $A$. The dot products of every
+pair of columns form the identity matrix, $U^\top U=I_k$. The matrix
+expression and the loop give the same result:
 
 $$ h'=h-UAU^\top h=h-\sum_{j=0}^{k-1}\alpha_j(h^\top d_j)d_j. $$
 
-Rank counts basis vectors, not how many layers the file covers. With equal strengths of 1, only the span matters: an orthogonal change of basis within the span leaves $UU^\top$ unchanged. With different strengths, the choice of basis matters. For $(3,4,12)$, remove along the first two coordinate axes and retain $(0,0,12)$. Two copies of the first axis do not describe rank two. Two different but nonorthogonal unit axes also do not make this formula an orthogonal projector: the simultaneous sum can overcount and sequential removal can put back a component removed by the preceding axis. In two dimensions, subtracting `(1,0)`'s component from `(1,1)` first leaves `(0,1)`; removing along `(1,1)/√2` next gives `(-1/2, 1/2)`, reintroducing a horizontal component. The GLP producer orthogonalizes the basis; the reader checks it instead of repairing it.
+With all strengths `1`, rotating the perpendicular axes within the
+same span leaves $UU^\top$ unchanged. With unequal strengths the
+choice of axes matters. And if the axes aren't perpendicular, adding
+their projections can double-count a component. Trying to fix this
+by making the edits in sequence can restore a value I just removed.
+Start at `(1, 1)` and remove along `(1, 0)` to reach `(0, 1)`.
+Removing along `(1, 1)/√2` now leaves `(−1/2, 1/2)`. The first
+coordinate is back.
 
 For nonzero $h$, the relative dose on that row is
 
@@ -152,21 +235,28 @@ A token's persistent wide state can be written as $X\in\mathbb{R}^{S\times H}$: 
 
 One reader supplied the contrast. In the [published adapter](https://github.com/msuiche/weightless/blob/0a86fcf9b29484c726f3b4eea37422cce65ca645/sdk/examples/nemochonk/read_project_patch.py), **each** eligible reader forms its own weighted combination after the write, projects that value and then normalizes it. A shortcut can use different gates despite sharing the stored streams. The adapter subtracts one basis component at a time from a working row. For symmetric projection on orthonormal axes this agrees with the simultaneous sum above in exact arithmetic: subtracting along one axis doesn't change the score on the others. That argument need not hold with separate read vectors. The final read is keyed by block 39, beyond the released file's active span; reaching that hook is not evidence of a nonzero update.
 
-The [GLP v4 specification](https://github.com/msuiche/weightless/blob/db4e20c4073775870a24a42c6202f1b16b2a8a17/docs/spec/GLP.md#half-space-clamping-spec_version-4) distinguishes `single` (stream zero), `mean` (pool then broadcast the edit), `per_stream` (compute a separate edit per copy) and `concat` (flatten stream-major and edit one wide row). A model-specific learned read has its own consumer contract, not an implicit alias for any of those reductions. Consider two scalar coordinates `3` and `−1` along the same axis in two streams. Full removal from their mean subtracts `1` from each and leaves `(2, −2)`. Full independent removal leaves `(0, 0)`. Both means are zero; only one edit leaves the difference unchanged. If a later reader weights the copies unequally, the two results can diverge.
-
-Version 4 also distinguishes a symmetric read from clamping the coefficient at zero, and permits separate read vectors and write directions. For the simplest clamp, a token with negative $h^\top d$ is untouched, unlike the symmetric case; flipping the sign of $d$ switches which half-space is touched. With an oblique read, a separate vector measures the coefficient, and the stored direction says where to write. An older reader that silently substitutes symmetric projection has changed the program. Neither the unit-vector arithmetic above nor the learned-read name guarantees support for these fields.
+For a smaller example, take scores `3` and `−1` along one axis in
+two streams. Remove their mean by subtracting `1` from each: the
+result is `(2, −2)`. Remove each score independently and the result
+is `(0, 0)`. Both means are zero. A reader that uses only the first
+stream sees `2` in one run and `0` in the other.
 
 ## Follow the index through two tables
 
-GGUF version 3 describes the container; `glp.spec_version` describes the interpretation. A simple GLP direction row is a one-dimensional F32 tensor named `direction.N`. At rank $k$, that name is direction zero of producer `N`; `direction.N.1` through `direction.N.(k−1)` carry the remaining directions. For example, rank three at producer 3 uses `direction.3`, `direction.3.1`, `direction.3.2`. The last suffix is a basis index, not a visit, token, stream or layer. Under the ordinary post-layer contract, `direction.3` acts at the output of zero-based layer 3. The version-3 fold contract still keys by the FFN producer: row `N` applies where that FFN write folds, commonly on entry to `N+1`, or at the final flush. `direction.0` is permitted by the specification only at `residual_stream_post_layer`, is producer-gated, and must be rejected by a reader that cannot apply it. Storage capacity for layer zero is not evidence that a direction fitted there is valid.
+If a saved direction misses its target, I follow the [loader](https://github.com/msuiche/llama-wasm-glp/blob/97e0b4978c8f7572a407fc29ba22456616ff7d36/common/common.cpp)
+and [adapter](https://github.com/msuiche/llama-wasm-glp/blob/97e0b4978c8f7572a407fc29ba22456616ff7d36/src/llama-adapter.cpp)
+to the first changed row. A [reported single-row test](https://github.com/msuiche/weightless/blob/db4e20c4073775870a24a42c6202f1b16b2a8a17/docs/spec/GLP.md#the-layer-mapping-stated-flatly-because-we-got-it-wrong)
+found that `direction.3` changed graph layer 3 even though storage
+began counting at a different offset. At the post-layer site, a
+reader unable to apply layer zero must reject it. The [sparse-coverage
+review](https://github.com/msuiche/llama-wasm-glp/pull/2) raised a possible
+duplicate write from that slot; it didn't measure one.
 
-**Reported differential test.** Follow `direction.N` through the llama.cpp [loader](https://github.com/msuiche/llama-wasm-glp/blob/97e0b4978c8f7572a407fc29ba22456616ff7d36/common/common.cpp) and [adapter](https://github.com/msuiche/llama-wasm-glp/blob/97e0b4978c8f7572a407fc29ba22456616ff7d36/src/llama-adapter.cpp) for $N\geq1$. The loader stores the row at scalar offset `(N−1)*n_embd`. The adapter fills `tensors[il]` from `(il−1)*n_embd` and uses that tensor at graph layer `il`. For width 8, `direction.3` starts at offset 16, and the copy into graph layer 3 reads offset 16. The first subtraction avoids reserving a payload slot for zero in the legacy layout. It does not relabel the graph layer.
-
-The [GLP specification reports the experiment](https://github.com/msuiche/weightless/blob/db4e20c4073775870a24a42c6202f1b16b2a8a17/docs/spec/GLP.md#the-layer-mapping-stated-flatly-because-we-got-it-wrong): put one nonzero row at `direction.3` and enable one layer at a time. Layer 3 responded and the others did not. An earlier producer added one to every ID and its paired vLLM loader subtracted one; that round trip worked. Importing the exported file with the other mapping would shift every row one layer late. Similar neighboring directions can leave output coherent after a shift. To catch it, choose an input with a nonzero component along the test direction, trace the first changed tensor against an unarmed run, and check that zero strength takes the engine's stock path. An orthogonal input could make a misplaced hook look correct.
-
-Test sparse coverage separately. The [WASM layer-zero reader review](https://github.com/msuiche/llama-wasm-glp/pull/2) identified a possible second copy of the trailing layer-zero data into the first slot past the file's highest numbered layer. Imagine a 28-layer model and a file with rows 0 through 14. The legacy loop could mistake the appended `direction.0` for layer 15's direction. With rows 0 through 27, that extra slot falls beyond the model. This is a prediction from the copy bounds, not a measured sparse run. Load just one nonzero direction for layer 0 and check that layer 1 gets no direction of its own, even though it receives a changed input.
-
-Check loader and apply support separately. Legacy additive control-vector files have no `glp.mode`; the spec interprets absence as add, and a reader must never fall back to add on an unknown mode. An additive-only legacy implementation can parse the same names and ignore the project metadata. The [checked Rust reader](https://github.com/msuiche/weightless/blob/e6631e3c1fe5cccbb294fb0d43947ad54534f145/weightless-glp-rs/src/lib.rs) validates projective v1–v3 files for its supported hooks and rejects v4. The [Python SDK](https://github.com/msuiche/weightless/blob/4d3ff2216c83cd5fb1aece33a50ed742fcb1417c/sdk/python/weightless-glp/README.md) can tell you that producer 38 in a 40-layer fold maps to the start of layer 39. It doesn't install the fold or the paired writer. A narrower rank-one reader can reject `direction.0` yet accept a higher version number without implementing its semantics. Check `hook_point`, width and stream convention, rank and strengths, and `derived_at` when it differs from the apply site. Then test the operation on the actual consumer.
+[Chapter 33](../../part-06-formats-integration-runbooks/33-glp-file-format/README.md)
+traces both tables, deferred writes and the [GLP format's stream and clamp rules](https://github.com/msuiche/weightless/blob/db4e20c4073775870a24a42c6202f1b16b2a8a17/docs/spec/GLP.md#half-space-clamping-spec_version-4).
+Check the actual reader's scope: the [Rust reader](https://github.com/msuiche/weightless/blob/e6631e3c1fe5cccbb294fb0d43947ad54534f145/weightless-glp-rs/src/lib.rs)
+rejects v4; the [Python helper](https://github.com/msuiche/weightless/blob/4d3ff2216c83cd5fb1aece33a50ed742fcb1417c/sdk/python/weightless-glp/README.md)
+can locate a fold without installing it.
 
 ## Make the detector and the model disagree
 
@@ -195,16 +285,12 @@ direction removes `(2, 2, 0)`. The model loses its preference for
 coordinates. The two single-coordinate replacements tell us which
 one mattered. A tie leaves the choice to the decoder’s tie rule.
 
-**Try the reverse.** Restore $y$ after the second patch. The four-point
-lead should return. Next try removing the fitted component from
-`(2, −2, 4)`. Its dot product with the fitted direction is zero,
-so nothing moves even though the detector and the model disagree.
-
-[Run the two-token head](code/probe_vs_output.py) from the book root:
-
-```sh
-python3 -I part-01-foundations/04-direction-as-object/code/probe_vs_output.py
-```
+**Check the mechanism.** Restore $y$ after the second patch. The
+four-point lead returns. Next add `10` to $z$ alone. Both logits
+rise by `10` and the margin stays fixed. I would miss this distinction
+if I logged only the `yes` score. For this head I can prove the result
+for every input: $(z+y)-(z-y)=2y$. The patches check that the live
+calculation obeys the formula at the breakpoint.
 
 At layer 20 the next instruction is rarely an output head. Other
 layers can amplify the change, cancel it or recover the same information
@@ -220,5 +306,48 @@ substitute a value from another run. Even a successful patch can
 create a state the model rarely visits on its own. [Chapter 5](../../part-02-control-geometry/05-contrast-design/README.md)
 shows how the choice of examples can make a detector look convincing
 for the wrong reason.
+
+### Challenges
+
+**Paper.** Start from `(4, −2, 7)`. Predict the detector label and
+the `yes` minus `no` margin. Remove the component along the fitted
+axis `(4, 4, 0)`, accounting for its length. Does that removal move
+the margin toward a tie? Does it change the detector label?
+
+**CPU.** With Python 3.10 or later, [run the two-token head](code/probe_vs_output.py)
+from the book root. Then find a donor for which copying **only**
+$x$ into `(2, 2, 4)` makes full removal of the fitted axis leave the
+patched row unchanged. Predict both labels before running the code.
+Replace `donor` below with your own choice and repeat.
+
+```sh
+python3 -I part-01-foundations/04-direction-as-object/code/probe_vs_output.py
+```
+
+```python
+from runpy import run_path
+
+m = run_path("part-01-foundations/04-direction-as-object/code/probe_vs_output.py")
+donor = (0, 0, 0)
+row = m["patch"]((2, 2, 4), donor, 0)
+after = m["remove"](row, (4, 4, 0))
+print(row, after, m["observe"](row), m["observe"](after))
+```
+
+### Answers
+
+**Paper.** The detector says `yes`; the margin is `−4`. The dot
+product with the raw axis is `8` and the squared axis length is `32`.
+Subtract `(8/32) × (4, 4, 0) = (1, 1, 0)`. On `(3, −3, 7)` the
+detector still says `yes` and the margin is `−6`. Removing the fitted
+component strengthened the model's preference for `no`.
+
+**CPU.** The patched row is `(x, 2, 4)`. An unchanged row requires
+`4x + 8 = 0`. Any donor starting with `−2` works. The detector
+says `no`, the head scores `6, 2` and the model chooses `yes`.
+This disagreement survives complete removal because the edited row
+was already perpendicular to the fitted direction.
+
+**At the breakpoint.** A prediction can change while the answer stays fixed. Before fitting another axis, [look for the shortcut](../../part-02-control-geometry/05-contrast-design/README.md) the first one could have learned.
 
 [Chapter 2: Residual writers](../02-residual-stream-and-writers/README.md) · [Chapter 7: Hook sites](../../part-02-control-geometry/07-hook-sites/README.md) · [Chapter 9: Weight edits](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md) · [Contents](../../README.md)
