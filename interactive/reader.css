@@ -614,6 +614,16 @@ svg.symbols,
   height: 100%;
   pointer-events: none;
 }
+/* Center in the space between the printed edition badge and the top plane. */
+.front .revision {
+  position: absolute;
+  inset: 34.55% 0 auto;
+  transform: translateY(-50%);
+  color: #3c5952;
+  font: 400 clamp(9px, calc(var(--jacket) * .019), 16px) / 1 Jet, monospace;
+  text-align: center;
+  pointer-events: none;
+}
 .jacket::after {
   content: '';
   position: absolute;

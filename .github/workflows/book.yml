@@ -20,6 +20,8 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" > "$RUNNER_TEMP/source.tar.gz"
           tar -xzf "$RUNNER_TEMP/source.tar.gz" --strip-components=1
+          committed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.committer.date)
+          echo "BOOK_REVISION=$GITHUB_SHA $committed" >> "$GITHUB_ENV"
       - name: Check the manuscript and build both static editions
         run: |
           if ! command -v pandoc >/dev/null; then
