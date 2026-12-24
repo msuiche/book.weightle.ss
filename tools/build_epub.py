@@ -15,6 +15,7 @@ from PIL import Image
 
 from audit_manuscript import ROOT, walk
 from book_revision import revision_label
+from book_rights import COPYRIGHT, EXCLUSIONS, LICENSE, LICENSE_URL
 from manuscript import node, number_blocks, plain, read, reading_order
 
 TITLE = 'Model Internals'
@@ -213,7 +214,12 @@ def assemble(work, revision):
              para('edition', string('First Edition')), para('version', string(revision)),
              para('byline', image('feather.png', ''), string(' Matt Suiche')),
              para('credit', string('Foreword by Dark Jensen')),
-             para('companion', link(companion, 'Download the companion files for this revision'))]
+             para('companion', link(companion, 'Download the companion files for this revision')),
+             heading('copyright-page', 'Copyright and license', 'copyright-page'),
+             node('Para', [node('Strong', [string(COPYRIGHT)])]),
+             node('Para', [string(LICENSE)]),
+             node('Para', [string(EXCLUSIONS)]),
+             node('Para', [link(LICENSE_URL, LICENSE_URL)])]
     # Put the short, visible contents after the foreword. Reader navigation also
     # exposes each numbered section and is independent of the current font size.
     at = next(i for i, b in enumerate(chapters) if b['t'] == 'Header' and b['c'][1][0] == 'book-preface')
@@ -228,6 +234,7 @@ def main():
     revision = revision_label()
     metadata = {'title': [{'type': 'main', 'text': TITLE}, {'type': 'subtitle', 'text': SUBTITLE}],
                 'author': 'Matt Suiche', 'lang': 'en',
+                'rights': ' '.join((COPYRIGHT + '.', LICENSE, EXCLUSIONS, LICENSE_URL)),
                 'contributor': [{'text': 'Dark Jensen', 'role': 'aui'}],
                 'identifier': SITE + 'read.html#' + revision.split()[0], 'date': revision.split()[-1],
                 'subject': ['Language models', 'Reverse engineering', 'Activation-space programming']}

@@ -33,6 +33,7 @@ from reportlab.platypus import Paragraph
 
 from examples import exercise_archive
 from book_revision import revision_label
+from book_rights import COPYRIGHT, EXCLUSIONS, LICENSE, LICENSE_URL
 
 ROOT = Path(__file__).resolve().parents[1]
 AS_OF = date(2026, 12, 22)
@@ -210,9 +211,20 @@ def _title_page(c, revision=None):
 def front_matter(file, revision):
     c = canvas(str(file), (612, 792), 'Opening pages')
     _title_page(c, revision)
-    text(c, 72, 625, TITLE, 'Bold', 23, INK)
-    text(c, 72, 585, 'Matt Suiche', 'Text', 14, INK)
-    text(c, 72, 545, STAMP, 'Mono', 11, BLUE)
+    text(c, 72, 684, TITLE, 'Bold', 23, INK)
+    text(c, 72, 657, STAMP, 'Mono', 11, BLUE)
+    text(c, 72, 610, COPYRIGHT, 'Bold', 14, INK)
+    style = ParagraphStyle('License', fontName='Book', fontSize=12, leading=16,
+                           textColor=HexColor(INK), splitLongWords=False)
+    y = 594
+    for paragraph in (LICENSE, EXCLUSIONS):
+        notice = Paragraph(escape(paragraph), style)
+        _, height = notice.wrap(468, 100)
+        y -= height
+        notice.drawOn(c, 72, y)
+        y -= 8
+    text(c, 72, y - 9, LICENSE_URL, 'Mono', 10, BLUE)
+    c.linkURL(LICENSE_URL, (72, y - 13, 72 + pdfmetrics.stringWidth(LICENSE_URL, 'Mono', 10), y + 2))
     version = revision.split()[0]
     companion = f'book.weightle.ss/read.html#{version}'
     text(c, 72, 435, 'Companion files', 'Bold', 17, INK)

@@ -88,6 +88,8 @@ The Inkling diagram shows the current partial after attention. In the two
 loop diagrams, pass-end normalization lies on the repeat path. Only the
 Ouro reference model reads the exit gate.
 
-This book grants no separate license to redistribute the artwork.
+Matt Suiche’s original text and illustrations are available under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+This license excludes Dark Jensen’s foreword and third-party material.
 
 [Contents](README.md) · [Bibliography](BIBLIOGRAPHY.md)
