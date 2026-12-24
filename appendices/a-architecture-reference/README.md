@@ -6,7 +6,9 @@ not every model sold under the same family name. The package names in
 [A.5](#a5-checkpoint-storage-by-package) link to the exact configurations
 used for the counts. They identify the weights being described, not necessarily
 the revision loaded in a historical experiment. For the tensor that actually
-reaches a consumer, use [A.6](#a6-model-hook-points).
+reaches a consumer, use [A.6](#a6-model-hook-points). For the cost of
+keeping token history and the lengths actually tested, see
+[A.7](#a7-kv-cache-and-context-limits).
 
 **How to read the counts.** `L / V` is the number of physical text blocks and
 the number of visits in the stated target schedule for one token row. This
@@ -27,6 +29,7 @@ field; it does not mean the component is absent.
 | [DeepSeek V4.1-Flash 0909 / 1017 / 1214](../../part-03-model-families/10-deepseek-v4-v41/README.md) | Each 40 / 40; mHC `4 × 5,120`, with Engram at 1 and 14. Publisher describes a 20+20 causal encoder–decoder (CED); old-wheel text loop visits all 40. | 64 Q heads, one 512-wide shared KV; 128-token window. Ratios `0`, `2`, `1` over 0–1, 2–19, 20–39. `1` does not bypass sparse selection. Old wheel reuses KV and top-512 selections across different sets of blocks. | Same partial RoPE/YaRN fields as 0731. Later optimized CED cache/replay policy is a separate serving implementation. |
 | [Qwen2.5-1.5B-Instruct](../../part-03-model-families/11-qwen/README.md#the-browser-demo-changed-models) | 28 / 28; `1 × 1,536`. | Full grouped-query attention (GQA), 12 Q / 2 KV, head width 128. Window disabled at this pin. | RoPE theta 1,000,000; position field 32,768. |
 | [Qwen3-1.7B / Qwen3-4B](../../part-03-model-families/11-qwen/README.md) | 28 / 28 at `1 × 2,048`; 36 / 36 at `1 × 2,560`, respectively. | Full GQA; respectively 16/8 and 32/8 Q/KV, head width 128. | RoPE theta 1,000,000; position field 40,960 for both. |
+| [Qwen3-30B-A3B](../../part-07-post-training-compression/37-reap-moe-compression/README.md#break-at-the-router-then-follow-the-scatter) (unpruned) | 48 / 48; `1 × 2,048`. Both skips complete at the Transformers layer return. | Full GQA, 32 Q / 4 KV at 128. Sliding window disabled. | RoPE theta 1,000,000; position field 40,960, no scaling at this pin. |
 | [Qwen3.6-35B-A3B](../../part-02-control-geometry/05-contrast-design/README.md#move-the-breakpoint-not-just-the-classifier) (comparison lane) | 40 / 40; `1 × 2,048`, without multi-stream HC. | 30 Gated DeltaNet (GDN) / 10 full GQA, 16/2 Q/KV and width 256 on full blocks. | Interleaved multimodal RoPE, theta 10,000,000 and rotary fraction 0.25 on attention. |
 | [Qwen3.8-27B](../../part-03-model-families/11-qwen/README.md#qwen38-27b-two-kinds-of-temporal-memory-one-residual) | 64 / 64; `1 × 5,120`. Transformers returns completed row; cited vLLM loop carries a pending update and base. | 48 GDN / 16 full GQA; 24/4 Q/KV, head width 256 on full blocks. | Interleaved multimodal RoPE, theta 10,000,000 and rotary fraction 0.25 on attention. |
 | [Qwen3.8-Flash-Next](../../part-03-model-families/11-qwen/README.md#flash-next-the-mlp-write-travels-with-its-gates) | 48 / 48; HC `4 × 2,560` (10,240 channels). Archived vLLM defers the gated combine. N-gram per-layer embedding (PLE) at block 1. | 36 GDN / 12 Qwen Sparse Attention (QSA); 24/2 Q/KV at width 256, sparse budget 2,048. | Same interleaved partial RoPE fields as 27B on attention. |
@@ -139,6 +142,7 @@ estimate.
 | DeepSeek 0731 / Vision-Exp | 6 of 256 + 1 shared, expert width 2,048; hash IDs at 0–2. V4-Flash family report: 284B backbone / 13B active; no separate Vision-Exp total verified. | 0731 config declares one next-token prediction layer and also has DSpark settings; Vision-Exp declares three draft layers and a 32-layer vision encoder plus aligner. Configuring a drafter does not establish that a run used it. |
 | DeepSeek V4.1 0909 / 1017 / 1214 | 6 of 384 + 1 shared, expert width 2,304; 552B backbone, 8B prefill / 16B decode active in publisher's CED accounting; 196B Engram parameters reported separately. | 32-layer vision tower and three-layer DSpark; draft selector 3 of 128. Old-wheel and later CED traces are not interchangeable. |
 | Qwen2.5-1.5B / Qwen3-1.7B / Qwen3-4B | Dense FFNs, widths 8,960 / 6,144 / 9,728; tied embeddings. | Text-only architecture; no native MTP in these pins. The browser ONNX and GGUF packages are not the upstream checkpoints. |
+| Qwen3-30B-A3B | All 48 blocks route 8 of 128, width 768, no shared expert. Top-eight weights renormalized. [Qwen reports 30.5B / 3.3B](https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/ad44e777bcd18fa416d9da3bd8f70d33ebb85d39/README.md#model-overview) before pruning. | Text only, untied embeddings, no native MTP. In Chapter 37's 50% pruning example the router still picks eight, now from 64 survivors. |
 | Qwen3.6-35B-A3B / Qwen3.8-27B | 3.6: 8 of 256 + a shared FFN, publisher 35B / 3B. 3.8: dense FFN width 17,408, 27B-class. | Each has a 27-block vision tower and one native MTP layer. |
 | Flash-Next / Qwen4 | Flash-Next: 10 of 512 + a shared FFN, width 640; publisher 125B / 6B, plus 51B n-gram and 4B MTP. Qwen4: 8 of 256 + a shared FFN, width 512; publisher 35B / 3B, plus 20B n-gram and 2B MTP. | Each has 27 vision blocks and one separate MTP block. Flash-Next's delayed carry is not a Qwen4 runtime certificate. |
 | GLM flagship / Flash | Flagship: 3 dense + 75 routed, 8 of 256 + 1 shared; native Hub inventory about 753.33B stored elements, active count not documented in audited evidence. Flash: 3 dense + 42 routed, 8 of 288 + 1 shared; publisher 320B / 18B. Both routed widths 2,048. | Both declare one native prediction layer. Flash adds a 24-block vision tower and was also studied with a **separate** DFlash-2 drafter. |
@@ -187,6 +191,7 @@ shard counts and sizes follow the order of the linked packages.
 | DeepSeek [0731](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731/blob/7872f01b1d1fe23eabc4c98b48bffcef5a386062/config.json); [Vision-Exp](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-Vision-Exp/blob/6821d6ad3681a4b137b066b76094fa82ebd0a380/config.json) native | Mixed FP8 and packed FP4 experts. The Vision-Exp NVFP4 transcode is a different package. | 48; 166.89 / 48; 167.82 |
 | DeepSeek V4.1 [0909](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/fb2764a5cf321eaa5070ca8f9e892818f477c16d/config.json); [1017](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/blob/1bae0e1088993b9b82de08f59de5be5a34e42170/config.json); [1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/1589ebaad349c28fa53ee02584ff0b48c1728522/config.json) | Native mixed FP8 (including Engram tables) and packed FP4; the September NVFP4 conversion is separate. | 48; 510.30 each |
 | [Qwen2.5-1.5B](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/blob/989aa7980e4cf806f80c7fef2b1adb7bc71aa306/config.json); [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B/blob/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/config.json); [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json) | BF16 upstream weights; not the Qwen2.5 ONNX q4f16 nor Qwen3 browser Q4_K_M GGUF. | 1; 3.09 / 2; 4.06 / 3; 8.04 |
+| [Qwen3-30B-A3B](https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/ad44e777bcd18fa416d9da3bd8f70d33ebb85d39/config.json) | Unpruned BF16, [61,066,575,648 B](https://huggingface.co/api/models/Qwen/Qwen3-30B-A3B/revision/ad44e777bcd18fa416d9da3bd8f70d33ebb85d39?blobs=true). [REAP Table A5](https://arxiv.org/html/2510.13999v3#A5.T5) gives approximate relative sizes for its comparisons. | 16; 61.07 |
 | [Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B/blob/995ad96eacd98c81ed38be0c5b274b04031597b0/config.json); [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B/blob/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/config.json); [Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next/blob/812d96e10a0dd82b69d749e68693698cf6c36daa/config.json); [Qwen4](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/c93e56b88723044caa5fb44d752795e41f7a0cc8/config.json) | BF16 upstream pins; separately reported Flash-Next NVFP4 and Qwen4 FP8 experiments are not these packages. | 26; 71.90 / 18; 55.56 / 131; 360.00 / 33; 113.65 |
 | GLM [flagship native](https://huggingface.co/zai-org/GLM-5.3/blob/ba32f8c19c8738e2c57c71798c601d477a7bf844/config.json); [RadixArk conversion](https://huggingface.co/RadixArk/GLM-5.3-NVFP4/blob/363e8f086905afd83db356a620f9aa401c23800a/config.json) | FP8 native; mixed NVFP4 conversion. | 141; 755.63 / 47; 464.82 |
 | GLM [Flash native](https://huggingface.co/zai-org/GLM-5.3-Flash/blob/3f1971b7b5f7a528c9c4ef6212c8785298a8c24a/config.json); [RedHatAI conversion](https://huggingface.co/RedHatAI/GLM-5.3-Flash-NVFP4/blob/ac712b253f1a29b19eac05202a9f387550644f26/config.json) | FP8 native; mixed NVFP4 at a different revision from the [August DFlash-2 run](https://huggingface.co/RedHatAI/GLM-5.3-Flash-NVFP4/blob/36c184c6cda000a481711306df5adde42f63321a/config.json). EXL3 is another package. | 62; 328.34 / 11; 197.84 |
@@ -268,7 +273,13 @@ compare tensors or certify non-text execution.
 | [Inkling Small NVFP4](../../part-03-model-families/14-inkling-hy4/README.md#sliding-windows-short-convolution-and-the-deferred-write) | Completed 4,096-wide row after reduction, short convolution and deferred MLP add, before the next attention norm. | September vLLM capture checked 42 blocks. The Spark bring-up is a separate engineering lane. |
 | [Inkling 2 Mini](../../part-03-model-families/14-inkling-hy4/README.md#inkling-2-mini-a-repeated-middle-and-the-tool-boundary) | Transformers captures and edits the returned block partial by visit. A separate vLLM staging patch edits the current stack entry **before** the visit. | 24 physical blocks, 48 visits. Cache-off prefill confirms the count, not cached decode or equivalence of pre-visit and post-layer edits. |
 | [Inkling 2 Mini: December honesty panel](../../part-03-model-families/15-looped-transformers/README.md#when-better-detection-fails-to-improve-the-outcome) | vLLM updates the final prompt row at the end of execution 32 and refreshes its prepared input for the next visit. | One B200, one sequence at a time. The repeated disabled control checks replay in that worker, not uninstrumented parity or concurrent serving. |
-| [Inkling 2 Small](../../part-03-model-families/14-inkling-hy4/README.md#inkling-2-small) | The normalized 4,608-wide read entering the MLP after the attention write; neither the decoder return nor the MTP state. | 48 single visits. Exact-file evidence covers the tested vLLM lane; high-reasoning stopping failures limit transfer. |
+| [Inkling 2 Small](../../part-03-model-families/14-inkling-hy4/README.md#inkling-2-small) | The normalized 4,608-wide read entering the MLP after the attention write. All 48 physical layers (0–47) ran once and were captured. | 47 eligible layers (1–47) passed and were exported. The vLLM run with that file still had stopping failures at high reasoning effort. |
+
+**Where did layer 0 go?** The December 21 capture has shape `[48, 4608]`.
+For `attn_res_mlp_input`, the Captain Vector writer rejects `direction.0`.
+Its opt-in exception applies only to a post-layer residual. The derivation
+therefore tested `range(1, 48)`. Layer 0 has no test result. The five draft
+layers and the final read at tap ID 48 are separate from these 48 visits.
 
 ### Other residual, recurrent and repeated-width models
 
@@ -279,8 +290,10 @@ compare tensors or certify non-text execution.
 | [Tencent Hy4-preview-FP8](../../part-03-model-families/18-hy4/README.md) | The FFN scatter-add completes the four streams; the post-layer operation edits each stream. The trained attention-writer adapter is separate and edits before the attention add. | Prefill captures and a single-stage serving lane for the residual. The trained adapter's tensor-parallel parity and the combined intervention were not established. |
 | [Kimi K3](../../part-03-model-families/19-kimi-k3/README.md#the-row-a-stage-actually-sends) | Capture reconstructs pending FFN write plus `prefix_sum`, not plus depth-block history. Write-back preserves the prefix; stages also transfer history for subsequent reads. | Two-stage text prefill evidence spans blocks 0–92. The final logits follow a learned history read and norm; no draft trace. |
 | [Nemotron-3.5-Lightning](../../part-03-model-families/20-nemotron/README.md#fused-add-and-norm-and-residual-write-back) | Mamba, attention and MoE blocks return split writer/base state. Edit the pending slot so the first succeeding add-and-norm reconstructs the desired row. | Prefill covers 52 base blocks. Mamba recurrence and attention KV are separate state; MTP was not enabled in the intervention study. |
-| [NemoChonk Nano: learned-read artifact](../../part-03-model-families/21-nemochonk/README.md#212-trace-mixer-and-shortcut-reads-before-normalization) | Capture reconstructs the successor's main read from three streams. The adapter edits selected prepared successor mixer and shortcut reads **before** RMSNorm, without overwriting the persistent streams. | Captured main read and edited reader list differ. The last-read code can exist without an active final row in the artifact. |
-| [NemoChonk Nano: comparison adapter](../../part-03-model-families/21-nemochonk/README.md#213-quantized-consumers-coverage-and-the-limits-of-a-package-comparison) | Edits the learned read **after** RMSNorm. Direct input reads and post-write reads have different producer IDs. | The GPU comparison tested complete packages. No controlled result isolates norm order, reader coverage or quantized-consumer handling. |
+| [NemoChonk Nano: December 18 concatenation](../../part-02-control-geometry/06-what-probe-can-prove/README.md#screen-the-rows-before-fitting-the-direction) | After the block's final write, capture and edit the three stored streams as **one 9,216-wide row** in stream order. The next learned reads consume the changed state. | 320 aligned captures across 40 blocks. The larger contrast cleared the separation test at every block with either pooling. No concatenated candidate passed the behavioral test. |
+| [NemoChonk Nano: December 18 weighted read](../../part-02-control-geometry/06-what-probe-can-prove/README.md#geometry-passed-behavior-failed) | Fit on a learned weighted read averaged over prompt positions. Apply the edit **to each stream**. | Separate rejected comparison, 22/32 substantive answers. The concatenation's separation ratios do not apply. |
+| [NemoChonk Nano: learned-read artifact](../../part-03-model-families/21-nemochonk/README.md#212-trace-mixer-and-shortcut-reads-before-normalization) | Fit on the successor's main 3,072-wide read. Edit the prepared mixer and any shortcut reads **before** RMSNorm. The stored streams stay intact. | Chapter 21's file covers blocks 10–36. The final reader at 39 has a zero basis even though the adapter handles it. |
+| [NemoChonk Nano: comparison adapter](../../part-03-model-families/21-nemochonk/README.md#213-quantized-consumers-coverage-and-the-limits-of-a-package-comparison) | Edits the 3,072-wide learned read **after** RMSNorm. Direct input reads and post-write reads have different producer IDs. | The December 20 comparison tested complete packages. It cannot isolate norm order, reader coverage or quantized-consumer handling. |
 | [Muse Glimmer 1.5 30B NVFP4](../../part-03-model-families/22-muse-glimmer/README.md#222-inspect-the-two-skip-additions-and-the-saved-mlp-base) | Edits the entire first return **after both skips**. The second return is the saved MLP base; the next block or auxiliary tap reads the changed first tensor. | H100: 352 aligned captures with drafting off. RTX 5090: [DFlash-2 acceptance](../../part-04-behavioral-validation/27-tool-calling-speculative-decoding/README.md#when-the-workload-changes-the-sign) with GLP v3 off and on. No draft result for the rejected v4 candidate. |
 
 ### Comparisons without the same runtime contract
@@ -292,7 +305,123 @@ compare tensors or certify non-text execution.
 | [GPT-OSS 20B: MCQ GRPO card](../../part-03-model-families/24-gpt-oss/README.md) | The official reference completes both skips; no edited boundary for the uploaded derivative is verified. | Card only at the inspected pin. The official packed release and declared BF16 base are separate. |
 | [GPT-OSS 20B, Qwen3-8B and R1-Qwen3-8B: model-diff studies](../../part-07-post-training-compression/36-post-training/README.md#a-fingerprint-is-not-a-training-record) | Intermediate paired activation captures for feature comparison; not a shared production hook. | Reported crosscoder experiments used two pairs distinct from V4 versus V4.1. No GLP deployment conformance or teacher identity follows. |
 | [Qwen3-0.6B: attributed writer comparison](../../part-02-control-geometry/09-weight-edits-lora-quantization/README.md#observed-cpu-comparison-same-writer-then-a-different-site) | Compares same-writer edits with a completed-state hook in a CPU Transformers fixture. | The narrow French-versus-English fixture does not establish another Qwen checkpoint's boundary. |
+| [Qwen3-30B-A3B: REAP](../../part-07-post-training-compression/37-reap-moe-compression/README.md#where-the-public-implementation-puts-the-breakpoint) | The calibration hook reads the sparse FFN input and router logits, reconstructs selection and scores unweighted expert outputs with their gates. Export removes experts and matching router rows. | Public source trace. Lasby et al. report the pruned results. No residual edit, per-run survivor list or measured deployment size follows from the unpruned pin. |
 | [Closed service comparisons](../../part-04-behavioral-validation/28-domain-transfer-closed-services/README.md#observe-the-service-withhold-the-architecture-claim) | Request and response only; no verified internal capture or edit. | Output similarity does not identify a checkpoint, tensor, training lineage or hook. |
+
+## A.7 KV cache and context limits
+
+At token 32,768, which layers still have a key for token 0? Which of
+them wrote their own copy? Answer those two questions before multiplying
+a head count by a context length.
+
+For one sequence of `T` positions, count each independent KV history once.
+With equally wide keys and values, each retained position costs
+`2 × KV heads × head width × bytes per value` per history. The first
+factor counts K and V. A full history holds `T` positions. A sliding
+history of width `W` holds `min(T, W)` with ideal eviction. Sum the
+products across histories. Include scales for packed formats.
+
+These are **logical target KV payloads**, in bytes (B) and GiB
+(`1 GiB = 1,073,741,824 B`). Assume BF16 (2 B per value) except where
+marked. **B/next token** is the net growth once every window is full.
+The two GiB columns include the windows. **Limit** is the text position
+field at the [A.5 pin](#a5-checkpoint-storage-by-package); the last
+column evaluates the formula there. Neither column measures an allocation
+or a successful run.
+
+| Text model | Limit | B/next token | GiB at 32,768 | GiB at limit |
+|---|---:|---:|---:|---:|
+| Qwen3-30B-A3B | 40,960 | 98,304 | 3 | 3.75 |
+| Llama 3.3 70B | 131,072 | 327,680 | 10 | 40 |
+| Nanbeige4.2-3B | 262,144 | 180,224 | 5.5 | 44 |
+| Ouro-2.6B | 65,536 | 1,572,864 | 48 | 96 |
+| Gemma 4 E2B | 131,072 | 6,144 | 0.193 | 0.756 |
+| Inkling 2 Mini / 2 Small, each | 1,048,576 | 32,768 | 1.156 | 32.156 |
+| Qwen3.8-27B, GQA only | 262,144 | 65,536 | 2 | 16 |
+| Muse Glimmer 1.5, BF16 | 1,048,576 | 13,312 | 0.482 | 13.076 |
+| Muse Glimmer 1.5, mixed | 1,048,576 | 3,744 | 0.190 | 3.732 |
+
+**Shared weights, separate histories.** For Nanbeige, each visit adds
+`2 × 8 × 128 × 2 = 4,096 B` per token. Two passes over 22 layers give
+`44 × 4,096 × 32,768 = 5,905,580,032 B`, or 5.5 GiB. Ouro writes 192
+histories with twice as many KV heads. [Inkling 2 Mini](../../part-03-model-families/15-looped-transformers/README.md#the-cache-belongs-to-a-visit)
+uses a separate cache per visit by default. Its 8 full and 40 windowed
+visits cost as much KV as 2 Small's 48 distinct layers:
+`4,096 × (8 × T + 40 × min(T, 1,024)) B`. Mini's optional cache sharing
+changes the calculation. The November capture ran with caching off.
+
+**Separate weights, shared histories.** On Gemma 4 E2B, the last 20 of
+35 layers [reuse earlier keys and values](https://github.com/huggingface/transformers/blob/v5.16.1/src/transformers/models/gemma4/modeling_gemma4.py#L1198-L1230).
+That leaves three full histories at 2,048 B per position and twelve
+local histories at 1,024 B per position. The latter stop growing at
+`12 × 512 × 1,024 = 6,291,456 B`.
+
+**Check the representation.** Qwen3.8-27B's 16 full layers account for
+the GQA row. Its other 48 layers need recurrent and convolution state.
+Count such state separately for GDN, KDA, GDP and Mamba. For latent
+attention, count the stored latent and any separate rotary keys. For
+DeepSeek's compressed histories, check the compression schedule, window,
+indexer and reuse across layers. A sparse reader can select 2,048 keys
+and still need the rest as candidates for the next query.
+
+**Check the limit.** Qwen3-30B-A3B illustrates why I keep the config field
+separate. Its JSON says 40,960. [Qwen describes](https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/ad44e777bcd18fa416d9da3bd8f70d33ebb85d39/README.md#processing-long-texts)
+32,768 native positions and reports testing up to 131,072 with YaRN.
+The pinned JSON has `rope_scaling: null`. The server can impose a lower
+limit. Count the rendered prompt, including any template tokens, and
+leave room for the reply.
+
+### Muse Glimmer 1.5: what fits in memory?
+
+The [RTX 5090 recipe](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/README.md)
+uses NVFP4 for full layers and BF16 for sliding layers. On each layer
+`2 × 2 × 128 = 512` values cover K and V. In BF16 that's 1,024 B.
+In [this NVFP4 layout](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/image/sm120_nvfp4_prefill.cu#L1-L14)
+it's 256 B of packed values plus `512 / 16 = 32` one-byte scales.
+
+- Full: `13 × 1,048,576 × 288 = 3,925,868,544 B`.
+- Sliding: `39 × 2,048 × 1,024 = 81,788,928 B`.
+- Total: `4,007,657,472 B`, or **3.732 GiB**. Keeping full layers in
+  BF16 instead costs 13 GiB for those layers alone.
+
+The recipe reports **8.08 GiB** committed to the KV pool after warmup.
+The pool holds live pages; adding the payload to it counts memory twice.
+Page rounding, retained prefixes, in-flight chunks, simultaneous sequences
+and replication across devices can all change the space required.
+DFlash-2 has its own BF16 cache. Weights, graphs and workspaces also
+occupy device memory. The recipe's pool figure gives no per-arm memory
+measurement for the recall study below.
+
+### Muse Glimmer 1.5: what came back?
+
+[Herlon Aguiar](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/)
+ran three prompts per target length on one RTX 5090 with DFlash-2 at
+temperature zero. Each prompt asked for 16 codes. The [data](https://weightle.ss/blog/what-glp-costs-on-one-rtx-5090/results.json)
+give the actual input lengths. Each pair below counts correct codes out
+of 48, **GLP v3 off / on**, including partial replies.
+
+| Target tokens | Rendered prompt lengths | Cold | Warm |
+|---:|---|---:|---:|
+| 4,096 | 4,234; 4,189; 4,222 | 48 / 48 | 48 / 48 |
+| 32,768 | 32,928; 32,861; 32,919 | 48 / 48 | 48 / 48 |
+| 131,072 | 131,341; 131,202; 131,135 | 48 / 48 | 48 / 48 |
+| 262,144 | 262,221; 262,283; 262,151 | 48 / 48 | 48 / 48 |
+| 524,288 | 524,433; 524,448; 524,260 | 48 / 48 | 48 / 48 |
+| 1,000,000 | 1,000,157; 999,912; 1,000,164 | 47 / 40 | 47 / 45 |
+
+At the largest target, both cold runs returned all 16 early codes and
+all 16 middle codes. With the codes spread out, the count fell from 15
+to 8. The edited reply hit its output cap. Those seven missing answers
+share one stop condition. To check whether a particular code was lost,
+ask for it alone at the same depth. The immediate warm replay reused
+the questions and nearly the entire prefix.
+
+The [recipe authors' separate prefill test](https://github.com/ZeroHopsAI/Muse-Glimmer-1.5-30B-NVFP4-RTX-5090/blob/c97bc016e53fffdc1550801ce43fba045e2eff18/docs/experiments.md#native-sm120-nvfp4-prefill)
+recovered **3/3** codes at **1,047,936** input tokens with both stock
+and two-pass prefill. That's a longer prompt with fewer lookups.
+Neither test establishes reliable retrieval across all 1,048,576
+configured positions. [Chapter 22](../../part-03-model-families/22-muse-glimmer/README.md#224-a-second-reader-on-one-rtx-5090)
+separates these runs from the H100 capture without drafting.
 
 ## Three lookups that catch common mistakes
 
