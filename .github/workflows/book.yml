@@ -40,7 +40,9 @@ jobs:
           curl -fsSL https://github.com/jgm/pandoc/releases/download/3.9.0.2/pandoc-3.9.0.2-linux-amd64.tar.gz -o "$RUNNER_TEMP/pandoc.tgz"
           echo "a69abfababda8a56969a254b09f9553a7be89ddec00d4e0fe9fd585d71a67508  $RUNNER_TEMP/pandoc.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/pandoc.tgz" -C "$RUNNER_TEMP" pandoc-3.9.0.2/bin/pandoc
-          export PATH="$RUNNER_TEMP/pandoc-3.9.0.2/bin:$PATH"
+          pandoc_bin="$RUNNER_TEMP/pandoc-3.9.0.2/bin"
+          export PATH="$pandoc_bin:$PATH"
+          echo "$pandoc_bin" >> "$GITHUB_PATH"
           python3 -m pip install --only-binary=:all: --target "$RUNNER_TEMP/epub-deps" pillow==13.0.0
           python3 -I tools/audit_manuscript.py
           PYTHONPATH="$RUNNER_TEMP/epub-deps" python3 -B tools/build_epub.py
