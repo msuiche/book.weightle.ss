@@ -24,9 +24,11 @@ jobs:
           echo "BOOK_REVISION=$GITHUB_SHA $committed" >> "$GITHUB_ENV"
           # Preserve the QR targets in the proofs and the published hardcover.
           if [ "$GITHUB_REPOSITORY" = msuiche/book.weightle.ss ]; then
-            pins=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/print-1" \
-              --jq '.[] | select(.ref == "refs/tags/print-1" or .ref == "refs/tags/print-1-corrected" or .ref == "refs/tags/print-1-hardcover") | .object.sha')
-            for pin in $pins; do
+            # These revisions run their own archive builders. Never execute a moving tag.
+            for pin in \
+              4ad05473e55d4cd5e353322f68e3e53589fec104 \
+              f87d8d173c92adfb4cf82b0a4ca6d2f94a76b82b \
+              c01ffb2137c8e92e7cdf418a14b5bc241cf853c9; do
               if [ "$pin" = "$GITHUB_SHA" ]; then continue; fi
               when=$(gh api "repos/$GITHUB_REPOSITORY/commits/$pin" --jq .commit.committer.date)
               mkdir -p "$RUNNER_TEMP/printing/$pin"
@@ -40,9 +42,7 @@ jobs:
           curl -fsSL https://github.com/jgm/pandoc/releases/download/3.9.0.2/pandoc-3.9.0.2-linux-amd64.tar.gz -o "$RUNNER_TEMP/pandoc.tgz"
           echo "a69abfababda8a56969a254b09f9553a7be89ddec00d4e0fe9fd585d71a67508  $RUNNER_TEMP/pandoc.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/pandoc.tgz" -C "$RUNNER_TEMP" pandoc-3.9.0.2/bin/pandoc
-          pandoc_bin="$RUNNER_TEMP/pandoc-3.9.0.2/bin"
-          export PATH="$pandoc_bin:$PATH"
-          echo "$pandoc_bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/pandoc-3.9.0.2/bin:$PATH"
           python3 -m pip install --only-binary=:all: --target "$RUNNER_TEMP/epub-deps" pillow==13.0.0
           python3 -I tools/audit_manuscript.py
           PYTHONPATH="$RUNNER_TEMP/epub-deps" python3 -B tools/build_epub.py
@@ -129,6 +129,13 @@ jobs:
           for file in index.html read.html Model-Internals.epub reader.js favicon.ico lib/strata-front.webp lib/model-internals.png book/README.md book/ACKNOWLEDGMENTS.md book/FOREWORD.md; do
             tar -xOf book.tar "$file" > expected
             curl -fsS --max-time 20 "https://book.weightle.ss/${file#index.html}" | cmp - expected
+          done
+          tar -tf book.tar | grep -E '^lib/Model-Internals-examples-[0-9a-f]{12}\.zip$' > companions
+          for revision in "${GITHUB_SHA:0:12}" 4ad05473e55d f87d8d173c92 c01ffb2137c8; do
+            file="lib/Model-Internals-examples-$revision.zip"
+            grep -Fxq "$file" companions
+            tar -xOf book.tar "$file" > expected
+            curl -fsS --max-time 20 "https://book.weightle.ss/$file" | cmp - expected
           done
           for path in book/part-01-foundations/01-checkpoint-anatomy/notes.md book/RESEARCH.md book/TODOS.md Model-Internals.pdf interactive/index.html .git/config; do
             test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "https://book.weightle.ss/$path")" = 404

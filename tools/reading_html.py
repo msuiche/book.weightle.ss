@@ -1,11 +1,10 @@
 """Create the script-free edition after interactive/site.py --export."""
-from base64 import b64encode
 from html import escape
-from io import BytesIO
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
@@ -42,34 +41,27 @@ def illustrate(match):
 
 def downloads():
     """Give the printed QR a permanent target when the web edition advances."""
-    def link(version, data, label):
-        payload = b64encode(data).decode('ascii')
-        return (f'<p id="{version}"><a download="Model-Internals-examples-{version}.zip" '
-                f'href="data:application/zip;base64,{payload}">{label} ({version}, ZIP)</a></p>')
-
     current = revision_label().split()[0]
-    data = exercise_archive()
-    with ZipFile(BytesIO(data)) as archive:
-        manifest = archive.read('SHA256SUMS').splitlines()
-    # A reader-only revision can share the exact printed ZIP. Keep both fragment
-    # targets without embedding another copy of the same examples in read.html.
-    primary = None
-    previous = []
+    archives = {current: None}
     for frozen in filter(None, os.environ.get('BOOK_PRINT_ARCHIVE', '').split(os.pathsep)):
         with ZipFile(frozen) as archive:
             version = archive.read('REVISION.txt').decode().split()[0]
-            if not re.fullmatch('[0-9a-f]{12}', version):
-                raise ValueError('Invalid print companion revision')
-            if version == current:
-                continue
-            entries = archive.read('SHA256SUMS').splitlines()
-        if primary is None and entries[1:] == manifest[1:] and entries[0].endswith(b'  REVISION.txt'):
-            shared = link(version, Path(frozen).read_bytes(), 'Download the examples and field lab')
-            primary = f'<div id="{current}">{shared}</div>'
+        if not re.fullmatch('[0-9a-f]{12}', version):
+            raise ValueError('Invalid print companion revision')
+        archives.setdefault(version, frozen)
+
+    links = []
+    for version, source in archives.items():
+        dest = DIST / 'lib' / f'Model-Internals-examples-{version}.zip'
+        if source is None:
+            dest.write_bytes(exercise_archive())
+            label = 'Download the examples and field lab'
         else:
-            previous.append(link(version, Path(frozen).read_bytes(), 'Download the print companion'))
-    primary = primary or link(current, data, 'Download the examples and field lab')
-    return '<div id="examples">' + primary + ''.join(previous) + '</div>'
+            shutil.copyfile(source, dest)
+            label = 'Download the print companion'
+        links.append(f'<p id="{version}"><a download="{dest.name}" href="lib/{dest.name}">'
+                     f'{label} ({version}, ZIP)</a></p>')
+    return '<div id="examples">' + ''.join(links) + '</div>'
 
 
 def render():
@@ -153,7 +145,7 @@ nav strong{margin-top:1rem;color:#146846}article{margin:4rem 0;border-top:1px so
 img{max-width:100%;height:auto}table,pre,math[display=block]{display:block;overflow:auto}table{border-collapse:collapse;font:90%/1.45 system-ui}
 th,td{border-bottom:1px solid #cccac0;padding:.6rem;vertical-align:top;text-align:left;min-width:7rem}
 caption{font-weight:600;color:#146846;text-align:left;padding:.4em 0}
-#examples p:target,#examples div:target p{padding:.65em;border-left:4px solid #146846;background:#e1eadf}
+#examples p:target{padding:.65em;border-left:4px solid #146846;background:#e1eadf}
 code{font-size:.88em}pre{padding:1rem;background:#eae8df}figure{margin:1rem 0}
 code .kw,code .op{color:#993653}code .st{color:#116636}code .dv,code .fl,code .bu{color:#095aa8}code .co{color:#58616b}
 </style></head><body><main><h1>Model Internals</h1>

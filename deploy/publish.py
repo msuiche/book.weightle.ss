@@ -31,6 +31,7 @@ CHAPTER = r'book/part-[0-9]{2}-[a-z0-9-]+/[0-9]{2}-[a-z0-9-]+/'
 ASSET = re.compile(
     r'Model-Internals\.epub|'
     r'lib/model-internals\.png|'
+    r'lib/Model-Internals-examples-[0-9a-f]{12}\.zip|'
     r'book/figures/[\w-]+\.(?:svg|mmd)|'
     r'book/appendices/[a-e]-[a-z0-9-]+/README\.md|'
     + CHAPTER + r'(?:README\.md|figures/[\w-]+\.(?:svg|mmd)|code/[\w-]+\.py|'
