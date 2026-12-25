@@ -136,7 +136,7 @@ button:disabled {
   opacity: 0.32;
 }
 button svg,
-.epub svg,
+.bar nav a svg,
 .find svg {
   width: 20px;
   height: 20px;
@@ -241,7 +241,8 @@ svg.symbols,
   height: 40px;
   border-radius: 8px;
 }
-.epub {
+.epub,
+.hardcover {
   gap: 7px;
   padding: 0 10px;
   font-size: 13px;
@@ -250,6 +251,16 @@ svg.symbols,
 }
 .bar nav a:hover {
   background: #ffffff0e;
+}
+.bar nav .hardcover {
+  background: #61de9614;
+  border: 1px solid #61de9659;
+  margin-left: 6px;
+  font-weight: 650;
+}
+.bar nav .hardcover:hover {
+  background: var(--mint);
+  color: var(--desk);
 }
 #contents {
   font-size: 14px;
@@ -1419,6 +1430,11 @@ legend {
   white-space: pre;
   font-size: 15px;
 }
+@media (max-width: 1040px) {
+  #contents span {
+    display: none;
+  }
+}
 @media (max-width: 960px) {
   :root {
     --header: 60px;
@@ -1445,6 +1461,12 @@ legend {
     display: none;
   }
 }
+@media (max-width: 840px) {
+  .bar > .bar-rule,
+  .home {
+    display: none;
+  }
+}
 @media (max-width: 760px), (max-height: 545px) {
   :root {
     --header: 55px;
@@ -1462,9 +1484,6 @@ legend {
   .brand img {
     width: 19px;
   }
-  .bar > .bar-rule,
-  .home,
-  #contents span,
   .bar nav .bar-rule,
   .utilities,
   #location {
@@ -1543,19 +1562,28 @@ legend {
     z-index: 10;
   }
 }
-@media (max-width: 440px) {
+@media (max-width: 580px) {
   .brand span {
     display: none;
   }
-  .bar nav {
-    gap: clamp(0px, 16vw - 54px, 5px);
-  }
 }
-@media (max-width: 340px) {
-  .bar nav a, .bar nav button {
+@media (max-width: 480px) {
+  .bar nav {
+    flex: 1;
+  }
+  .bar nav a,
+  .bar nav button {
+    flex: 1;
     min-width: 0;
-    width: calc((100vw - 52px) / 7);
     padding: 0;
+  }
+  .bar nav .hardcover {
+    flex: 0 0 76px;
+    text-align: center;
+    font-size: 12px;
+  }
+  .hardcover svg {
+    display: none;
   }
 }
 @media (max-height: 545px) {
