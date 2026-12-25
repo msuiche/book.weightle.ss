@@ -158,7 +158,7 @@ Matt Suiche · First Edition
 <span class="revision"><!-- book revision --></span></p>
 <div class="editions"><!-- epub-download -->
 <a href="https://www.lulu.com/shop/matt-suiche-and-dark-jensen/model-internals-first-edition/hardcover/product-84gq26v.html"
-   target="_blank" rel="noopener noreferrer">Buy hardcover on Lulu</a></div>
+   target="_blank" rel="noopener noreferrer" title="Full-color hardcover on Lulu">Order a copy</a></div>
 <nav id="contents" aria-label="Contents"><h2>Contents</h2>
 '''
 
