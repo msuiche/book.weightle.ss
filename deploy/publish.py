@@ -30,6 +30,7 @@ FRONT = {'book/' + name + '.md' for name in (
 CHAPTER = r'book/part-[0-9]{2}-[a-z0-9-]+/[0-9]{2}-[a-z0-9-]+/'
 ASSET = re.compile(
     r'Model-Internals\.epub|'
+    r'lib/model-internals\.png|'
     r'book/figures/[\w-]+\.(?:svg|mmd)|'
     r'book/appendices/[a-e]-[a-z0-9-]+/README\.md|'
     + CHAPTER + r'(?:README\.md|figures/[\w-]+\.(?:svg|mmd)|code/[\w-]+\.py|'

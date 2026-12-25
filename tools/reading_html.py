@@ -120,7 +120,9 @@ def render():
         if key == 'guide':
             body += downloads()
         sections.append(f'<article id="{section}">{heading}{body}<a href="#contents">Contents ↑</a></article>')
-    head = HEAD.replace('<!-- book revision -->', revision_label()).replace('</head>', STYLE + '</head>')
+    _, metadata, _ = (ROOT / 'interactive/index.html').read_text(encoding='utf-8').split('<!-- shared book metadata -->')
+    head = HEAD.replace('<!-- shared book metadata -->', metadata)
+    head = head.replace('<!-- book revision -->', revision_label()).replace('</head>', STYLE + '</head>')
     if (DIST / 'Model-Internals.epub').is_file():
         head = head.replace('<!-- epub-download -->',
                             '<a class="epub" href="./Model-Internals.epub" download type="application/epub+zip">'
@@ -132,6 +134,9 @@ HEAD = '''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model Internals · Matt Suiche</title>
+<link rel="canonical" href="https://book.weightle.ss/read.html">
+<meta property="og:url" content="https://book.weightle.ss/read.html">
+<!-- shared book metadata -->
 <link rel="icon" href="favicon.ico">
 <style>
 @font-face{font-family:Book;src:url(lib/serif.woff2);font-weight:200 900}
