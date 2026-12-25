@@ -13,6 +13,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from book_revision import revision_label
+from examples import exercise_archive
 
 unpack = runpy.run_path(str(Path(__file__).with_name('publish.py')))['unpack']
 
@@ -48,12 +49,21 @@ def check(path):
         for archive in filter(None, os.environ.get('BOOK_PRINT_ARCHIVE', '').split(os.pathsep)):
             with ZipFile(archive) as frozen:
                 versions.append(frozen.read('REVISION.txt').decode().split()[0])
+        shared = re.search(fr'<div id="{versions[0]}"><p id="([0-9a-f]{{12}})">', continuous)
+        if shared:
+            assert shared[1] in versions[1:]
+            versions.pop(0)
         for version in versions:
             match = re.search(fr'id="{version}"><a download="[^"]+" href="data:application/zip;base64,([^"]+)"', continuous)
             assert match, version
             with ZipFile(io.BytesIO(b64decode(match[1], validate=True))) as companion:
                 assert companion.read('REVISION.txt').decode().startswith(version + ' ')
                 assert b'Figure 7.1' in companion.read('SOURCES.tsv')
+                if shared and version == shared[1]:
+                    with ZipFile(io.BytesIO(exercise_archive())) as current:
+                        assert set(companion.namelist()) == set(current.namelist())
+                        for name in set(current.namelist()) - {'REVISION.txt', 'SHA256SUMS'}:
+                            assert companion.read(name) == current.read(name), name
                 for row in companion.read('SHA256SUMS').decode().splitlines():
                     digest, name = row.split('  ', 1)
                     assert hashlib.sha256(companion.read(name)).hexdigest() == digest, name

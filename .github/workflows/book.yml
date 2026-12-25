@@ -22,10 +22,10 @@ jobs:
           tar -xzf "$RUNNER_TEMP/source.tar.gz" --strip-components=1
           committed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.committer.date)
           echo "BOOK_REVISION=$GITHUB_SHA $committed" >> "$GITHUB_ENV"
-          # Preserve the QR targets in both issued print proofs.
+          # Preserve the QR targets in the proofs and the published hardcover.
           if [ "$GITHUB_REPOSITORY" = msuiche/book.weightle.ss ]; then
             pins=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/print-1" \
-              --jq '.[] | select(.ref == "refs/tags/print-1" or .ref == "refs/tags/print-1-corrected") | .object.sha')
+              --jq '.[] | select(.ref == "refs/tags/print-1" or .ref == "refs/tags/print-1-corrected" or .ref == "refs/tags/print-1-hardcover") | .object.sha')
             for pin in $pins; do
               if [ "$pin" = "$GITHUB_SHA" ]; then continue; fi
               when=$(gh api "repos/$GITHUB_REPOSITORY/commits/$pin" --jq .commit.committer.date)
