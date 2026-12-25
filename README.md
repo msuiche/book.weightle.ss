@@ -491,6 +491,12 @@ changed. External case study, independent of the Weightless experiments.
 
 <!-- publishing instructions -->
 
+## Contributing
+
+See the [contribution guide](https://github.com/msuiche/book.weightle.ss/blob/main/CONTRIBUTING.md)
+for corrections, figures and experimental results. The [book license](https://github.com/msuiche/book.weightle.ss/blob/main/LICENSE)
+is CC BY-NC-SA 4.0, excluding Dark Jensen’s foreword and third-party material.
+
 ## Interactive edition
 
 Run `python3 interactive/site.py` from the book root and open
@@ -532,9 +538,11 @@ from a source archive without `.git`, set `BOOK_REVISION` to the full
 commit SHA, one space and its ISO 8601 committer timestamp with time zone.
 The publishing workflow supplies that value from the triggering commit.
 
-The `print-1` and `print-1-corrected` tags pin the 410- and 412-page
-proofs. Their QR codes resolve to `read.html#<12-character-revision>`.
-CI makes each print companion available alongside the current examples.
+The `print-1` and `print-1-corrected` tags identify the 410- and 412-page
+proofs. `print-1-hardcover` identifies the published color hardcover.
+Their QR codes resolve to `read.html#<12-character-revision>`. Each link
+downloads a separate ZIP from `lib/` so readers only fetch the examples
+for the revision they choose.
 For local previews, run `python3 -B tools/examples.py /path/to/print-1.zip`
 in the tagged checkout. Set `BOOK_PRINT_ARCHIVE` to the ZIP path or a
 path-separated list of ZIPs when generating `read.html` in the newer

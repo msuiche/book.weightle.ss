@@ -1,0 +1,27 @@
+Model Internals — First Edition
+Copyright © 2026 Matt Suiche
+
+Except as noted below, the original manuscript, illustrations and examples
+published as part of Model Internals are licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).
+
+You may share and adapt the licensed material for noncommercial purposes.
+Credit the author and other identified contributors, retain the applicable
+notices, link to the license, and indicate any changes. If you share an
+adaptation, use the same license or a compatible license as permitted by
+its terms. The full legal terms govern:
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en
+
+Suggested credit: Model Internals, First Edition, by Matt Suiche,
+https://book.weightle.ss/ (CC BY-NC-SA 4.0). Identify your changes if any.
+
+Exclusions
+
+Dark Jensen’s foreword is excluded. Third-party material, including quoted
+passages, third-party code, fonts, libraries and trademarks, remains subject
+to its own rights and notices. See interactive/lib/licenses.txt for bundled
+assets. Obtain permission from the relevant rights holder where necessary.
+
+The book license does not grant a separate software license for the reader,
+build tools or deployment infrastructure. No rights are claimed in facts,
+ideas or methods as such. Statutory exceptions and limitations still apply.
